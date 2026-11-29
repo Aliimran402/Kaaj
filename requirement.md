@@ -67,6 +67,20 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     (pages never call the server; only `features/*/api.ts` hooks do).
   - Tests: `.\mvnw.cmd test` (unit tests + `EmployerVerificationFlowTests`, which runs on a fresh PostgreSQL built from
     docker/db/Dockerfile by Testcontainers: needs Docker Desktop, skipped without it); `cd web; npm test`.
+- M1-2 Job seeker profile (Member-2, Shafin; layout from the Figma "My profile" / "Edit profile" screens, Kaaj's colours):
+  - Flyway V120 (`seeker_profile`, `seeker_experience`, with CHECKs); module `seeker` (public: `SeekerDirectory`,
+    `SeekerSummary` without the phone number, enums `Language`, `EducationLevel`, `WagePeriod`, `JobType`, `WorkShift`).
+  - API (SEEKER only): `GET/PUT /api/v1/seeker/profile` (PUT sends the whole form; empty fields are cleared)
+    · `POST/DELETE/GET /api/v1/seeker/profile/photo` (JPEG/PNG up to 3 MB, re-encoded; only the owner can open it).
+    The response has `completeness` (0–100) and `missing` (`[{field, points}]`, biggest gain first).
+  - Completeness weights (Completeness.java, 100 in all): main occupation 14, photo 10, skills 10, education 10,
+    expected wage 10, name 8, phone 8, experience 8, shifts 8, home area 6, preferred area 6, job type 2.
+  - Shared: `Taxonomy` (about 40 occupations and 50 skills in Bangla/English, searchable in Banglish) at public
+    `GET /api/v1/taxonomy/occupations?q=` and `/skills?occupation=&q=`; profiles store occupation codes. A starting list in
+    code (`StaticTaxonomy`) until Member-3's taxonomy arrives; keep the codes when merging. `FileKind.PHOTO`.
+  - web/: `/seeker/profile` (profile, strength ring, what is missing) and `/seeker/profile/edit` (form, photo, skills with
+    suggestions, work history, map pin). "My profile" in the header and on the signed-in home page.
+  - Tests: `SeekerProfileTest`, `StaticTaxonomyTest`, `SeekerProfileFlowTests` (Docker), web `features/seeker-profile/*.test.*`.
 
 ## Open points
 - Google sign-in credentials and redirect URI (see "My setup").

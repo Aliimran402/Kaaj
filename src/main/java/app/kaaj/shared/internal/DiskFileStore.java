@@ -35,8 +35,10 @@ import org.springframework.stereotype.Component;
 @Component
 class DiskFileStore implements FileStore {
 
-    private static final Pattern KEY = Pattern.compile(
-            "^(document)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|pdf)$");
+    /** "document-….pdf", "photo-….jpg": one folder per FileKind, so the pattern lists every kind's folder. */
+    private static final Pattern KEY = Pattern.compile("^(" + String.join("|", Arrays.stream(FileKind.values())
+            .map(FileKind::folder).toList())
+            + ")-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|pdf)$");
 
     private static final Map<String, String> TYPE_BY_EXTENSION = Map.of(
             "jpg", "image/jpeg",
@@ -57,9 +59,9 @@ class DiskFileStore implements FileStore {
         if (content == null || content.length == 0) throw ApiException.badRequest("file.empty");
         if (content.length > kind.maxBytes()) throw ApiException.tooLarge("file.too-large", kind.maxMegabytes());
         String mediaType = detect(content);   // from the file's first bytes, never from its name
-        if (mediaType == null || !kind.allows(mediaType)) throw ApiException.badRequest("file.wrong-type");
+        if (mediaType == null || !kind.allows(mediaType)) throw ApiException.badRequest(kind.message("file.wrong-type"));
 
-        byte[] toSave = mediaType.startsWith("image/") ? reencode(content, mediaType) : content;
+        byte[] toSave = mediaType.startsWith("image/") ? reencode(content, mediaType, kind) : content;
         String key = kind.folder() + "-" + UuidV7.next() + "." + kind.extensionFor(mediaType);
         try {
             Path folder = Files.createDirectories(root.resolve(kind.folder()));
@@ -121,10 +123,10 @@ class DiskFileStore implements FileStore {
      * Decodes and re-encodes an image. That keeps only the pixels, so hidden data such as the GPS location where a
      * phone photo was taken is not stored, and a file that only pretends to be an image is refused.
      */
-    static byte[] reencode(byte[] content, String mediaType) {
+    static byte[] reencode(byte[] content, String mediaType, FileKind kind) {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(content))) {
             Iterator<ImageReader> readers = input == null ? null : ImageIO.getImageReaders(input);
-            if (readers == null || !readers.hasNext()) throw ApiException.badRequest("file.unreadable-image");
+            if (readers == null || !readers.hasNext()) throw ApiException.badRequest(kind.message("file.unreadable-image"));
             ImageReader reader = readers.next();
             BufferedImage image;
             try {
@@ -145,11 +147,11 @@ class DiskFileStore implements FileStore {
                 image = rgb;
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream(content.length);
-            if (!ImageIO.write(image, format, out)) throw ApiException.badRequest("file.unreadable-image");
+            if (!ImageIO.write(image, format, out)) throw ApiException.badRequest(kind.message("file.unreadable-image"));
             return out.toByteArray();
         } catch (IOException e) {
             // Broken or unusual images (for example CMYK JPEGs) are refused rather than stored as they are.
-            throw ApiException.badRequest("file.unreadable-image");
+            throw ApiException.badRequest(kind.message("file.unreadable-image"));
         }
     }
 

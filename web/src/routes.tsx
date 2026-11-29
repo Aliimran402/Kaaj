@@ -24,6 +24,24 @@ export const routes: RouteObject[] = [
           { path: 'verify', element: <VerifyPage /> },
         ],
       },
+      // M1-2 Job seeker profile
+      {
+        element: <RequireRole roles={['SEEKER']} />,
+        children: [
+          {
+            path: 'seeker/profile',
+            lazy: () =>
+              import('./features/seeker-profile/SeekerProfilePage').then((m) => ({ Component: m.SeekerProfilePage })),
+          },
+          {
+            path: 'seeker/profile/edit',
+            lazy: () =>
+              import('./features/seeker-profile/EditSeekerProfilePage').then((m) => ({
+                Component: m.EditSeekerProfilePage,
+              })),
+          },
+        ],
+      },
       // M1-3 Employer profile and verification
       {
         element: <RequireRole roles={['EMPLOYER']} />,

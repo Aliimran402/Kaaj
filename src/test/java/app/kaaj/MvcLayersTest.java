@@ -62,6 +62,10 @@ class MvcLayersTest {
         Pattern returnsEntity = Pattern.compile("^\\s+(ResponseEntity<)?Employer>?\\s+\\w+\\(", Pattern.MULTILINE);
         assertThat(returnsEntity.matcher(profile).find()).isFalse();
         assertThat(returnsEntity.matcher(admin).find()).isFalse();
+
+        String seeker = Files.readString(SOURCES.resolve("seeker/internal/SeekerProfileController.java"));
+        Pattern returnsSeekerEntity = Pattern.compile("^\\s+(ResponseEntity<)?SeekerProfile>?\\s+\\w+\\(", Pattern.MULTILINE);
+        assertThat(returnsSeekerEntity.matcher(seeker).find()).isFalse();
     }
 
     private static String simpleName(Path file) {

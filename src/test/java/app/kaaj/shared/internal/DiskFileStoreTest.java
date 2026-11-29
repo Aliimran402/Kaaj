@@ -91,10 +91,28 @@ class DiskFileStoreTest {
     }
 
     @Test
+    void photosAreImagesOnlyAndKeptInTheirOwnFolder() throws IOException {
+        DiskFileStore store = new DiskFileStore(dir.toString());
+        FileStore.StoredFile stored = store.store(FileKind.PHOTO, png(), "me.png");
+        assertThat(stored.key()).matches("photo-[0-9a-f-]{36}\\.png");
+        assertThat(dir.resolve("photo").resolve(stored.key())).exists();
+        assertThat(store.open(stored.key())).get().extracting(FileStore.FileContent::mediaType).isEqualTo("image/png");
+
+        // A photo's messages don't tell people to upload a PDF instead
+        assertThatThrownBy(() -> store.store(FileKind.PHOTO, PDF, "me.pdf")).hasMessage("file.wrong-type.photo");
+        byte[] fakeJpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 1, 2};
+        assertThatThrownBy(() -> store.store(FileKind.PHOTO, fakeJpeg, "me.jpg")).hasMessage("file.unreadable-image.photo");
+
+        store.delete(stored.key());
+        assertThat(store.open(stored.key())).isEmpty();
+    }
+
+    @Test
     void keysCanNeverLeaveTheStoreFolder() {
         DiskFileStore store = new DiskFileStore(dir.toString());
         assertThat(store.open("../../etc/passwd")).isEmpty();
         assertThat(store.open("document-../../x.pdf")).isEmpty();
+        assertThat(store.open("secret-0193c8b0-0000-7000-8000-000000000000.pdf")).as("not a FileKind folder").isEmpty();
         assertThat(store.open(null)).isEmpty();
     }
 
