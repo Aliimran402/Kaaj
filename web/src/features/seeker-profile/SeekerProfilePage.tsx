@@ -19,6 +19,7 @@ import { Link, useLocation } from 'react-router';
 import { Alert, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
 import { formatNumber, localDigits } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { MyBadges, ProfileBadgesCard } from '../documents/VerifiedSkillBadges';
 import { useOccupationName, useSeekerProfile } from './api';
 import { Avatar, CompletenessRing, MissingList } from './parts';
 import { useExperienceText, useMonthText, useWageText } from './profileText';
@@ -84,6 +85,8 @@ function ProfileScreen({ profile, justSaved }: { profile: SeekerProfile; justSav
           <HeaderCard profile={profile} />
         </div>
         <OccupationsCard profile={profile} />
+        {/* M1-1: the "Verified Skill/Licence" badges */}
+        <ProfileBadgesCard />
         <SkillsCard profile={profile} />
         <ExperienceCard profile={profile} />
       </div>
@@ -128,6 +131,9 @@ function HeaderCard({ profile }: { profile: SeekerProfile }) {
             <span aria-hidden className={`size-2 rounded-full ${profile.openToWork ? 'bg-success' : 'bg-muted'}`} />
             {profile.openToWork ? t('seekerProfile.header.openToWork') : t('seekerProfile.header.notOpen')}
           </p>
+          <div className="pt-1">
+            <MyBadges />
+          </div>
         </div>
         <ButtonLink to="/seeker/profile/edit" size="lg" className="w-full sm:w-auto">
           <Pencil aria-hidden className="size-4" />

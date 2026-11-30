@@ -5,12 +5,12 @@ import {
   BriefcaseBusiness,
   CircleCheck,
   Clock,
+  FileBadge,
   Flag,
   ListOrdered,
   Search,
   ShieldCheck,
   UserRound,
-  UsersRound,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, ButtonLink, Card, Container, PageBanner, Spinner } from '../../components/ui';
@@ -64,7 +64,7 @@ function GuestHome() {
 const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: typeof Search; to?: string }[]> = {
   SEEKER: [
     { key: 'one', icon: UserRound, to: '/seeker/profile' },
-    { key: 'two', icon: BadgeCheck },
+    { key: 'two', icon: BadgeCheck, to: '/seeker/documents' },
     { key: 'three', icon: Search },
   ],
   EMPLOYER: [
@@ -72,10 +72,11 @@ const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: ty
     { key: 'two', icon: BriefcaseBusiness },
     { key: 'three', icon: ListOrdered },
   ],
+  // Two separate review queues: employers (M1-3) and job seekers' documents (M1-1)
   ADMIN: [
     { key: 'one', icon: BadgeCheck, to: '/admin/verification' },
-    { key: 'two', icon: Flag },
-    { key: 'three', icon: UsersRound },
+    { key: 'two', icon: FileBadge, to: '/admin/documents' },
+    { key: 'three', icon: Flag },
   ],
 };
 
