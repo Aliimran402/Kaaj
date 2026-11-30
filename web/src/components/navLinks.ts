@@ -7,8 +7,18 @@ export type NavLink = { to: string; label: string };
 export function useRoleLinks(): NavLink[] {
   const { t } = useTranslation();
   const { user } = useCurrentUser();
-  if (user?.role === 'SEEKER') return [{ to: '/seeker/profile', label: t('nav.myProfile') }];
+  if (user?.role === 'SEEKER') {
+    return [
+      { to: '/seeker/profile', label: t('nav.myProfile') },
+      { to: '/seeker/documents', label: t('nav.myDocuments') },
+    ];
+  }
   if (user?.role === 'EMPLOYER') return [{ to: '/employer/profile', label: t('nav.businessProfile') }];
-  if (user?.role === 'ADMIN') return [{ to: '/admin/verification', label: t('nav.verification') }];
+  if (user?.role === 'ADMIN') {
+    return [
+      { to: '/admin/verification', label: t('nav.verification') },
+      { to: '/admin/documents', label: t('nav.documentReview') },
+    ];
+  }
   return [];
 }

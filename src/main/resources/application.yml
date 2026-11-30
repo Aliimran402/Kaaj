@@ -38,6 +38,33 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+  # Kaaj uses Gemini only for chat (reading documents, M1-1). Embeddings come from Ollama later (M3-1), and these
+  # unused Google GenAI auto-configurations would stop the app from starting without an API key.
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingAutoConfiguration
+      - org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageConnectionAutoConfiguration
+      - org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageAutoConfiguration
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        # With an API key, Spring AI uses the Gemini Developer API (free tier). Without one the app still starts
+        # (shared GeminiClientConfig); documents then wait for an admin instead of being read automatically.
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: gemini-2.5-flash
+          temperature: 0.1             # reading, not writing: as literal as possible
+          response-mime-type: application/json
+          thinking-budget: 0           # reading a document needs no "thinking": faster answers
+    retry:
+      max-attempts: 2                  # a document waits for an admin rather than for minutes of retries
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 4s
 
 server:
   servlet:
@@ -64,3 +91,7 @@ kaaj:
     login-url: /login
   files:
     dir: ${KAAJ_FILES_DIR:data/uploads}   # uploaded documents (git-ignored); only the key is stored in the database
+  credentials:                            # M1-1 job seekers' licences and certificates
+    uploads-per-day: 10                   # uploads and retakes per person in 24 hours: each one is a Gemini call
+    read-timeout: 45s                     # after this the document waits for an admin
+    sweep-every: 5m                       # picks up uploads whose background check never ran

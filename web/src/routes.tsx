@@ -40,6 +40,11 @@ export const routes: RouteObject[] = [
                 Component: m.EditSeekerProfilePage,
               })),
           },
+          // M1-1 Skill certification and document verification
+          {
+            path: 'seeker/documents',
+            lazy: () => import('./features/documents/MyDocumentsPage').then((m) => ({ Component: m.MyDocumentsPage })),
+          },
         ],
       },
       // M1-3 Employer profile and verification
@@ -62,6 +67,11 @@ export const routes: RouteObject[] = [
               import('./features/admin-verification/AdminVerificationPage').then((m) => ({
                 Component: m.AdminVerificationPage,
               })),
+          },
+          {
+            path: 'admin/documents',
+            lazy: () =>
+              import('./features/admin-documents/AdminDocumentsPage').then((m) => ({ Component: m.AdminDocumentsPage })),
           },
         ],
       },

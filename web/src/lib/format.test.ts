@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatNumber, localDigits, toAsciiDigits } from './format';
+import { formatDate, formatDay, formatNumber, localDigits, toAsciiDigits } from './format';
+
+describe('formatDay', () => {
+  it('writes a calendar day in the current language, the same day everywhere', () => {
+    expect(formatDay('2028-11-30', 'en')).toBe('30 Nov 2028');
+    expect(formatDay('2028-11-30', 'bn')).toContain('২০২৮');
+    expect(formatDay(null, 'en')).toBe('');
+    expect(formatDay('30/11/2028', 'en')).toBe('');
+  });
+});
 
 describe('localDigits', () => {
   it('shows a phone number in Bangla digits in Bangla only', () => {

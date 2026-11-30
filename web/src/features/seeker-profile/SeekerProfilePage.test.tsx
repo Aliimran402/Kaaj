@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import i18n from '../../i18n';
 import { mockApi, renderApp, seeker } from '../../test/utils';
+import { rahimBadge } from '../documents/testData';
 import { employerUser } from '../employer-profile/testData';
 import { rakib, taxonomyApi } from './testData';
 
@@ -14,6 +15,22 @@ describe('SeekerProfilePage', () => {
 
     expect(await screen.findByRole('heading', { name: "You don't have a profile yet" })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create my profile' })).toHaveAttribute('href', '/seeker/profile/edit');
+  });
+
+  it('shows the "Verified Skill/Licence" badges from skill certification (M1-1)', async () => {
+    mockApi({
+      ...ME,
+      ...taxonomyApi,
+      'GET /api/v1/seeker/profile': { status: 200, body: rakib },
+      'GET /api/v1/seeker/documents/badges': { status: 200, body: [rahimBadge] },
+    });
+    renderApp('/seeker/profile');
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Verified licences & certificates' })).toBeInTheDocument();
+    // Under the name, and in the card with the last valid day
+    await waitFor(() => expect(screen.getAllByText('Professional driving licence · Light vehicle')).toHaveLength(2));
+    expect(screen.getByText('· Valid until 30 Nov 2028')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add or manage' })).toHaveAttribute('href', '/seeker/documents');
   });
 
   it('shows the saved profile and what would make it stronger', async () => {

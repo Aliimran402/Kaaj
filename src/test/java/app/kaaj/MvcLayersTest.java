@@ -66,6 +66,13 @@ class MvcLayersTest {
         String seeker = Files.readString(SOURCES.resolve("seeker/internal/SeekerProfileController.java"));
         Pattern returnsSeekerEntity = Pattern.compile("^\\s+(ResponseEntity<)?SeekerProfile>?\\s+\\w+\\(", Pattern.MULTILINE);
         assertThat(returnsSeekerEntity.matcher(seeker).find()).isFalse();
+
+        Pattern returnsDocumentEntity = Pattern.compile(
+                "^\\s+(ResponseEntity<|List<|CursorPage<)?SeekerDocument>?\\s+\\w+\\(", Pattern.MULTILINE);
+        for (String controller : new String[] {"SeekerDocumentController.java", "AdminDocumentController.java"}) {
+            String source = Files.readString(SOURCES.resolve("credential/internal/" + controller));
+            assertThat(returnsDocumentEntity.matcher(source).find()).as(controller).isFalse();
+        }
     }
 
     private static String simpleName(Path file) {
