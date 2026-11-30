@@ -4,6 +4,10 @@
 export const DOCUMENT_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 export const DOCUMENT_MAX_MB = 3;
 
+/** A profile photo (FileKind.PHOTO): JPEG or PNG up to 3 MB. */
+export const PHOTO_MEDIA_TYPES = ['image/jpeg', 'image/png'] as const;
+export const PHOTO_MAX_MB = 3;
+
 export type FileProblem = 'upload.wrongType' | 'upload.tooLarge';
 
 /** An i18n key for what is wrong with the file, or null when it is fine. */

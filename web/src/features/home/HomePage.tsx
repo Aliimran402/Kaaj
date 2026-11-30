@@ -63,7 +63,7 @@ function GuestHome() {
 // `to`: the step is built, so it links to its page instead of saying "Coming soon".
 const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: typeof Search; to?: string }[]> = {
   SEEKER: [
-    { key: 'one', icon: UserRound },
+    { key: 'one', icon: UserRound, to: '/seeker/profile' },
     { key: 'two', icon: BadgeCheck },
     { key: 'three', icon: Search },
   ],

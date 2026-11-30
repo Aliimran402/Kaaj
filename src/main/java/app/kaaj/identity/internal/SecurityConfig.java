@@ -29,6 +29,7 @@ class SecurityConfig {
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/employer/**").hasRole("EMPLOYER")
+                .requestMatchers("/api/v1/seeker/**").hasRole("SEEKER")
                 .requestMatchers(HttpMethod.GET, "/api/v1/jobs/**", "/api/v1/taxonomy/**").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())   // web app, Swagger UI, OAuth2 endpoints
