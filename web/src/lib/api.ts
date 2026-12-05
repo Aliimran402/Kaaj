@@ -60,11 +60,17 @@ export type RequestOptions = {
   /** Sent as JSON; FormData (a file upload) is sent as multipart/form-data. */
   body?: unknown;
   signal?: AbortSignal;
+  /** Extra headers, e.g. an Idempotency-Key that makes a retried create safe. */
+  headers?: Record<string, string>;
 };
 
 /** Calls the Kaaj API with the session cookie, the CSRF token and the current language. */
-export async function apiFetch<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  { method = 'GET', body, signal, headers: extra }: RequestOptions = {},
+): Promise<T> {
   const headers = new Headers({
+    ...extra,
     Accept: 'application/json',
     'Accept-Language': i18n.resolvedLanguage ?? 'bn',
   });

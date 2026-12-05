@@ -73,6 +73,13 @@ class MvcLayersTest {
             String source = Files.readString(SOURCES.resolve("credential/internal/" + controller));
             assertThat(returnsDocumentEntity.matcher(source).find()).as(controller).isFalse();
         }
+
+        Pattern returnsJobEntity = Pattern.compile(
+                "^\\s+(ResponseEntity<|List<|CursorPage<)?Job>?\\s+\\w+\\(", Pattern.MULTILINE);
+        for (String controller : new String[] {"EmployerJobController.java", "PublicJobController.java"}) {
+            String source = Files.readString(SOURCES.resolve("job/internal/" + controller));
+            assertThat(returnsJobEntity.matcher(source).find()).as(controller).isFalse();
+        }
     }
 
     private static String simpleName(Path file) {

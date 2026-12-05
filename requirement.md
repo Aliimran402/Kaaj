@@ -22,7 +22,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `KaajApplicationTests` needs the dev database on port 5433; without it the build fails. It runs without the dev
     profile, so it also fails until the app has applied the newer, lower-numbered migrations (V110, V120) once with
     the dev profile (see Flyway under "Rules").
-  - `CredentialFlowTests`, `EmployerVerificationFlowTests` and `SeekerProfileFlowTests` start their own PostgreSQL (built
+  - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests` and `JobFlowTests` start their own PostgreSQL (built
     from docker/db/Dockerfile): they need Docker Desktop and are skipped without it. The credential tests use a stand-in
     for Gemini (`StubCredentialReader`), so they never call a real AI service.
 - Frontend checks (in web/): `npm test` (Vitest), `npm run lint` (oxlint), `npm run typecheck`, `npm run build`
@@ -194,11 +194,66 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
       without a reload. A retake reopens the review panel with the new photo.
   - Tests: 52 new backend tests (rules, Bangla and Latin names, the status flow, the checker with a mocked Gemini, the
     upload limit, `DocumentCode`, and 7 in `CredentialFlowTests` (Docker)); 18 new web tests.
+- M2-3 Post and manage jobs (Member-3, Ahsan; layout from his web app's job form and "My jobs", Kaaj's design); built
+  2026-12-05, not committed yet:
+  - Flyway V230 (table `job`, with CHECKs so no post goes live without a wage, description, category, hours and place)
+    and V231 (`job.deadline`, the closing date);
+    module `job` (public: `JobDirectory`, `JobSummary` with `openForApplications(now)`, `JobStatus`, events
+    `JobSubmitted` / `JobPublished`). Job type, shift and wage period reuse the seeker enums (`app.kaaj.seeker`); the
+    category is a Taxonomy occupation code; required licences and certificates are `DocumentCode`s ('DRIVING_PRO_LIGHT',
+    'CERT:welder'), the same codes M1-1's badges prove. `wage_monthly_max` = the highest wage per month (a day's wage × 26),
+    for M2-1's wage filter.
+  - Rules (`JobRules`, same in the web form): a draft needs only a title (Bangla or English; one is copied to the other
+    until M3-5 writes both). Publishing also needs a description, a category, the wage range (min ≤ max) and per day or
+    month, the working hours ("08:00-18:00"; a night shift may end the next morning) and, unless remote, the area and a
+    map pin. Openings 1–1000, experience 0–50 years, up to 10 skills and 5 documents. A closing date (optional) is today
+    or later, and at most 90 days after the post first went live (`kaaj.jobs.max-open-days`).
+  - Status flow: DRAFT → IN_REVIEW → PUBLISHED ⇄ PAUSED → CLOSED → repost (a new DRAFT copy, `reposted_from`).
+    - Until scam screening (M3-6) exists, a submitted post goes from IN_REVIEW to PUBLISHED at once
+      (`kaaj.jobs.auto-publish: true`); `JobSubmitted` is there for M3-6 to listen to. BLOCKED is for M3-6 too.
+    - An employer who isn't verified can still publish: the post waits as a draft ("waiting for verification") and is
+      published by itself when an admin approves the business (a listener on `EmployerVerified`).
+    - Closing: the employer may choose the last day to apply (`deadline`, a day in Bangladesh time) when posting, and set,
+      change or remove it later while the post is a draft, live or paused (in the form, or `PUT .../deadline` from the
+      post's page). The post closes at the end of that day (23:59:59, Asia/Dhaka). Without a date it closes 30 days
+      after its first publication (`kaaj.jobs.expiry-days`). Pausing doesn't extend the time. A repost drops the old
+      date and starts again. Removing the date from a post that went live more than 30 days ago is refused
+      (`job.deadline.needed`), since it would close at once. A waiting draft whose date passed before the business was
+      verified stays an ordinary draft. An hourly job (`kaaj.jobs.expiry-cron`) closes posts whose time is over (reason
+      EXPIRED), and the public page and `JobSummary` (which has the `deadline` too) treat them as closed right away.
+    - Only drafts can be deleted; anything that was ever submitted is closed instead. Every change locks the row.
+  - API: `GET /api/v1/employer/jobs?status=&q=&cursor=&size=` (newest first, title search in both languages)
+    · `GET /api/v1/employer/jobs/counts` · `GET /api/v1/employer/jobs/{id}`
+    · `POST /api/v1/employer/jobs?submit=true|false` (`Idempotency-Key` header: a retry never makes a second post)
+    · `PUT /api/v1/employer/jobs/{id}?submit=` · `PATCH /api/v1/employer/jobs/{id}` (`{"action":"SUBMIT"|"PAUSE"|"RESUME"|"CLOSE"|"REPOST"}`)
+    · `PUT /api/v1/employer/jobs/{id}/deadline` (`{"deadline":"2026-12-31"}`, or `null` to remove it)
+    · `DELETE /api/v1/employer/jobs/{id}` (drafts) · public `GET /api/v1/jobs/{id}` (live posts only; no contact details).
+    Each employer only sees their own posts (another employer's post answers 404). Views list `allowedActions`.
+  - web/: `/employer/jobs` (tabs with counts, title search, "Show more", the buttons for each status; close and delete
+    ask first), `/employer/jobs/new` and `/employer/jobs/:id/edit` (four steps: the job, wage and hours, workplace,
+    requirements; "Last day to apply" is on the first step; preview card; a new post starts with the business's address
+    and pin), `/employer/jobs/:id` (status, days left, actions, and a "Closing date" card to set, change or remove the
+    date) and `/jobs/:id` (the public page, "Open until" the last day, for M2-1's search to link to). "My jobs" in the header and the
+    account menu; the employer's home page step links to it.
+    - For M2-1 / M2-2: `JobCard`, `JobFacts`, `JobRequirements` (features/employer-jobs/parts.tsx) and `useJobText()`
+      (jobText.ts) show a post the same way everywhere; the public page has a place for the "Apply" button.
+    - `apiFetch` takes optional `headers` (used for the `Idempotency-Key`).
+  - Tests: 39 new backend tests (`JobTest`, `JobRulesTest`, and 10 in `JobFlowTests` (Docker), which runs the expiry job
+    every second); `MvcLayersTest` also checks the job controllers. web/ went from 101 to 126 Vitest tests.
+  - Checked 2026-12-05 (with the closing date): all 140 backend tests pass (Docker running) except
+    `KaajApplicationTests`, which needs the dev database on 5433. In web/: lint, type check and build pass; all 126
+    tests pass, except that
+    `EditSeekerProfilePage` "creates a profile" sometimes hits Vitest's 5 s limit when every file runs at once (it
+    passes on its own).
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
 
 ## Open points
+- M2-3 follow-ups:
+  - Scam screening (M3-6): listen to `JobSubmitted`, then publish or block, and set `kaaj.jobs.auto-publish: false`.
+  - The job-post assistant (M3-5) can fill `title_en` / `description_en`; today one language is copied to the other.
+  - Distance search (M2-1) can add a PostGIS point from `job.latitude` / `longitude` in its own migration.
 - Google sign-in credentials and redirect URI (see "My setup").
 - Build web/ into the Spring Boot jar (frontend-maven-plugin) and serve index.html for client routes; needed for deployment and for Google redirects on the deployed app.
 - Agree with Member-3 (Ahsan) on the translation files: this repo uses bn.ts/en.ts, his web app uses bn.json/en.json.
@@ -210,7 +265,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `seeker_profile.documents` and Member-2's listener (in the spec) don't exist; matching (M3-1) can read
     `CredentialBadges` directly instead (see the cycle note under "Rules").
   - Store events in the database (`spring-modulith-starter-jpa` and an `event_publication` table): shared setup work.
-  - Uploads take no `Idempotency-Key` yet (no feature does); a reminder from `CredentialExpiring` comes with M3-4.
+  - Uploads take no `Idempotency-Key` yet (creating a job post does, M2-3); a reminder from `CredentialExpiring` comes with M3-4.
 
 ## Requirements
 Full spec: docs/Kaaj_The_Job_Project_Context_1.md and docs/Kaaj_Module_1_Build_Prompts.md

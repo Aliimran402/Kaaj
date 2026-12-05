@@ -56,6 +56,23 @@ export const routes: RouteObject[] = [
             lazy: () =>
               import('./features/employer-profile/EmployerProfilePage').then((m) => ({ Component: m.EmployerProfilePage })),
           },
+          // M2-3 Post and manage jobs
+          {
+            path: 'employer/jobs',
+            lazy: () => import('./features/employer-jobs/MyJobsPage').then((m) => ({ Component: m.MyJobsPage })),
+          },
+          {
+            path: 'employer/jobs/new',
+            lazy: () => import('./features/employer-jobs/JobFormPage').then((m) => ({ Component: m.JobFormPage })),
+          },
+          {
+            path: 'employer/jobs/:id',
+            lazy: () => import('./features/employer-jobs/JobDetailPage').then((m) => ({ Component: m.JobDetailPage })),
+          },
+          {
+            path: 'employer/jobs/:id/edit',
+            lazy: () => import('./features/employer-jobs/JobFormPage').then((m) => ({ Component: m.JobFormPage })),
+          },
         ],
       },
       {
@@ -74,6 +91,11 @@ export const routes: RouteObject[] = [
               import('./features/admin-documents/AdminDocumentsPage').then((m) => ({ Component: m.AdminDocumentsPage })),
           },
         ],
+      },
+      // M2-3: a live job post, open to everyone (job seekers find it through search, M2-1)
+      {
+        path: 'jobs/:id',
+        lazy: () => import('./features/jobs/PublicJobPage').then((m) => ({ Component: m.PublicJobPage })),
       },
       { path: '*', element: <NotFoundPage /> },
     ],
