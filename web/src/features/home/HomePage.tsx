@@ -69,7 +69,7 @@ const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: ty
   ],
   EMPLOYER: [
     { key: 'one', icon: Building, to: '/employer/profile' },
-    { key: 'two', icon: BriefcaseBusiness },
+    { key: 'two', icon: BriefcaseBusiness, to: '/employer/jobs' },
     { key: 'three', icon: ListOrdered },
   ],
   // Two separate review queues: employers (M1-3) and job seekers' documents (M1-1)

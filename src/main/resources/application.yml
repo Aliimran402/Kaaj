@@ -95,3 +95,8 @@ kaaj:
     uploads-per-day: 10                   # uploads and retakes per person in 24 hours: each one is a Gemini call
     read-timeout: 45s                     # after this the document waits for an admin
     sweep-every: 5m                       # picks up uploads whose background check never ran
+  jobs:                                   # M2-3 job posts
+    expiry-days: 30                       # without a closing date, a post closes this many days after it went live
+    max-open-days: 90                     # a closing date can be at most this many days after the post first went live
+    expiry-cron: "0 5 * * * *"            # every hour at minute 5 (Dhaka time) the posts whose time is over close
+    auto-publish: true                    # until scam screening (M3-6) exists, a submitted post goes live at once

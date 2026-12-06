@@ -13,7 +13,12 @@ export function useRoleLinks(): NavLink[] {
       { to: '/seeker/documents', label: t('nav.myDocuments') },
     ];
   }
-  if (user?.role === 'EMPLOYER') return [{ to: '/employer/profile', label: t('nav.businessProfile') }];
+  if (user?.role === 'EMPLOYER') {
+    return [
+      { to: '/employer/profile', label: t('nav.businessProfile') },
+      { to: '/employer/jobs', label: t('nav.myJobs') },
+    ];
+  }
   if (user?.role === 'ADMIN') {
     return [
       { to: '/admin/verification', label: t('nav.verification') },
