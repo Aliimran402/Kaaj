@@ -100,3 +100,7 @@ kaaj:
     max-open-days: 90                     # a closing date can be at most this many days after the post first went live
     expiry-cron: "0 5 * * * *"            # every hour at minute 5 (Dhaka time) the posts whose time is over close
     auto-publish: true                    # until scam screening (M3-6) exists, a submitted post goes live at once
+  search:                                 # M2-1 job search and saved jobs
+    per-minute: 60                        # searches per person (or per address when signed out) in one minute
+    similarity: 0.5                       # pg_trgm word_similarity a misspelt title word needs ("draiver" ~ "driver")
+    max-saved: 200                        # saved jobs per job seeker

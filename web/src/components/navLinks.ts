@@ -9,6 +9,8 @@ export function useRoleLinks(): NavLink[] {
   const { user } = useCurrentUser();
   if (user?.role === 'SEEKER') {
     return [
+      { to: '/jobs', label: t('nav.findJobs') },
+      { to: '/seeker/saved-jobs', label: t('nav.savedJobs') },
       { to: '/seeker/profile', label: t('nav.myProfile') },
       { to: '/seeker/documents', label: t('nav.myDocuments') },
     ];

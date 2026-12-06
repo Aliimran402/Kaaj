@@ -13,7 +13,10 @@ import { UserMenu } from './UserMenu';
 /** Links in the header. Add your feature's pages here (role-specific pages go in useRoleLinks, navLinks.ts). */
 function useNavLinks() {
   const { t } = useTranslation();
-  return [...useRoleLinks(), { to: '/#how-it-works', label: t('nav.howItWorks') }];
+  const { user } = useCurrentUser();
+  // Job search is open to guests too; job seekers have it among their own links.
+  const guestLinks = user ? [] : [{ to: '/jobs', label: t('nav.findJobs') }];
+  return [...guestLinks, ...useRoleLinks(), { to: '/#how-it-works', label: t('nav.howItWorks') }];
 }
 
 export function AppLayout() {
@@ -56,7 +59,8 @@ function Header() {
     <header className="border-b border-line bg-white">
       <Container className="flex min-h-16 items-center gap-3 py-2">
         <Logo />
-        <nav aria-label={t('nav.label')} className="mx-auto hidden md:block">
+        {/* From lg: a job seeker has five links. Below that they are in the account menu. */}
+        <nav aria-label={t('nav.label')} className="mx-auto hidden lg:block">
           <ul className="flex items-center gap-6">
             {links.map((link) => (
               <li key={link.to}>
@@ -67,7 +71,7 @@ function Header() {
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <LanguageSwitch />
           {isLoading ? (
             <span aria-hidden className="size-11 animate-pulse rounded-full bg-page" />

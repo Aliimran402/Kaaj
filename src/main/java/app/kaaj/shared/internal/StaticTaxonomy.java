@@ -1,14 +1,20 @@
 package app.kaaj.shared.internal;
 
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import app.kaaj.shared.Taxonomy;
+import app.kaaj.shared.Transliteration;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,15 +25,55 @@ import org.springframework.stereotype.Component;
 @Component
 class StaticTaxonomy implements Taxonomy {
 
-    /** An occupation with the extra words people type for it (Banglish, other spellings). */
-    private record Entry(Occupation occupation, String aliases) {
+    /**
+     * An occupation with the extra words people type for it (Banglish, other spellings), and every word of its names
+     * and aliases as a search {@link Term}.
+     */
+    private record Entry(Occupation occupation, String aliases, List<Term> terms) {
         boolean matches(String text) {
             return contains(occupation.en(), text) || contains(occupation.bn(), text) || contains(aliases, text);
         }
+
+        boolean matchesWord(String word, Set<String> wordTrigrams) {
+            return terms.stream().anyMatch(term -> term.matches(word, wordTrigrams));
+        }
     }
 
+    /**
+     * One word of an occupation's names or aliases ("driver", "ড্রাইভার", "chalok"), with the trigrams of its spelling
+     * key ({@link #spellingKey}) for spelling-tolerant search.
+     */
+    private record Term(String word, Set<String> trigrams) {
+        static Term of(String word) {
+            return new Term(word, Trigrams.of(spellingKey(word)));
+        }
+
+        /**
+         * The same word; a longer one it starts ("driv", "ড্রাইভ": 4 letters or more, so "car" doesn't find carpenters);
+         * the word with an ending ("drivers", "ড্রাইভারের"); or nearly the same spelling (see {@link #SIMILAR}).
+         */
+        boolean matches(String query, Set<String> queryTrigrams) {
+            if (word.equals(query)) return true;
+            if (query.length() >= 4 && word.startsWith(query)) return true;
+            if (word.length() >= 4 && query.startsWith(word) && query.length() - word.length() <= 4) return true;
+            return queryTrigrams.size() >= 5 && trigrams.size() >= 4
+                    && Trigrams.similarity(queryTrigrams, trigrams) >= SIMILAR;
+        }
+    }
+
+    /**
+     * How alike two spelling keys must be (trigram similarity, 0 to 1) to count as the same word. 0.45 accepts
+     * "draiver" for "driver" (0.5) and for ড্রাইভার ("draibar", 0.45) and "electrishan" for "electrician" (0.53), and
+     * keeps "rider" away from "driver" (0.08).
+     */
+    static final double SIMILAR = 0.45;
+
+    private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{M}\\p{N}\\u200C\\u200D]+");
+
     private static Entry occupation(String code, String en, String bn, String aliases) {
-        return new Entry(new Occupation(code, en, bn), aliases);
+        Map<String, Term> terms = new LinkedHashMap<>();
+        for (String word : words(en + " " + bn + " " + aliases)) terms.computeIfAbsent(word, Term::of);
+        return new Entry(new Occupation(code, en, bn), aliases, List.copyOf(terms.values()));
     }
 
     private static final List<Entry> OCCUPATIONS = List.of(
@@ -145,6 +191,14 @@ class StaticTaxonomy implements Taxonomy {
     }
 
     @Override
+    public List<Occupation> matchOccupations(String word) {
+        String query = Normalizer.normalize(normalize(word), Normalizer.Form.NFC);
+        if (query.length() < 2) return List.of();
+        Set<String> trigrams = Trigrams.of(spellingKey(query));
+        return OCCUPATIONS.stream().filter(entry -> entry.matchesWord(query, trigrams)).map(Entry::occupation).toList();
+    }
+
+    @Override
     public Optional<Occupation> occupation(String code) {
         return code == null ? Optional.empty() : Optional.ofNullable(BY_CODE.get(code));
     }
@@ -174,6 +228,28 @@ class StaticTaxonomy implements Taxonomy {
 
     private static String normalize(String text) {
         return text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /** The words of a text in lower case (NFC), split at spaces and punctuation; joiners stay inside Bangla words. */
+    static List<String> words(String text) {
+        String normalized = Normalizer.normalize(normalize(text), Normalizer.Form.NFC);
+        return Arrays.stream(NOT_A_WORD.split(normalized)).filter(word -> !word.isEmpty()).toList();
+    }
+
+    /**
+     * A word as a spelling key in Latin letters, so the different ways of writing one word compare equal: Bangla is
+     * transliterated ("প্লাম্বার" → "plambar", "ড্রাইভার" → "draibhar"), then sounds that Banglish writes in several ways
+     * are made one: aspirates (bh, kh, th, ...), v/b, z/j, q/k, y/i, ee/i, oo/u and double letters. "draiver" →
+     * "draiber", "ড্রাইভার" → "draibar", "security" and "securiti" → "securiti".
+     */
+    static String spellingKey(String word) {
+        String latin = Transliteration.isBangla(word) ? Transliteration.toLatin(word) : word.toLowerCase(Locale.ROOT);
+        String s = Normalizer.normalize(latin, Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("[^a-z0-9]", "");
+        s = s.replace("chh", "ch").replace("kh", "k").replace("gh", "g").replace("jh", "j").replace("th", "t")
+                .replace("dh", "d").replace("ph", "f").replace("bh", "b").replace("sh", "s");
+        s = s.replace('v', 'b').replace('z', 'j').replace('q', 'k').replace('y', 'i');
+        s = s.replace("ee", "i").replace("oo", "u");
+        return s.replaceAll("(.)\\1+", "$1");
     }
 
     private static boolean contains(String haystack, String query) {

@@ -21,6 +21,27 @@
   --color-warning-soft: #fff4dc;
   --color-danger: #b42318;
   --color-danger-soft: #fdeceb;
+
+  /* The filter sheet of job search: up from the bottom on phones, in from the side on wider screens. */
+  --animate-sheet-up: sheet-up 220ms ease-out;
+  --animate-sheet-in: sheet-in 220ms ease-out;
+  --animate-fade-in: fade-in 160ms ease-out;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

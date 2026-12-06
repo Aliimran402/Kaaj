@@ -3,7 +3,7 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-This file shows where the project stands on **5 December 2026**: what is built, what is still to do, and what each
+This file shows where the project stands on **6 December 2026**: what is built, what is still to do, and what each
 pending feature can build on. How each built feature works in detail (rules, API, tests) is in
 [requirement.md](requirement.md), together with the setup and the coding rules.
 
@@ -22,9 +22,9 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M1-1 | Skill certification and document verification | Member-1: Imran | Merged (PR #4) |
 | M1-2 | Job seeker profile | Member-2: Shafin | Merged (PR #3) |
 | M1-3 | Employer profile and verification | Member-3: Ahsan | Merged (PR #2) |
-| M2-1 | Job search and filters | Member-1: Imran | Pending |
+| M2-1 | Job search and filters | Member-1: Imran | Built on branch `feat/m2-1-job-search`, not committed yet |
 | M2-2 | One-click apply and application tracking | Member-2: Shafin | Pending |
-| M2-3 | Post and manage jobs | Member-3: Ahsan | Built; PR #5 open, waiting to be merged |
+| M2-3 | Post and manage jobs | Member-3: Ahsan | Merged (PR #5) |
 | M3-1 | AI job matching with reasons | Member-1: Imran | Pending |
 | M3-2 | Ranked applicants for employers | Member-1: Imran | Pending |
 | M3-3 | AI voice profile | Member-2: Shafin | Pending |
@@ -32,17 +32,18 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M3-5 | AI job-post assistant | Member-3: Ahsan | Pending |
 | M3-6 | Scam screening and moderation | Member-3: Ahsan | Pending |
 
-**3 of 12 features are merged, 1 is waiting to be merged, and 8 are pending** ("pending" means not in this repository
-yet). Module 1 is complete; Module 2 has its first feature in review.
+**4 of 12 features are merged, 1 is built but not committed yet (M2-1), and 7 are pending** ("pending" means not in
+this repository yet). Module 1 is complete; in Module 2, M2-3 is merged, M2-1 is built and M2-2 is still to do.
 
 ## What the code looks like now
 
 - **Backend:** Spring Boot 4.1 (Java 25) with Spring Modulith. Modules under `app.kaaj`: `identity` (accounts),
   `shared` (file storage, occupation and skill lists, errors, paging), `seeker` (M1-2), `credential` (M1-1),
-  `employer` (M1-3) and `job` (M2-3). Other modules use only a module's top-level package; `ModularityTests` checks this.
-- **Database:** PostgreSQL 18 with PostGIS and pgvector, in Docker (`compose.yaml`, port 5433). Flyway migrations:
-  `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job` and `V231__job_deadline`
-  (the last two come with PR #5).
+  `employer` (M1-3), `job` (M2-3) and `matching` (M2-1's search and saved jobs; M3-1 and M3-2 go here too). Other
+  modules use only a module's top-level package; `ModularityTests` checks this.
+- **Database:** PostgreSQL 18 with PostGIS, pg_trgm and pgvector, in Docker (`compose.yaml`, port 5433). Flyway
+  migrations: `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
+  `V231__job_deadline` and `V240__saved_job_and_search` (M2-1: a PostGIS point on `job`, and `saved_job`).
 - **Web:** `web/`, with React 19, TypeScript, Vite, Tailwind, TanStack Query and i18next (Bangla by default, and English).
   Each feature is a folder under `web/src/features/`.
 - **AI so far:** Gemini, through Spring AI, reads job seekers' documents in M1-1. Nothing else calls an AI service yet.
@@ -51,7 +52,7 @@ yet). Module 1 is complete; Module 2 has its first feature in review.
   - `/seeker/profile` and its edit page, and `/seeker/documents`;
   - `/employer/profile`, and `/employer/jobs` (list, new post, a post, edit);
   - `/admin/verification` (employers) and `/admin/documents` (job seekers' documents);
-  - the public job page `/jobs/:id`.
+  - job search `/jobs` and the public job page `/jobs/:id` (open to everyone), and `/seeker/saved-jobs`.
 
 ## Shared setup
 
@@ -67,7 +68,7 @@ Done:
 - File storage (`FileStore`, added with M1-3): every upload is checked by its real type, images are re-encoded, and files
   stay private on the server's disk.
 - Occupation and skill lists (`Taxonomy`, added with M1-2): 37 occupations and 50 skills, searchable in Bangla, Banglish
-  and English.
+  and English. M2-1 adds matching for misspelt words ("draiver", "plambar") for job search.
 
 Pending:
 - **Admin user management:** suspend or reactivate an account and change a user's role, with an audit entry. Login
@@ -120,6 +121,11 @@ Done:
 - A completeness meter (0–100) shows what is missing, biggest gain first.
 - Pages `/seeker/profile` and `/seeker/profile/edit`. The verified badges from M1-1 show on the profile.
 
+Changed by M2-1 (Imran, on its branch, not merged yet): additions only, and the profile pages work as before.
+- `WagePeriod.monthly()`;
+- spelling-tolerant `Taxonomy.matchOccupations` in `StaticTaxonomy`;
+- `useSeekerProfile({ enabled })`.
+
 Pending:
 - The spec also has a travel radius for the work area, and a `ProfileUpdated` event that refreshes matching. Neither is
   built, and matching (M3-1) needs one of them.
@@ -145,22 +151,43 @@ Pending: nothing for this feature. `EmployerRejected` has no listener yet; M3-4 
 
 ### M2-1 Job search and filters
 
-**Member-1 (Imran) · Pending**
+**Member-1 (Imran) · Built on branch `feat/m2-1-job-search`, not committed yet**
 
-To build (from the spec):
-- Keyword search in Bangla and English (`pg_trgm`).
-- Filters for category, distance (PostGIS `ST_DWithin`), wage range, job type and shift.
-- Sort by newest, nearest or highest wage.
-- Saved jobs.
-- 20 results per page, and only open posts.
+Done:
+- **Search** (`GET /api/v1/jobs`, open to everyone; only live posts; 20 a page):
+  - Words in Bangla, Banglish or English. Every word must be in a title or the area name, be spelled nearly like a
+    title word (`pg_trgm`), or name the post's occupation: "driver", "draiver" and "ড্রাইভার" find the same posts.
+  - **Filters:** category, distance up to 100 km (PostGIS `ST_DWithin`) from a place on the map or the job seeker's
+    home pin, lowest pay per day or month (compared as monthly amounts), job type and shift.
+  - **Sort:** newest, nearest or highest wage, with keyset paging for each order.
+  - 60 searches a minute per person (or per network address for guests).
+- **Saved jobs** for job seekers: save or remove with one tap, at most 200. Closed and paused posts stay in the list,
+  marked.
+- **Pages:**
+  - `/jobs`: the search box, a filter sheet that slides up on phones, sort, the number of results, infinite scroll,
+    and suggestions when nothing is found. The search lives in the URL, so it can be shared and the back button works.
+  - `/seeker/saved-jobs`.
+  - On `/jobs/:id`: save, and the distance from the job seeker's home area.
+- New module `matching`; migration V240 (V240 rather than V21x, because it changes M2-3's `job` table).
+- 1,000 posts: p95 12–13 ms per search (target 500 ms).
+- **Changes in teammates' code:** small additions that search needs. Their pages work as before and their tests pass.
+  The changes are kept on purpose.
+  - **Shafin's M1-2:**
+    - `WagePeriod.monthly()`, which turns a day's wage into a monthly amount;
+    - spelling-tolerant `Taxonomy.matchOccupations` in `StaticTaxonomy`;
+    - `useSeekerProfile({ enabled })`.
+  - **Ahsan's M2-3:**
+    - `Job.monthly()` uses `WagePeriod.monthly()`;
+    - the public job page got the save button, the distance from home, and marked places for the Apply (M2-2) and
+      Report (M3-6) buttons.
+- Nothing of M2-2 is built. Only a comment on the job page marks where Shafin's `ApplyButton` goes.
 
-Ready to use:
-- **Job posts from M2-3, once PR #5 is merged:**
-  - `job.wage_monthly_max` lets day and month wages be compared;
-  - `latitude` and `longitude` give the place; M2-1 can add a PostGIS point in its own migration (V210–V219);
-  - `JobSummary.openForApplications(now)` says whether a post is still open.
-- `JobDirectory` only looks posts up by id, so search needs its own query.
-- `JobCard` and `useJobText()` in `web/src/features/employer-jobs/` show a post. Results can link to `/jobs/:id`.
+Pending:
+- Commit, open the pull request (listing the changes in Shafin's and Ahsan's code), and merge.
+- The spec wants `/jobs/{id}` to show a "closed" state instead of 404, so saved links still make sense. That endpoint
+  is M2-3's (Ahsan); until then, saved jobs mark closed posts and don't link to them.
+- Paths differ from the spec: `/api/v1/seeker/saved-jobs` (this repo's prefix, like `/seeker/documents`) instead of
+  `/me/saved-jobs`, and the page `/seeker/saved-jobs` instead of `/saved`.
 
 ### M2-2 One-click apply and application tracking
 
@@ -176,13 +203,16 @@ To build (from the spec):
 
 Ready to use:
 - `JobSummary.openForApplications(now)` and `SeekerDirectory`.
-- A place for the "Apply" button on the public job page (`web/src/features/jobs/PublicJobPage.tsx`).
+- A marked place for the `ApplyButton` in the side card of the public job page (`web/src/features/jobs/PublicJobPage.tsx`),
+  and `JobResultCard` (`web/src/features/jobs/`) for the jobs in "My applications".
+- A migration that references `job` must be numbered above V230 (a V22x would run before `job` exists on a new
+  database).
 
 Employers change statuses in M3-2, so test with statuses from test data until then.
 
 ### M2-3 Post and manage jobs
 
-**Member-3 (Ahsan) · Built; PR #5 open (branch `feat/post-manage-jobs`)**
+**Member-3 (Ahsan) · Merged (PR #5)**
 
 Done:
 - **A four-step form:**
@@ -206,8 +236,13 @@ Done:
 - **Public job page `/jobs/:id`:** the wage up front and the "Verified" badge, never the contact details.
 - API under `/api/v1/employer/jobs` and `/api/v1/jobs/{id}`; migrations V230 and V231.
 
+Changed by M2-1 (Imran, on its branch, not merged yet):
+- `Job.monthly()` calls `WagePeriod.monthly()`;
+- the public job page has the save button and the distance from home;
+- `features/jobs/api.ts` has the search hooks.
+
 Pending:
-- Imran merges PR #5.
+- `/api/v1/jobs/{id}` answers 404 for a closed post; M2-1's spec wants a "closed" state there (see M2-1).
 - Hooks for later features:
   - scam screening (M3-6) listens to `JobSubmitted`, then sets `kaaj.jobs.auto-publish: false`;
   - the assistant (M3-5) fills the second language; for now the first language is copied.
@@ -227,7 +262,7 @@ Ready to use:
 - profiles (`SeekerDirectory`);
 - verified badges (`CredentialBadges`, `DocumentCode.satisfies`);
 - job posts (`JobDirectory`);
-- the distance query from M2-1, once it exists;
+- the distance SQL of M2-1 (`matching/internal/SearchQuery`, in the same module) and `JobResultCard` for the feed;
 - pgvector, already in the database image.
 
 ### M3-2 Ranked applicants for employers
@@ -293,17 +328,18 @@ Suspending an employer needs the admin user management from the shared setup.
 
 ## Suggested order from here
 
-1. Merge PR #5 (M2-3). Search, applying, the assistant and screening all build on job posts.
-2. Module 2: M2-1 (Imran) and M2-2 (Shafin), at the same time.
+1. Commit and merge M2-1 (Imran). M2-2 (Shafin) can start now: job posts are merged.
+2. The closed-post page for `/jobs/{id}` (Ahsan), which saved jobs and applications both link to.
 3. Module 3: M3-1, then M3-2 (shortlisting first), then M3-4. M3-3 needs only the profile and can start at any time.
    M3-5 and M3-6 need only M2-3.
 
-## Checks (5 December 2026, branch `feat/post-manage-jobs`)
+## Checks (6 December 2026, branch `feat/m2-1-job-search`)
 
-- **Backend:** 140 tests. All pass with Docker running, except `KaajApplicationTests`, which needs the dev database on
+- **Backend:** 184 tests. All pass with Docker running, except `KaajApplicationTests`, which needs the dev database on
   port 5433.
-- **Web:** 126 tests. Lint, type check and build pass. One slow seeker profile test can hit the 5-second limit when every
-  test runs at once; it passes on its own.
+- **Web:** 162 tests, all passing twice in a row. Lint, type check and build pass. Tests may now take up to 15 seconds
+  (and `findBy…` waits up to 3 seconds), because a slow seeker profile test sometimes passed the old 5-second limit
+  when every test file ran at once.
 
 ## Running it
 

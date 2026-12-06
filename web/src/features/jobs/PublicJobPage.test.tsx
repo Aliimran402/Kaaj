@@ -1,7 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp } from '../../test/utils';
+import { mockApi, renderApp, seeker } from '../../test/utils';
+import { employerUser } from '../employer-profile/testData';
 import { publicJob, TAXONOMY } from '../employer-jobs/testData';
+import { rakibWithHome } from './testData';
 
 vi.mock('../../components/MapPicker', () => ({ MapPicker: () => <div data-testid="map" /> }));
 
@@ -21,6 +23,59 @@ describe('PublicJobPage', () => {
     expect(screen.getByText('Professional driving licence · Light vehicle')).toBeInTheDocument();
     expect(screen.getByText('Open until 31 Dec 2026')).toBeInTheDocument();
     expect(screen.getByTestId('map')).toBeInTheDocument();
+  });
+
+  it('lets a job seeker save the job, and says how far it is from their home area', async () => {
+    document.cookie = 'XSRF-TOKEN=token-123; path=/';
+    let saved = [publicJob.id];
+    const { calls } = mockApi({
+      ...TAXONOMY,
+      'GET /api/v1/me': { status: 200, body: seeker },
+      'GET /api/v1/seeker/profile': { status: 200, body: rakibWithHome },
+      'GET /api/v1/seeker/saved-jobs/ids': () => ({ status: 200, body: { jobIds: saved } }),
+      [`DELETE /api/v1/seeker/saved-jobs/${publicJob.id}`]: () => {
+        saved = [];
+        return { status: 204 };
+      },
+      [`GET /api/v1/jobs/${publicJob.id}`]: { status: 200, body: publicJob },
+    });
+    const { user } = renderApp(`/jobs/${publicJob.id}`);
+
+    // Mirpur 10 to the workplace in Tongi
+    expect(await screen.findByText('10 km from your home area (Mirpur 10)')).toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save "Pickup driver"' });
+    await waitFor(() => expect(save).toHaveAttribute('aria-pressed', 'true'));
+    expect(save).toHaveTextContent('Saved');
+
+    await user.click(save);
+
+    await waitFor(() => expect(save).toHaveAttribute('aria-pressed', 'false'));
+    expect(save).toHaveTextContent('Save');
+    expect(calls.find((call) => call.method === 'DELETE')?.url).toBe(`/api/v1/seeker/saved-jobs/${publicJob.id}`);
+  });
+
+  it('offers a guest to sign in to save the job', async () => {
+    mockApi({ ...TAXONOMY, [`GET /api/v1/jobs/${publicJob.id}`]: { status: 200, body: publicJob } });
+    renderApp(`/jobs/${publicJob.id}`);
+
+    expect(await screen.findByRole('link', { name: 'Sign in to save this job' })).toHaveAttribute(
+      'href',
+      `/login?next=${encodeURIComponent(`/jobs/${publicJob.id}`)}`,
+    );
+  });
+
+  it('shows no save button to an employer', async () => {
+    mockApi({
+      ...TAXONOMY,
+      'GET /api/v1/me': { status: 200, body: employerUser },
+      [`GET /api/v1/jobs/${publicJob.id}`]: { status: 200, body: publicJob },
+    });
+    renderApp(`/jobs/${publicJob.id}`);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pickup driver' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign in to save this job' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/from your home area/)).not.toBeInTheDocument();
   });
 
   it('shows the last day to apply that the employer chose', async () => {

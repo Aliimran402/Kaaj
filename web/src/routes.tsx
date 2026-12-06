@@ -45,6 +45,11 @@ export const routes: RouteObject[] = [
             path: 'seeker/documents',
             lazy: () => import('./features/documents/MyDocumentsPage').then((m) => ({ Component: m.MyDocumentsPage })),
           },
+          // M2-1 Saved jobs
+          {
+            path: 'seeker/saved-jobs',
+            lazy: () => import('./features/jobs/SavedJobsPage').then((m) => ({ Component: m.SavedJobsPage })),
+          },
         ],
       },
       // M1-3 Employer profile and verification
@@ -91,6 +96,11 @@ export const routes: RouteObject[] = [
               import('./features/admin-documents/AdminDocumentsPage').then((m) => ({ Component: m.AdminDocumentsPage })),
           },
         ],
+      },
+      // M2-1 Job search and filters, open to everyone
+      {
+        path: 'jobs',
+        lazy: () => import('./features/jobs/SearchJobsPage').then((m) => ({ Component: m.SearchJobsPage })),
       },
       // M2-3: a live job post, open to everyone (job seekers find it through search, M2-1)
       {
