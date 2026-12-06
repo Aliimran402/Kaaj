@@ -6,6 +6,7 @@ import { MapPicker } from '../../components/MapPicker';
 import { Alert, Badge, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { ApplicantsCard } from '../applications/ApplicantsCard';
 import { useJob } from './api';
 import { JobActions } from './JobActions';
 import { JobDeadline } from './JobDeadline';
@@ -133,6 +134,7 @@ function JobDetail({ job }: { job: Job }) {
               </Link>
             )}
           </Card>
+          {job.publishedAt && <ApplicantsCard jobId={job.id} />}
           {job.allowedActions.includes('EDIT') && <JobDeadline job={job} onDone={setNotice} />}
         </aside>
       </Container>

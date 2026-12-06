@@ -23,7 +23,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `KaajApplicationTests` needs the dev database on port 5433; without it the build fails. It runs without the dev
     profile, so it also fails until the app has applied the newer, lower-numbered migrations (V110, V120) once with
     the dev profile (see Flyway under "Rules").
-  - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests`, `JobFlowTests`, `JobSearchFlowTests` and `JobSearchTimingTests` start their own PostgreSQL (built
+  - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests`, `JobFlowTests`, `JobSearchFlowTests`, `JobSearchTimingTests` and `ApplicationFlowTests` start their own PostgreSQL (built
     from docker/db/Dockerfile): they need Docker Desktop and are skipped without it. The credential tests use a stand-in
     for Gemini (`StubCredentialReader`), so they never call a real AI service.
 - Frontend checks (in web/): `npm test` (Vitest), `npm run lint` (oxlint), `npm run typecheck`, `npm run build`
@@ -335,6 +335,44 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     sheet, search page, saved jobs, job page, geo).
   - Checked 2026-12-06 (Docker running): 184 backend tests, all pass except `KaajApplicationTests` (it needs the dev
     database on 5433, which wasn't started). In web/: all 162 tests (twice in a row), lint, type check and build pass.
+- M2-2 One-click apply and tracking (Member-2, Shafin); built 2026-12-06 on branch `one-click-apply-M2-2` (pull request):
+  - New module `application` (public: `ApplicationStatus` with the rules, events `ApplicationSubmitted` and
+    `ApplicationStatusChanged` for notifications, M3-3). It reads posts through `JobDirectory`, profiles through
+    `SeekerDirectory`, employers through `EmployerDirectory` and badges through `CredentialBadges`.
+  - Flyway V250: `job_application` (one row per job seeker and post) and `job_application_step` (the timeline, with the
+    employer's note). V250, not V22x: it references `job` (V230), and V240 is taken by M2-1 (see "Rules").
+  - Statuses: APPLIED → VIEWED (set when the employer opens the application) → SHORTLISTED → INTERVIEWED → HIRED, or
+    NOT_SELECTED; the employer only moves forward and may skip steps; HIRED and NOT_SELECTED are final. The job seeker can
+    withdraw (WITHDRAWN) until a decision, and apply again while the post is open (the same row goes back to APPLIED).
+  - Applying needs a saved profile (409 `application.profile.missing`) and a post that is open for applications
+    (`JobSummary.openForApplications`; a post that never went live is 404 `job.not-found`, a closed, paused or expired
+    one 409 `application.job.closed`). Applying twice returns the same application (200), so a double tap is safe.
+    30 applications a day per job seeker (`kaaj.applications.per-day`, counted in the database), then 429.
+  - Privacy (the M1-2 promise): the employer sees the phone number only by opening an application to their own post,
+    and not after the job seeker withdrew. New `SeekerDirectory.phoneOf` (M1-2) is for this only; lists never have it.
+  - API: SEEKER `GET /api/v1/seeker/applications?group=ALL|ACTIVE|HIRED|NOT_SELECTED|WITHDRAWN&cursor=` (newest first)
+    · `GET .../counts` · `GET .../{id}` · `GET .../job/{jobId}` (404 when not applied) · `POST .../` (`{"jobId": ...}`;
+    201 new, 200 existing) · `POST .../{id}/withdraw`; EMPLOYER `GET /api/v1/employer/jobs/{jobId}/applications?status=&cursor=`
+    (repeatable `status`, earliest first) · `GET .../applications/counts` · `GET /api/v1/employer/applications/{id}`
+    (marks it VIEWED; has the phone) · `POST /api/v1/employer/applications/{id}/status`
+    (`{"status":"SHORTLISTED"|"INTERVIEWED"|"HIRED"|"NOT_SELECTED","note":"..."}`, note up to 300 characters).
+    Someone else's application or post answers 404.
+  - web/: `ApplyButton` on `/jobs/:id` (in M2-1's marked place): guests sign in; a job seeker without a profile is sent to
+    create one; a thin profile (under 60%) gets a nudge; after applying, the status and a link to "My applications".
+    `/seeker/applications` (tabs with counts, a tracker Applied → Viewed → Shortlisted → Interviewed → Hired, the
+    employer's latest message, the full timeline, withdraw with a confirmation, apply again). Employers:
+    `/employer/jobs/:id/applicants` (tabs, the list, the opened application with the phone number, badges, profile
+    facts, the decisions with an optional note, the history) and an "Applicants" card on `/employer/jobs/:id`.
+    "My applications" in the job seeker's header links.
+  - Changes in teammates' code (small): `PublicJobPage.tsx` (the `ApplyButton` in its marked place), `JobDetailPage.tsx`
+    (the applicants card), `navLinks.ts` and its test in `AppLayout.test.tsx`, `routes.tsx`. The header links now show
+    from 1280 px (`AppLayout.tsx`; a job seeker has six, which wrapped at 1024 px), and header link texts and "Your
+    account" (`UserMenu.tsx`) stay on one line.
+  - Tests: backend `JobApplicationTest` and 6 in `ApplicationFlowTests` (Docker); web 15 in `features/applications/`.
+  - Checked 2026-12-06 (Docker running, dev database on 5433 too): all 195 backend tests pass, `KaajApplicationTests`
+    included; in web/ all 177 tests, lint, type check and build pass. Also clicked through in Chrome on the running app:
+    apply, the employer opens (viewed, phone shown) and shortlists with a note, the job seeker follows it (English and
+    Bangla, phone width), withdraws (the phone number is hidden again) and applies again.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
@@ -346,7 +384,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - The public job page answers 404 for a closed post; the M2-1 spec wants a "closed" page instead, so saved links
     still make sense. Saved jobs mark closed posts and don't link to them meanwhile.
 - M2-1 follow-ups:
-  - M2-2 (Member-2): a migration that references `job` must be numbered above V230 (see "Rules").
+  - M2-2 (Member-2): done with V250 (see the M2-2 entry).
   - Tell Shafin and Ahsan in the pull request about the changes in their code (listed in the M2-1 entry).
   - If Member-3's taxonomy replaces `StaticTaxonomy`, it needs its own `matchOccupations`. Otherwise search falls back
     to the interface's default (names and aliases that contain the word), and misspellings such as "draiver" stop
