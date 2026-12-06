@@ -12,10 +12,11 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * A fresh, empty PostgreSQL for tests: the same image as compose.yaml (docker/db/Dockerfile: PostgreSQL 18 with
  * PostGIS and pgvector), started by Testcontainers. Flyway runs every migration on it, so the tests check the real
- * tables and constraints. Docker Desktop must be running. The dev database on port 5433 is never touched.
+ * tables and constraints. Docker Desktop must be running. The dev database on port 5433 is never touched. Public, so a
+ * test inside a module's {@code internal} package (M2-1's search timing) can use it too.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class TestDatabase {
+public class TestDatabase {
 
     @Bean
     @ServiceConnection

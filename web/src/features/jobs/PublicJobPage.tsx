@@ -1,23 +1,33 @@
-import { BadgeCheck, Building, CalendarDays } from 'lucide-react';
+import { BadgeCheck, Bookmark, Building, CalendarDays, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { MapPicker } from '../../components/MapPicker';
 import { VerifiedBadge } from '../../components/VerificationBadges';
 import { Alert, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
+import { distanceKm, roundKm } from '../../lib/geo';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { useCurrentUser } from '../auth/api';
+import { loginPathFor } from '../auth/redirect';
 import { useJobText } from '../employer-jobs/jobText';
 import { JobFacts, JobRequirements } from '../employer-jobs/parts';
-import { usePublicJob } from './api';
+import { useHomeArea, usePublicJob } from './api';
+import { SaveJobButton } from './SaveJobButton';
+import { useSearchText } from './searchText';
 
 /**
  * View: a live job post as anyone sees it (/jobs/:id), with the wage up front and the employer's "Verified" badge.
- * Job search (M2-1) links its cards here; the "Apply" button (M2-2) goes in the side card.
+ * Job search (M2-1) links its cards here. The side card has the save button (job seekers; guests are offered to sign
+ * in), the distance from a job seeker's home area, and the places for the "Apply" (M2-2) and "Report" (M3-6) buttons.
  */
 export function PublicJobPage() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const location = useLocation();
   const job = usePublicJob(id);
   const text = useJobText();
+  const searchText = useSearchText();
+  const { user, isLoading: userLoading } = useCurrentUser();
+  const home = useHomeArea();
   usePageTitle(job.data ? text.title(job.data) : t('publicJob.title'));
 
   if (job.isPending) return <Spinner />;
@@ -35,6 +45,10 @@ export function PublicJobPage() {
   const post = job.data;
   const wage = text.wage(post);
   const description = text.description(post);
+  const fromHome =
+    home && !post.remote && post.latitude != null && post.longitude != null
+      ? roundKm(distanceKm(home, { lat: post.latitude, lng: post.longitude }))
+      : null;
   return (
     <>
       <PageBanner title={text.title(post)}>
@@ -66,6 +80,25 @@ export function PublicJobPage() {
         </Card>
         <aside className="space-y-4 lg:sticky lg:top-6">
           <Card className="space-y-3 text-sm">
+            {/* M2-2: Member-2's <ApplyButton jobId={post.id} /> goes here, first in the card. */}
+            {user?.role === 'SEEKER' && <SaveJobButton jobId={post.id} title={text.title(post)} wide />}
+            {!user && !userLoading && (
+              <ButtonLink to={loginPathFor(location.pathname)} variant="secondary" className="w-full">
+                <Bookmark aria-hidden className="size-4" />
+                {t('jobSearch.save.signIn')}
+              </ButtonLink>
+            )}
+            {home && fromHome != null && (
+              <p className="flex items-center gap-2 text-ink">
+                <MapPin aria-hidden className="size-4 shrink-0 text-brand" />
+                {fromHome < 0.1
+                  ? t('publicJob.nearHome', { area: home.area })
+                  : t('publicJob.fromHome', {
+                      km: searchText.number(fromHome, { maximumFractionDigits: 1 }),
+                      area: home.area,
+                    })}
+              </p>
+            )}
             {post.expiresAt && (
               <p className="flex items-center gap-2 text-ink">
                 <CalendarDays aria-hidden className="size-4 text-brand" />
@@ -81,6 +114,7 @@ export function PublicJobPage() {
             <Alert tone="info">
               <p>{t('publicJob.safety')}</p>
             </Alert>
+            {/* M3-6: Member-3's <ReportButton jobId={post.id} /> goes here. */}
           </Card>
         </aside>
       </Container>

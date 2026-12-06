@@ -13,7 +13,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, ButtonLink, Card, Container, PageBanner, Spinner } from '../../components/ui';
+import { Badge, ButtonLink, Card, Container, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useCurrentUser, type Me, type Role } from '../auth/api';
@@ -51,6 +51,12 @@ function GuestHome() {
                 {t('home.hero.secondary')}
               </ButtonLink>
             </div>
+            <p className="mt-4">
+              <TextLink to="/jobs" className="inline-flex items-center gap-1.5">
+                <Search aria-hidden className="size-4" />
+                {t('home.hero.browse')}
+              </TextLink>
+            </p>
           </div>
           <ExampleJobCard />
         </Container>
@@ -65,7 +71,7 @@ const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: ty
   SEEKER: [
     { key: 'one', icon: UserRound, to: '/seeker/profile' },
     { key: 'two', icon: BadgeCheck, to: '/seeker/documents' },
-    { key: 'three', icon: Search },
+    { key: 'three', icon: Search, to: '/jobs' },
   ],
   EMPLOYER: [
     { key: 'one', icon: Building, to: '/employer/profile' },

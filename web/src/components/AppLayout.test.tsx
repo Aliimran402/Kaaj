@@ -12,6 +12,25 @@ describe('AppLayout', () => {
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(within(header).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register');
+    expect(within(header).getByRole('link', { name: 'Find jobs' })).toHaveAttribute('href', '/jobs');
+    expect(screen.getByRole('link', { name: 'Browse jobs without an account' })).toHaveAttribute('href', '/jobs');
+  });
+
+  it("lists a job seeker's pages, job search and saved jobs first", async () => {
+    mockApi({ 'GET /api/v1/me': { status: 200, body: seeker } });
+    const { user } = renderApp('/');
+
+    await user.click(await screen.findByRole('button', { name: 'Your account' }));
+
+    const links = within(screen.getByRole('navigation', { name: 'Main menu' })).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/jobs',
+      '/seeker/saved-jobs',
+      '/seeker/profile',
+      '/seeker/documents',
+      '/#how-it-works',
+    ]);
+    expect(screen.getAllByRole('link', { name: 'Saved jobs' }).length).toBeGreaterThan(1);
   });
 
   it('shows who is signed in, and signs out', async () => {

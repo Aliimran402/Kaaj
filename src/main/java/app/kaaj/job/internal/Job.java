@@ -44,9 +44,6 @@ class Job implements Persistable<UUID> {
     static final String EXPIRED = "EXPIRED";
     static final String CLOSED_BY_EMPLOYER = "CLOSED_BY_EMPLOYER";
 
-    /** Working days in a month, for a day's wage as a monthly amount (context file §15). */
-    static final int WORKING_DAYS = 26;
-
     /** Closing dates are days in Bangladesh: a post with the date 15 January is open until the end of that day there. */
     static final ZoneId BANGLADESH = ZoneId.of("Asia/Dhaka");
 
@@ -237,10 +234,10 @@ class Job implements Persistable<UUID> {
                 List.of(skills), List.of(requiredDocuments), deadline);
     }
 
-    /** A day's wage as a monthly amount (× 26 working days); null without a wage. */
+    /** A day's wage as a monthly amount (× 26 working days, {@link WagePeriod#monthly}); null without a wage. */
     static Integer monthly(Integer amount, WagePeriod period) {
         if (amount == null || period == null) return null;
-        return period == WagePeriod.DAILY ? amount * WORKING_DAYS : amount;
+        return period.monthly(amount);
     }
 
     private void requireEditable() {

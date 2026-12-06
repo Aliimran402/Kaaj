@@ -18,9 +18,12 @@ async function fetchProfile(signal: AbortSignal): Promise<SeekerProfile | null> 
   }
 }
 
-/** The signed-in seeker's profile, or null before they save the form the first time. */
-export function useSeekerProfile() {
-  return useQuery({ queryKey: seekerProfileKey, queryFn: ({ signal }) => fetchProfile(signal) });
+/**
+ * The signed-in seeker's profile, or null before they save the form the first time. Pages anyone can open (job
+ * search, a job post) pass enabled: false for everyone but job seekers.
+ */
+export function useSeekerProfile({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: seekerProfileKey, queryFn: ({ signal }) => fetchProfile(signal), enabled });
 }
 
 function useKeepProfile() {

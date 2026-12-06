@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
       css: false,
       restoreMocks: true,
       unstubGlobals: true,
+      // Every test file runs at once, each in its own jsdom: on a busy laptop a long form test can pass 5 s.
+      testTimeout: 15_000,
     },
   };
 });

@@ -27,6 +27,16 @@ class SharedHelpersTest {
     }
 
     @Test
+    void writesBanglaInLatinLetters() {
+        assertThat(Transliteration.toLatin("রহিম")).isEqualTo("rohim");
+        assertThat(Transliteration.toLatin("প্লাম্বার")).isEqualTo("plambar");
+        assertThat(Transliteration.toLatin("ড্রাইভার")).isEqualTo("draibhar");
+        assertThat(Transliteration.isBangla("ড্রাইভার")).isTrue();
+        assertThat(Transliteration.isBangla("driver")).isFalse();
+        assertThat(Transliteration.isBangla(null)).isFalse();
+    }
+
+    @Test
     void writesSafeJson() {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("name", "Karim \"Transport\"\n");

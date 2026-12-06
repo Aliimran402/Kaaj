@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import i18n from '../i18n';
+
+// findBy… and waitFor wait up to 3 s (1 s by default): pages load lazily, and every test file runs at once.
+configure({ asyncUtilTimeout: 3_000 });
 
 // jsdom has no scrolling; React Router's ScrollRestoration calls these.
 window.scrollTo = () => {};

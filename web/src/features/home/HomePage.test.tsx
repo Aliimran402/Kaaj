@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, renderApp } from '../../test/utils';
+import { mockApi, renderApp, seeker } from '../../test/utils';
 import { adminUser, employerUser } from '../employer-profile/testData';
 
 /** The "Open" link of the home page step with this text. */
@@ -20,6 +20,17 @@ describe('HomePage', () => {
       '/admin/verification',
     );
     expect(await stepLink("Review job seekers' licences and certificates.")).toHaveAttribute('href', '/admin/documents');
+  });
+
+  it('gives a job seeker a button for their profile, their documents and job search', async () => {
+    mockApi({ 'GET /api/v1/me': { status: 200, body: seeker } });
+    renderApp('/');
+
+    expect(await stepLink('Build your profile: your skills, work area and expected pay.')).toHaveAttribute(
+      'href',
+      '/seeker/profile',
+    );
+    expect(await stepLink('Find jobs near you and apply with one tap.')).toHaveAttribute('href', '/jobs');
   });
 
   it('gives an employer a button for their business information and their job posts', async () => {

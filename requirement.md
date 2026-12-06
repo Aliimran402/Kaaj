@@ -7,7 +7,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - M1-1 added Spring AI 2.0.3 with Gemini (`spring-ai-starter-model-google-genai`; 2.0.x is the line built on Boot 4.1,
     2.1.x needs Boot 4.2), `spring-modulith-events-api` (`@ApplicationModuleListener`) and Apache Commons Text 1.15
     (Jaro-Winkler for the name check).
-- Database: PostgreSQL 18 + pgvector + PostGIS in Docker (compose.yaml, docker/db/Dockerfile), Flyway migrations
+- Database: PostgreSQL 18 + pgvector + PostGIS + pg_trgm in Docker (compose.yaml, docker/db/Dockerfile), Flyway migrations
+  (V1 creates the three extensions; M2-1's search uses PostGIS and pg_trgm)
 - Frontend: web/ — React 19.3 + TypeScript 7.0 (Vite 8.3), Tailwind CSS 4.3, React Router 8.5, TanStack Query 5.108, React Hook Form 7.92 + Zod 4.6, i18next 27 (bn/en), lucide-react 1.74, Leaflet 1.9 (OpenStreetMap tiles), Vitest 5.1, oxlint
   - Exact versions are pinned in web/package.json (the same ones Member-3 uses). Install with `npm ci`, not `npm install`.
 
@@ -22,7 +23,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `KaajApplicationTests` needs the dev database on port 5433; without it the build fails. It runs without the dev
     profile, so it also fails until the app has applied the newer, lower-numbered migrations (V110, V120) once with
     the dev profile (see Flyway under "Rules").
-  - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests` and `JobFlowTests` start their own PostgreSQL (built
+  - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests`, `JobFlowTests`, `JobSearchFlowTests` and `JobSearchTimingTests` start their own PostgreSQL (built
     from docker/db/Dockerfile): they need Docker Desktop and are skipped without it. The credential tests use a stand-in
     for Gemini (`StubCredentialReader`), so they never call a real AI service.
 - Frontend checks (in web/): `npm test` (Vitest), `npm run lint` (oxlint), `npm run typecheck`, `npm run build`
@@ -43,6 +44,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - API under /api/v1; errors are ProblemDetail with a "code"; messages in both messages.properties and messages_bn.properties.
 - Every UI text goes in both src/i18n/bn.ts and src/i18n/en.ts. bn.ts defines the keys; en.ts is typed against it, so a missing key fails the type check.
 - Flyway: never edit a merged migration. Shared setup uses V1–V9; feature MX-Y uses VXY0–VXY9.
+  - A migration that changes another feature's table needs a version above that table's, because a new database runs the versions in order: M2-1's search migration is V240, since it alters M2-3's `job` (V230). The same goes for M2-2 (V22x would run before `job` exists).
   - M1-1's V110 and M1-2's V120 are numbered below M1-3's V130, so a database that already ran V130 needs out-of-order migration to get them. Only the dev profile turns that on (application-dev.yml): start the app once with the dev profile after pulling.
 - UI style follows our Figma: blue #2459A5, light-blue banner #EDF1FA, page background #F6F5F1, white rounded cards.
 - Session login with CSRF (XSRF-TOKEN cookie → X-XSRF-TOKEN header).
@@ -50,6 +52,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Call the API only through `apiFetch` in web/src/lib/api.ts (session cookie, CSRF header, Accept-Language, `ApiError` from ProblemDetail).
   - Pages reach the server only through TanStack Query hooks in `features/<feature>/api.ts` (web/src/architecture.test.ts checks this).
   - Reuse web/src/components/ui.tsx (Button, ButtonLink, TextLink, Card, Container, PageBanner, Badge, Alert, ErrorAlert, TextField, SelectField, TextAreaField, PasswordField, Spinner).
+  - Job cards: `JobResultCard` and `SaveJobButton` (features/jobs/) for search results, saved jobs and the feed (M3-1); distances in the browser with `distanceKm` (lib/geo.ts).
   - Also reuse `FileUpload`, `MapPicker`, `VerifiedBadge` and `VerificationStatusBadge` (web/src/components/), `checkFile` (lib/files.ts), `shrinkPhoto` (lib/images.ts), `formatDate`, `formatDay` (a calendar day such as "2028-11-30") and `localDigits` (lib/format.ts). `apiFetch` sends a `FormData` body as a file upload.
   - A job seeker's "Verified Skill/Licence" badges: `VerifiedSkillBadges` (features/documents/), with `useCodeLabel()` (codes.ts) for the words on a badge.
   - Pages for signed-in users go under `<RequireRole roles={[...]} />` in web/src/routes.tsx; load seeker, employer and admin pages lazily.
@@ -147,7 +150,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Tests: 20 new backend tests (`SeekerProfileTest`, `StaticTaxonomyTest`, 5 in `SeekerProfileFlowTests` (Docker) and one
     more in `DiskFileStoreTest`) and 14 new web tests in `features/seeker-profile/`. `MvcLayersTest` also checks the seeker
     controller. No new libraries.
-- M1-1 Skill certification and document verification (Member-1, Imran); built 2026-11-30, not committed yet:
+- M1-1 Skill certification and document verification (Member-1, Imran); PR #4, merged 2026-11-30:
   - Flyway V110 (`seeker_document`, with CHECKs for the status rules); module `credential` (public: `CredentialBadges`
     (one or many people's badges), `CredentialBadge`, `DocumentType`, events `CredentialVerified`, `CredentialExpiring`,
     `CredentialExpired`, `CredentialRemoved`, which nothing listens to yet). Shared `DocumentCode`: `DRIVING_PRO_LIGHT`,
@@ -194,8 +197,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
       without a reload. A retake reopens the review panel with the new photo.
   - Tests: 52 new backend tests (rules, Bangla and Latin names, the status flow, the checker with a mocked Gemini, the
     upload limit, `DocumentCode`, and 7 in `CredentialFlowTests` (Docker)); 18 new web tests.
-- M2-3 Post and manage jobs (Member-3, Ahsan; layout from his web app's job form and "My jobs", Kaaj's design); built
-  2026-12-05, not committed yet:
+- M2-3 Post and manage jobs (Member-3, Ahsan; layout from his web app's job form and "My jobs", Kaaj's design); PR #5,
+  merged 2026-12-06:
   - Flyway V230 (table `job`, with CHECKs so no post goes live without a wage, description, category, hours and place)
     and V231 (`job.deadline`, the closing date);
     module `job` (public: `JobDirectory`, `JobSummary` with `openForApplications(now)`, `JobStatus`, events
@@ -245,6 +248,93 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     tests pass, except that
     `EditSeekerProfilePage` "creates a profile" sometimes hits Vitest's 5 s limit when every file runs at once (it
     passes on its own).
+- M2-1 Job search and filters (Member-1, Imran); built 2026-12-06 on branch `feat/m2-1-job-search`, not committed yet:
+  - New module `matching` (M2-1 now; M3-1 matching and M3-2 ranked applicants go here later). No public API yet. It reads
+    posts through its own SQL on `job` and `employer` (read only), and uses `JobDirectory`, `SeekerDirectory` and
+    `Taxonomy`.
+  - Flyway V240: `job.location`, a PostGIS geography point generated from `latitude`/`longitude` (stored, so it always
+    follows them), with a GiST index on published posts; table `saved_job` (user, job, saved_at; both deleted with the
+    account or the post). V240, not V21x: see "Rules".
+  - Search, `GET /api/v1/jobs?q=&occupation=&lat=&lng=&radiusKm=&wageMin=&wagePeriod=&type=&shift=&sort=&cursor=`, open
+    to everyone (SecurityConfig already allowed `GET /api/v1/jobs/**`):
+    - Only live posts: PUBLISHED and `expires_at` still ahead, even before the hourly job closes them.
+    - Words (`q`): up to 5, each of 2 letters or more; fillers such as "job", "kaaj", "চাকরি", "lagbe" are dropped. Every
+      word must match (AND) one of: the Bangla or English title or the area name (contains, any letter case); a title
+      word spelled nearly the same (`pg_trgm` `word_similarity` ≥ 0.5, `kaaj.search.similarity`; only for words of 4
+      letters or more, since trigrams of "car" find "Cashier"); or the post's occupation through the taxonomy. Titles,
+      areas and words are compared in Unicode NFC, so য় typed as one character or as two matches.
+    - `Taxonomy.matchOccupations(word)` makes the taxonomy part spelling-tolerant: "driver", "draiver", "DRIVERS",
+      "ড্রাইভার" and "ড্রাইভারের" all reach the driver occupations; "plambar" and "প্লাম্বার" reach plumber. Bangla names are
+      compared in Latin letters too (`shared/Transliteration`, moved out of M1-1's `NameMatcher`), with trigram similarity
+      ≥ 0.45 on "spelling keys" (`shared/internal/Trigrams`).
+    - Filters: category (a taxonomy code; unknown → 400 `search.occupation.unknown`); distance 1–100 km (`ST_DWithin` on
+      geography; remote posts always pass); lowest pay in taka with its period, compared as a monthly amount
+      (`WagePeriod.monthly`: a day's wage × 26, against `wage_monthly_max`); job type; shift (DAY or NIGHT also include
+      FLEXIBLE posts; FLEXIBLE means flexible posts only).
+    - Distances are measured from `lat`/`lng` (a place on the map) or, for a signed-in job seeker who sends none, from
+      their profile's home pin. With neither, a distance limit or nearest-first is refused (400
+      `search.location.needed`); `lat` without `lng` is 400 `search.location.incomplete`.
+    - Sort: NEWEST (default), NEAREST (remote posts last), WAGE (highest monthly wage first). Keyset paging for each sort
+      (the cursor names its sort; another sort's cursor is 400 `error.bad-cursor`), 20 per page; `total` (all pages)
+      only comes with the first page.
+    - A card: titles, occupation, employer name and "Verified" flag, wage (min, max, period, monthly max), area, remote,
+      `distanceKm` (to 100 m), job type, shift, hours, openings, `publishedAt`, `deadline`. Never contact details.
+    - 60 searches a minute per account, or per network address for guests (`kaaj.search.per-minute`, in memory), then
+      429 `search.too-many`. A parameter of the wrong type gets `typeMismatch` in `errors`.
+  - Saved jobs (SEEKER only): `GET /api/v1/seeker/saved-jobs?cursor=` (most recently saved first, 20 a page, each with
+    `state` OPEN, PAUSED (paused or in review) or CLOSED (closed, expired or blocked); closed posts stay in the list)
+    · `GET .../ids` (for the bookmark on every card) · `PUT .../{jobId}` (live posts only, else 404 `job.not-found`; at
+    most 200 per person, `kaaj.search.max-saved`, else 409 `search.saved.too-many`) · `DELETE .../{jobId}`. Saving twice
+    or removing a job that isn't saved changes nothing. Paths use this repo's /seeker prefix (the spec has /me/saved-jobs).
+  - Changes in teammates' code: small additions that search needs. Their pages work as before and all their tests pass.
+    Kept on purpose (decided 2026-12-06); list them in the pull request so Shafin and Ahsan know:
+    - Member-2 (Shafin), from M1-2:
+      - `WagePeriod.monthly()`: a day's wage × 26, for the lowest-pay filter (new `WagePeriodTest`).
+      - `Taxonomy.matchOccupations`: a default method (test taxonomies keep compiling), and its spelling-tolerant
+        version in `StaticTaxonomy`, with 3 more tests in `StaticTaxonomyTest`.
+      - `useSeekerProfile({ enabled })` in web/src/features/seeker-profile/api.ts, so pages open to everyone don't load
+        a profile for guests and employers.
+    - Member-3 (Ahsan), from M1-3 and M2-3:
+      - `Job.monthly()` now calls `WagePeriod.monthly()` (same result).
+      - The public job page (`PublicJobPage.tsx` and its test) and `features/jobs/api.ts`: see "web/" below.
+      - The job seeker's links in `navLinks.ts`; `TestDatabase` is public; `MvcLayersTest` and `SharedHelpersTest`
+        check the new code.
+    - Member-1's own M1-1: `NameMatcher` now uses `shared/Transliteration`, which moved out of it.
+    - Nothing of M2-2 (Shafin's one-click apply) is built: only a comment on the job page marks where its `ApplyButton`
+      goes.
+  - Speed: `JobSearchTimingTests` (Docker) loads 1,000 live posts and times 5 kinds of search 20 times each: p95 12–13 ms
+    and the slowest 15–16 ms in two runs (target: under 500 ms). It writes the query plan to `target/search-explain.txt`; with 1,000 posts
+    PostgreSQL reads the whole table (about 3 ms), and the GiST index is there for when there are many more.
+  - web/:
+    - `/jobs` (everyone): a search box (Bangla, Banglish or English); a "Filters" sheet that slides up on phones and in
+      from the side from 640 px (category; distance from the home pin or a place on the map, with a slider from 1 km to
+      100 km and "any distance"; lowest pay per month or day, Bangla digits accepted; job type; shift); the filters in
+      use as chips that remove one at a time; sort (nearest-first is offered only with a place to measure from); the
+      number of results and where distances are measured from; skeleton cards while loading; 20 at a time, more as the
+      list scrolls and with "Show more"; when nothing is found, one-tap suggestions (look farther, any pay, without a
+      filter or the words, remove all filters).
+    - The search is the URL (`/jobs?q=draiver&radiusKm=10&sort=NEAREST`, the API's own parameter names), so a search can
+      be shared and the back button returns to the previous one. Values the server would refuse are dropped when read.
+    - `JobResultCard`: the title in the current language, the employer and `VerifiedBadge`, the wage in taka (Bangla
+      digits in Bangla), the area and distance, job type, shift and hours, and "Posted 3 days ago"; the whole card opens
+      `/jobs/:id`. `SaveJobButton`: job seekers only; it changes at once and goes back, with the server's message, if
+      saving is refused.
+    - `/seeker/saved-jobs` (SEEKER): saved jobs with "Paused" and "Closed" marked (those can't be opened); the bookmark
+      removes one.
+    - `/jobs/:id`: the save button (guests get "Sign in to save this job"), the distance from the job seeker's home pin
+      (`lib/geo.ts`), and marked places for M2-2's `ApplyButton` and M3-6's `ReportButton`.
+    - "Find jobs" in the header (guests and job seekers) and "Saved jobs" (job seekers, also in the account menu); the
+      header links now show from 1024 px, since a job seeker has five (below that they are in the account menu). The job
+      seeker's home page step 3 links to `/jobs`; the guest home page has "Browse jobs without an account".
+    - Test helpers: a `mockApi` key without a query string answers that path with any query (an exact key still wins),
+      and a handler function gets the URL. Tests may take 15 s and `findBy…` waits 3 s: with every file running at once,
+      the long profile form test used to pass Vitest's 5 s limit now and then.
+  - Tests: backend `KeywordsTest`, `SearchCursorTest`, `SearchLimitTest`, `SearchQueryTest`, `WagePeriodTest`, more in
+    `StaticTaxonomyTest` and `SharedHelpersTest`, 17 in `JobSearchFlowTests` and `JobSearchTimingTests` (Docker);
+    `MvcLayersTest` also checks the search controllers. web/ went from 126 to 162 Vitest tests (filters, card, filter
+    sheet, search page, saved jobs, job page, geo).
+  - Checked 2026-12-06 (Docker running): 184 backend tests, all pass except `KaajApplicationTests` (it needs the dev
+    database on 5433, which wasn't started). In web/: all 162 tests (twice in a row), lint, type check and build pass.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
@@ -253,7 +343,17 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - M2-3 follow-ups:
   - Scam screening (M3-6): listen to `JobSubmitted`, then publish or block, and set `kaaj.jobs.auto-publish: false`.
   - The job-post assistant (M3-5) can fill `title_en` / `description_en`; today one language is copied to the other.
-  - Distance search (M2-1) can add a PostGIS point from `job.latitude` / `longitude` in its own migration.
+  - The public job page answers 404 for a closed post; the M2-1 spec wants a "closed" page instead, so saved links
+    still make sense. Saved jobs mark closed posts and don't link to them meanwhile.
+- M2-1 follow-ups:
+  - M2-2 (Member-2): a migration that references `job` must be numbered above V230 (see "Rules").
+  - Tell Shafin and Ahsan in the pull request about the changes in their code (listed in the M2-1 entry).
+  - If Member-3's taxonomy replaces `StaticTaxonomy`, it needs its own `matchOccupations`. Otherwise search falls back
+    to the interface's default (names and aliases that contain the word), and misspellings such as "draiver" stop
+    finding driver posts by category.
+  - M3-1 can reuse the distance SQL in `matching/internal/SearchQuery` and the job card `JobResultCard`.
+  - The search limit and the saved-job limit live in one server's memory, like the M1-1 upload limit.
+  - Starting the app (dev profile) applies V240 to the dev database; `KaajApplicationTests` needs that database running.
 - Google sign-in credentials and redirect URI (see "My setup").
 - Build web/ into the Spring Boot jar (frontend-maven-plugin) and serve index.html for client routes; needed for deployment and for Google redirects on the deployed app.
 - Agree with Member-3 (Ahsan) on the translation files: this repo uses bn.ts/en.ts, his web app uses bn.json/en.json.

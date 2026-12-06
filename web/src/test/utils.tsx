@@ -9,7 +9,8 @@ import { createQueryClient } from '../lib/queryClient';
 import { routes } from '../routes';
 
 export type Reply = { status: number; body?: unknown };
-type Handler = Reply | ((body: unknown) => Reply);
+/** A fixed answer, or one made from the request: its parsed JSON body and its URL (for the query string). */
+type Handler = Reply | ((body: unknown, url: URL) => Reply);
 /** body is the parsed JSON; rawBody is what was sent, e.g. the FormData of a file upload. */
 export type ApiCall = { method: string; url: string; body: unknown; rawBody: unknown; headers: Headers };
 
@@ -22,7 +23,8 @@ export const seeker: Me = {
 };
 
 /**
- * Replaces fetch with fixed answers, keyed "METHOD /path". GET /api/v1/me answers 401 (a guest)
+ * Replaces fetch with fixed answers, keyed "METHOD /path" or "METHOD /path?query". A key without a query answers that
+ * path with any query string too, unless a key with the exact query is given. GET /api/v1/me answers 401 (a guest)
  * unless a handler is given; anything else unknown answers 404. Every call is recorded.
  */
 export function mockApi(handlers: Record<string, Handler> = {}) {
@@ -32,8 +34,9 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     const method = init.method ?? 'GET';
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ method, url, body, rawBody: init.body, headers: new Headers(init.headers) });
-    const handler = handlers[`${method} ${url}`] ?? { status: url === '/api/v1/me' ? 401 : 404 };
-    const reply = typeof handler === 'function' ? handler(body) : handler;
+    const handler = handlers[`${method} ${url}`] ??
+      handlers[`${method} ${url.split('?')[0]}`] ?? { status: url === '/api/v1/me' ? 401 : 404 };
+    const reply = typeof handler === 'function' ? handler(body, new URL(url, 'http://localhost')) : handler;
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,
       headers: { 'Content-Type': 'application/json' },
