@@ -6,6 +6,7 @@ import { VerifiedBadge } from '../../components/VerificationBadges';
 import { Alert, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
 import { distanceKm, roundKm } from '../../lib/geo';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { ApplyButton } from '../applications/ApplyButton';
 import { useCurrentUser } from '../auth/api';
 import { loginPathFor } from '../auth/redirect';
 import { useJobText } from '../employer-jobs/jobText';
@@ -17,7 +18,7 @@ import { useSearchText } from './searchText';
 /**
  * View: a live job post as anyone sees it (/jobs/:id), with the wage up front and the employer's "Verified" badge.
  * Job search (M2-1) links its cards here. The side card has the save button (job seekers; guests are offered to sign
- * in), the distance from a job seeker's home area, and the places for the "Apply" (M2-2) and "Report" (M3-6) buttons.
+ * in), the distance from a job seeker's home area, the "Apply" button (M2-2) and the place for "Report" (M3-6).
  */
 export function PublicJobPage() {
   const { t } = useTranslation();
@@ -80,7 +81,7 @@ export function PublicJobPage() {
         </Card>
         <aside className="space-y-4 lg:sticky lg:top-6">
           <Card className="space-y-3 text-sm">
-            {/* M2-2: Member-2's <ApplyButton jobId={post.id} /> goes here, first in the card. */}
+            <ApplyButton jobId={post.id} />
             {user?.role === 'SEEKER' && <SaveJobButton jobId={post.id} title={text.title(post)} wide />}
             {!user && !userLoading && (
               <ButtonLink to={loginPathFor(location.pathname)} variant="secondary" className="w-full">

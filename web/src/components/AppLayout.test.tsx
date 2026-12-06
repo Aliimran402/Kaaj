@@ -16,7 +16,7 @@ describe('AppLayout', () => {
     expect(screen.getByRole('link', { name: 'Browse jobs without an account' })).toHaveAttribute('href', '/jobs');
   });
 
-  it("lists a job seeker's pages, job search and saved jobs first", async () => {
+  it("lists a job seeker's pages, job search, saved jobs and applications first", async () => {
     mockApi({ 'GET /api/v1/me': { status: 200, body: seeker } });
     const { user } = renderApp('/');
 
@@ -26,6 +26,7 @@ describe('AppLayout', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/jobs',
       '/seeker/saved-jobs',
+      '/seeker/applications',
       '/seeker/profile',
       '/seeker/documents',
       '/#how-it-works',
