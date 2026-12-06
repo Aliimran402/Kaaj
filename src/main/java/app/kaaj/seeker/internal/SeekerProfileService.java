@@ -108,6 +108,12 @@ class SeekerProfileService implements SeekerDirectory {
                 .collect(Collectors.toMap(SeekerSummary::ownerId, Function.identity()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> phoneOf(UUID ownerUserId) {
+        return profiles.findByOwnerId(ownerUserId).map(SeekerProfile::getPhone);
+    }
+
     /**
      * After the transaction: saved, so delete the file that is no longer used ({@code unusedKey}); not saved (rolled
      * back), so delete the new file again ({@code newKey}). Either key may be null.

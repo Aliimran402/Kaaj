@@ -11,6 +11,7 @@ export function useRoleLinks(): NavLink[] {
     return [
       { to: '/jobs', label: t('nav.findJobs') },
       { to: '/seeker/saved-jobs', label: t('nav.savedJobs') },
+      { to: '/seeker/applications', label: t('nav.myApplications') },
       { to: '/seeker/profile', label: t('nav.myProfile') },
       { to: '/seeker/documents', label: t('nav.myDocuments') },
     ];

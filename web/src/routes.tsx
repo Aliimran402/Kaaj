@@ -40,6 +40,12 @@ export const routes: RouteObject[] = [
                 Component: m.EditSeekerProfilePage,
               })),
           },
+          // M2-2 One-click apply and tracking
+          {
+            path: 'seeker/applications',
+            lazy: () =>
+              import('./features/applications/MyApplicationsPage').then((m) => ({ Component: m.MyApplicationsPage })),
+          },
           // M1-1 Skill certification and document verification
           {
             path: 'seeker/documents',
@@ -73,6 +79,11 @@ export const routes: RouteObject[] = [
           {
             path: 'employer/jobs/:id',
             lazy: () => import('./features/employer-jobs/JobDetailPage').then((m) => ({ Component: m.JobDetailPage })),
+          },
+          // M2-2 One-click apply and tracking: the applicants of a post
+          {
+            path: 'employer/jobs/:id/applicants',
+            lazy: () => import('./features/applications/ApplicantsPage').then((m) => ({ Component: m.ApplicantsPage })),
           },
           {
             path: 'employer/jobs/:id/edit',

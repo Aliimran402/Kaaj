@@ -60,11 +60,12 @@ function Header() {
       <Container className="flex min-h-16 items-center gap-3 py-2">
         <Logo />
         {/* From lg: a job seeker has five links. Below that they are in the account menu. */}
-        <nav aria-label={t('nav.label')} className="mx-auto hidden lg:block">
-          <ul className="flex items-center gap-6">
+        {/* From 1280 px: a job seeker has six links, which need that much room on one line (below, the account menu has them) */}
+        <nav aria-label={t('nav.label')} className="mx-auto hidden xl:block">
+          <ul className="flex items-center gap-5">
             {links.map((link) => (
               <li key={link.to}>
-                <Link to={link.to} className="focus-ring rounded text-sm font-medium text-muted hover:text-brand">
+                <Link to={link.to} className="focus-ring rounded text-sm font-medium whitespace-nowrap text-muted hover:text-brand">
                   {link.label}
                 </Link>
               </li>
