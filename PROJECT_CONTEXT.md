@@ -345,8 +345,7 @@ Suspending an employer needs the admin user management from the shared setup.
 
 1. Copy `.env.example` to `.env` and fill it in. Never commit `.env`.
 2. Start the database: `docker compose up -d` (port 5433).
-3. Start the backend: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"`. Email codes are printed in the
-   terminal.
+3. Start the backend: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"`. For email codes delivered by Gmail, follow the [sender setup](README.md#email-verification-with-gmail). Local console-only mode is also available.
 4. Start the web app: `cd web`, then `npm ci` (first time only), then `npm run dev`. It runs on http://localhost:5173.
 
 More in the "My setup" section of [requirement.md](requirement.md).

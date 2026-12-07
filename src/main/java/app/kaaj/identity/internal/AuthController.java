@@ -1,10 +1,15 @@
 package app.kaaj.identity.internal;
 
 import java.io.IOException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
 import java.util.Map;
 import java.util.UUID;
 
 import app.kaaj.identity.Role;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.CacheControl;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import app.kaaj.identity.UserStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,10 +35,15 @@ class AuthController {
     }
 
     private final AuthService auth;
+    private final GoogleMobileTokens googleTokens;
+    private final ObjectProvider<ClientRegistrationRepository> registrations;
     private final SessionSignIn sessions;
 
-    AuthController(AuthService auth, SessionSignIn sessions) {
+    AuthController(AuthService auth, SessionSignIn sessions,
+                   GoogleMobileTokens googleTokens, ObjectProvider<ClientRegistrationRepository> registrations) {
         this.auth = auth;
+        this.googleTokens = googleTokens;
+        this.registrations = registrations;
         this.sessions = sessions;
     }
 
@@ -65,13 +75,39 @@ class AuthController {
         return MeResponse.of(user);
     }
 
-    /** Sign-up page: /api/v1/auth/google?role=SEEKER  ·  Login page: /api/v1/auth/google */
-    @GetMapping("/google")
-    void google(@RequestParam(required = false) Role role, HttpServletRequest req, HttpServletResponse res)
-            throws IOException {
-        if (role != null && role != Role.ADMIN) {
-            req.getSession(true).setAttribute(GoogleLoginSuccessHandler.ROLE_ATTRIBUTE, role);
+    record GoogleTokenRequest(@NotBlank @Size(max = 16384) String idToken, Role role) {}
+
+    @PostMapping("google/challenge")
+    ResponseEntity<GoogleMobileTokens.Challenge> googleChallenge(HttpServletRequest req) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(googleTokens.begin(req.getSession()));
+    }
+
+    @PostMapping("google/token")
+    MeResponse googleToken(@Valid @RequestBody GoogleTokenRequest body, HttpServletRequest req, HttpServletResponse res) {
+        return finishGoogle(googleTokens.verify(body.idToken(), req.getSession(false)), body.role(), req, res);
+    }
+
+    MeResponse finishGoogle(GoogleIdentity identity, Role role, HttpServletRequest req, HttpServletResponse res) {
+        var user = auth.signInWithGoogle(identity, role);
+        sessions.signIn(user, req, res);
+        return MeResponse.of(user);
+    }
+
+    @GetMapping("google")
+    void google(@RequestParam(required = false) Role role, HttpServletRequest req, HttpServletResponse res) throws IOException {
+        if (registrations.getIfAvailable() == null) {
+            res.sendRedirect("/login?error=auth.google.unavailable");
+            return;
         }
+        if (role == Role.ADMIN) {
+            res.sendRedirect("/login?error=auth.google.choose-role");
+            return;
+        }
+        req.getSession().setAttribute(GoogleLoginSuccessHandler.ROLE_ATTRIBUTE, role);
         res.sendRedirect("/oauth2/authorization/google");
     }
+
+    @GetMapping("/csrf")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void csrf(CsrfToken csrf) { csrf.getToken(); }
 }

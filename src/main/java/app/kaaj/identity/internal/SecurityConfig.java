@@ -1,5 +1,7 @@
 package app.kaaj.identity.internal;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,7 +22,8 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, GoogleLoginSuccessHandler googleSuccess) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, GoogleLoginSuccessHandler googleSuccess,
+                                    ObjectProvider<ClientRegistrationRepository> registrations) throws Exception {
         http
             .csrf(csrf -> csrf.spa())   // XSRF-TOKEN cookie -> X-XSRF-TOKEN header
             // The admin verification page shows an uploaded PDF in a frame from this same site (never another one).
@@ -33,14 +36,14 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/jobs/**", "/api/v1/taxonomy/**").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())   // web app, Swagger UI, OAuth2 endpoints
-            .oauth2Login(oauth -> oauth
-                .loginPage("/login")
-                .successHandler(googleSuccess))
             .logout(logout -> logout
                 .logoutUrl("/api/v1/auth/logout")
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));  // 401, not a redirect
+        if (registrations.getIfAvailable() != null) {
+            http.oauth2Login(oauth -> oauth.loginPage("/login").failureUrl("/login?error=auth.google.invalid").successHandler(googleSuccess));
+        }
         return http.build();
     }
 }

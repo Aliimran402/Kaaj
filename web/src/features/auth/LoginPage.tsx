@@ -14,6 +14,8 @@ import { useGoToVerify } from './useGoToVerify';
 
 // When Google sign-in fails, GoogleLoginSuccessHandler redirects to /login?error=<message key>.
 const GOOGLE_ERRORS = {
+  'auth.google.unavailable': 'auth.login.googleErrors.unavailable',
+  'auth.google.link': 'auth.login.googleErrors.link',
   'auth.google.choose-role': 'auth.login.googleErrors.chooseRole',
   'auth.google.email-not-verified': 'auth.login.googleErrors.emailNotVerified',
   'auth.suspended': 'auth.login.googleErrors.suspended',

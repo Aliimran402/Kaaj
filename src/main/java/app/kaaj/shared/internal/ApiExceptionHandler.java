@@ -9,6 +9,7 @@ import app.kaaj.shared.FileKind;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.*;
+import org.springframework.mail.MailException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +22,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private final MessageSource messages;
 
     ApiExceptionHandler(MessageSource messages) { this.messages = messages; }
+
+    // Map transport failures after the sign-up transaction has rolled back so the user can retry immediately.
+    @ExceptionHandler(MailException.class)
+    ResponseEntity<ProblemDetail> mailUnavailable(MailException ex, Locale locale) {
+        return handle(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "auth.code.delivery"), locale);
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handle(ApiException ex, Locale locale) {

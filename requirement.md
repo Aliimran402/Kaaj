@@ -15,7 +15,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 ## My setup (Windows, VS Code)
 - Project in D:\Dev\kaaj; Maven repository in D:\Dev\.m2\repository (via ~/.m2/settings.xml)
 - Docker database runs on port 5433 (a Windows PostgreSQL uses 5432)
-- Run backend: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"  (email codes are printed in the terminal)
+- Run backend: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"  (email codes use Gmail after [sender setup](README.md#email-verification-with-gmail); the default dev mode prints them locally)
 - Run frontend (first time: `cd web; npm ci`): cd web; npm run dev  → http://localhost:5173 (Vite proxies /api, /oauth2, /login/oauth2 to :8080)
   - Backend on another port: set KAAJ_BACKEND, e.g. `$env:KAAJ_BACKEND='http://localhost:8081'; npm run dev`
   - Run `npm ci` again after a pull that changes web/package.json (M1-3 added Leaflet).
