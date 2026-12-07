@@ -6,4 +6,4 @@ logging:
     app.kaaj: debug
 kaaj:
   mail:
-    log-only: true          # codes are printed in the terminal, not emailed
+    log-only: ${KAAJ_DEV_MAIL_LOG_ONLY:true}  # the Gmail setup helper sets this to false

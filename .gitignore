@@ -40,3 +40,6 @@ data/
 ### Local notes (never committed) ###
 /docs/
 CLAUDE.md
+
+# Downloaded Google OAuth client credentials
+client_secret_*.json

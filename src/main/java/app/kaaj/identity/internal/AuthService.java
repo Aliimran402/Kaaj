@@ -32,28 +32,43 @@ class AuthService {
     void register(String rawEmail, String password, Role role) {
         if (role == null || role == Role.ADMIN) throw ApiException.badRequest("auth.role.invalid");
         String email = normalize(rawEmail);
+        codes.lockAddress(email);
         Optional<AppUser> existing = users.findByEmail(email);
         if (existing.isPresent() && existing.get().isEmailVerified()) {
             return; // already registered: say nothing, so nobody learns which emails have accounts
+        }
+        try {
+            codes.send(email, EmailCodeService.VERIFY_EMAIL);
+        } catch (ApiException ex) {
+            // The web client may reuse the previous code only for the same pending registration.
+            if (ex.code().equals("auth.code.too-soon") && existing.isPresent()) {
+                AppUser pending = existing.get();
+                if (pending.getRole() != role || !encoder.matches(password, pending.getPasswordHash())) {
+                    throw ApiException.tooMany("auth.code.retry-registration");
+                }
+            }
+            throw ex;
         }
         AppUser user = existing.orElseGet(() -> AppUser.create(email, role));
         user.changePassword(encoder.encode(password));
         user.changeRole(role);
         users.save(user);
-        codes.send(email, EmailCodeService.VERIFY_EMAIL);
     }
 
     AppUser verifyEmail(String rawEmail, String code) {
         String email = normalize(rawEmail);
+        codes.lockAddress(email);
+        AppUser user = users.findByEmail(email).filter(u -> !u.isEmailVerified())
+                .orElseThrow(() -> ApiException.badRequest("auth.code.invalid"));
         codes.verify(email, EmailCodeService.VERIFY_EMAIL, code);
-        AppUser user = users.findByEmail(email).orElseThrow(() -> ApiException.badRequest("auth.code.invalid"));
-        user.markEmailVerified();
         if (!user.isActive()) throw ApiException.forbidden("auth.suspended");
+        user.markEmailVerified();
         return user;
     }
 
     void resendCode(String rawEmail) {
         String email = normalize(rawEmail);
+        codes.lockAddress(email);
         users.findByEmail(email).filter(u -> !u.isEmailVerified())
                 .ifPresent(u -> codes.send(email, EmailCodeService.VERIFY_EMAIL));
     }
@@ -69,17 +84,35 @@ class AuthService {
         return user;
     }
 
-    /** Find by Google ID, else by email (link Google), else create with the role chosen at sign-up. */
-    AppUser signInWithGoogle(String sub, String rawEmail, boolean verified, Role chosenRole) {
-        if (sub == null || rawEmail == null || !verified) throw ApiException.badRequest("auth.google.email-not-verified");
-        String email = normalize(rawEmail);
-        AppUser user = users.findByGoogleSub(sub).or(() -> users.findByEmail(email)).orElse(null);
-        if (user == null) {
-            if (chosenRole == null || chosenRole == Role.ADMIN) throw ApiException.badRequest("auth.google.choose-role");
-            user = users.save(AppUser.create(email, chosenRole));
+    AppUser signInWithGoogle(GoogleIdentity identity, Role chosenRole) {
+        if (identity.sub() == null || identity.sub().isBlank() || identity.email() == null || identity.email().isBlank()
+                || !identity.verified()) throw ApiException.badRequest("auth.google.email-not-verified");
+        if (chosenRole == Role.ADMIN) throw ApiException.badRequest("auth.google.choose-role");
+        String email = normalize(identity.email());
+        codes.lockAddress("google-sub:" + identity.sub());
+        codes.lockAddress(email);
+        var linked = users.findByGoogleSub(identity.sub());
+        if (linked.isPresent()) {
+            var user = linked.get();
+            if (!user.isActive()) throw ApiException.forbidden("auth.suspended");
+            return user;
         }
-        user.linkGoogle(sub);
-        if (!user.isActive()) throw ApiException.forbidden("auth.suspended");
-        return user;
+        if (!identity.authoritativeEmail()) throw ApiException.forbidden("auth.google.link");
+        var user = users.findByEmail(email).orElse(null);
+        if (user != null) {
+            if (!user.isActive()) throw ApiException.forbidden("auth.suspended");
+            if (user.getGoogleSub() != null || user.getRole() == Role.ADMIN) throw ApiException.forbidden("auth.google.link");
+        }
+        if (user == null || !user.isEmailVerified()) {
+            if (chosenRole == null) throw ApiException.badRequest("auth.google.choose-role");
+            if (user == null) {
+                user = AppUser.create(email, chosenRole);
+            } else {
+                user.changePassword(null);
+                user.changeRole(chosenRole);
+            }
+        }
+        user.linkGoogle(identity.sub());
+        return users.save(user);
     }
 }

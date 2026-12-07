@@ -222,6 +222,8 @@ export const en: Messages = {
       sendCode: 'Send me a new code',
       sendingCode: 'Sending the code…',
       googleErrors: {
+        unavailable: "Google sign-in is unavailable. Try again later or use your password.",
+        link: "Use the original sign-in method for this email.",
         chooseRole:
           "There's no Kaaj account for this Google account yet. Create an account first, and choose job seeker or employer.",
         emailNotVerified:
@@ -258,7 +260,7 @@ export const en: Messages = {
       subtitleNoEmail: 'Enter your email address and the 6-digit code we sent you.',
       code: '6-digit code',
       codeHint: "If you can't find the email, check your spam folder.",
-      devHint: 'Development mode: the code is printed in the backend terminal.',
+      devHint: 'Check your inbox and spam folder. If your developer enabled console-only delivery, check the backend terminal.',
       submit: 'Confirm',
       submitting: 'Checking…',
       noCode: "Didn't get a code?",

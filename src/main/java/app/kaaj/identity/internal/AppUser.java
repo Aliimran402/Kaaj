@@ -37,6 +37,7 @@ class AppUser {
 
     KaajUser toPrincipal() { return new KaajUser(id, email, role); }
     void markEmailVerified() { emailVerified = true; }
+    String getGoogleSub() { return googleSub; }
     void linkGoogle(String sub) { googleSub = sub; emailVerified = true; }
     void changePassword(String hash) { passwordHash = hash; }
     void changeRole(Role r) { role = r; }

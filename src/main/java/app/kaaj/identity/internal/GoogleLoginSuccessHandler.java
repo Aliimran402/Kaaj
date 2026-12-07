@@ -1,50 +1,50 @@
 package app.kaaj.identity.internal;
 
-import java.io.IOException;
-
 import app.kaaj.identity.Role;
 import app.kaaj.shared.ApiException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.*;
+import java.io.IOException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
 @Component
 class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
-    static final String ROLE_ATTRIBUTE = "kaaj.signup.role";
-
-    private final AuthService auth;
-    private final SessionSignIn sessions;
-    private final String afterLoginUrl;
+    static final String ROLE_ATTRIBUTE = "kaaj.google.signupRole";
+    private final AuthController auth;
+    private final String successUrl;
     private final String loginUrl;
 
-    GoogleLoginSuccessHandler(AuthService auth, SessionSignIn sessions,
-                              @Value("${kaaj.web.after-login-url}") String afterLoginUrl,
-                              @Value("${kaaj.web.login-url}") String loginUrl) {
-        this.auth = auth; this.sessions = sessions;
-        this.afterLoginUrl = afterLoginUrl; this.loginUrl = loginUrl;
+    GoogleLoginSuccessHandler(AuthController auth, @Value("${kaaj.web.after-login-url:/}") String successUrl,
+                              @Value("${kaaj.web.login-url:/login}") String loginUrl) {
+        this.auth = auth;
+        this.successUrl = successUrl;
+        this.loginUrl = loginUrl;
     }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest req, HttpServletResponse res, Authentication authentication)
             throws IOException {
-        OAuth2User google = (OAuth2User) authentication.getPrincipal();
-        boolean verified = Boolean.TRUE.equals(google.getAttribute("email_verified"));
-        HttpSession session = req.getSession(false);
-        Role role = session == null ? null : (Role) session.getAttribute(ROLE_ATTRIBUTE);
+        var token = ((OidcUser) authentication.getPrincipal()).getIdToken();
+        var identity = new GoogleIdentity(token.getSubject(), token.getEmail(), Boolean.TRUE.equals(token.getEmailVerified()),
+                token.getClaimAsString("hd"));
+        var session = req.getSession();
+        Role role = (Role) session.getAttribute(ROLE_ATTRIBUTE);
+        session.removeAttribute(ROLE_ATTRIBUTE);
         try {
-            AppUser user = auth.signInWithGoogle(google.getAttribute("sub"), google.getAttribute("email"), verified, role);
-            sessions.signIn(user, req, res);   // replace Google's login with a normal Kaaj session
-            res.sendRedirect(afterLoginUrl);
+            auth.finishGoogle(identity, role, req, res);
+            res.sendRedirect(successUrl);
         } catch (ApiException e) {
             SecurityContextHolder.clearContext();
-            if (req.getSession(false) != null) req.getSession(false).invalidate();
+            session.invalidate();
             res.sendRedirect(loginUrl + "?error=" + e.code());
+        } catch (RuntimeException e) {
+            SecurityContextHolder.clearContext();
+            session.invalidate();
+            throw e;
         }
     }
 }
