@@ -1,5 +1,6 @@
 package app.kaaj.identity.internal;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,5 +26,11 @@ class JdbcAuditLog implements AuditLog {
                 .param("target", target)
                 .param("details", Json.object(details == null ? Map.of() : details))
                 .update();
+    }
+
+    @Override
+    public void forget(Collection<String> targets) {
+        if (targets.isEmpty()) return;
+        jdbc.sql("DELETE FROM audit_log WHERE target IN (:targets)").param("targets", targets).update();
     }
 }

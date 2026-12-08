@@ -13,6 +13,7 @@ import app.kaaj.credential.CredentialBadge;
 import app.kaaj.credential.CredentialBadges;
 import app.kaaj.credential.CredentialRemoved;
 import app.kaaj.credential.DocumentType;
+import app.kaaj.identity.AuditLog;
 import app.kaaj.seeker.SeekerDirectory;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.FileKind;
@@ -34,14 +35,16 @@ class DocumentService implements CredentialBadges {
     private final SeekerDirectory seekers;
     private final UploadLimit uploadLimit;
     private final ApplicationEventPublisher events;
+    private final AuditLog auditLog;
 
     DocumentService(SeekerDocumentRepository documents, FileStore files, SeekerDirectory seekers,
-                    UploadLimit uploadLimit, ApplicationEventPublisher events) {
+                    UploadLimit uploadLimit, ApplicationEventPublisher events, AuditLog auditLog) {
         this.documents = documents;
         this.files = files;
         this.seekers = seekers;
         this.uploadLimit = uploadLimit;
         this.events = events;
+        this.auditLog = auditLog;
     }
 
     @Transactional(readOnly = true)
@@ -85,6 +88,18 @@ class DocumentService implements CredentialBadges {
         if (hadBadge) {
             events.publishEvent(new CredentialRemoved(userId, documentId, document.getCodes(), Instant.now()));
         }
+    }
+
+    /**
+     * The job seeker's account is being deleted ({@link app.kaaj.identity.AccountDeleted}): every document goes, the
+     * photos still kept after the transaction commits, and the admin's audit rows about them (they hold the numbers).
+     */
+    void deleteAllOf(UUID userId) {
+        List<SeekerDocument> all = documents.findByUserIdOrderByCreatedAtDesc(userId);
+        if (all.isEmpty()) return;
+        documents.deleteAll(all);
+        auditLog.forget(all.stream().map(document -> "seeker_document:" + document.getId()).toList());
+        for (SeekerDocument document : all) FileCleanup.afterTransaction(files, null, document.getFileKey());
     }
 
     /** The person's own photo, while it is kept (until the result is final). */
