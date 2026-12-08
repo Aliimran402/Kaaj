@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 
 @Configuration
 class SecurityConfig {
@@ -23,8 +24,11 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, GoogleLoginSuccessHandler googleSuccess,
-                                    ObjectProvider<ClientRegistrationRepository> registrations) throws Exception {
+                                    ObjectProvider<ClientRegistrationRepository> registrations,
+                                    AppUserRepository users) throws Exception {
         http
+            // A deleted account's session ends at its next API request (the admin users page deletes accounts).
+            .addFilterAfter(new DeletedAccountFilter(users), SecurityContextHolderFilter.class)
             .csrf(csrf -> csrf.spa())   // XSRF-TOKEN cookie -> X-XSRF-TOKEN header
             // The admin verification page shows an uploaded PDF in a frame from this same site (never another one).
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))

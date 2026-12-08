@@ -1,0 +1,43 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '../../lib/api';
+import type { CursorPage } from '../employer-profile/types';
+import type { AdminUser, ManagedRole } from './types';
+
+// Controller (browser): the admin's list of accounts and deleting one, through AdminUserController.
+
+const PATH = '/api/v1/admin/users';
+export const adminUsersKey = ['admin-users'] as const;
+
+/** One tab (job seekers or employers), newest first, 20 at a time; `query` searches the email. */
+export function useUsers(role: ManagedRole, query: string) {
+  return useInfiniteQuery({
+    queryKey: [...adminUsersKey, 'list', role, query],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ role, size: '20' });
+      if (query) params.set('q', query);
+      if (pageParam) params.set('cursor', pageParam);
+      return apiFetch<CursorPage<AdminUser>>(`${PATH}?${params}`, { signal });
+    },
+    getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** How many job seekers and employers there are. */
+export function useUserCounts() {
+  return useQuery({
+    queryKey: [...adminUsersKey, 'counts'],
+    queryFn: ({ signal }) => apiFetch<Record<ManagedRole, number>>(`${PATH}/counts`, { signal }),
+  });
+}
+
+/** Deletes the account and everything that belongs to it. Can't be undone. */
+export function useDeleteUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (user: AdminUser) => apiFetch<void>(`${PATH}/${user.id}`, { method: 'DELETE' }),
+    // Everything cached may mention the account: its business in the verification queue, its documents in the
+    // review queue, its posts in search. Mark it all out of date; this page's list reloads at once.
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}

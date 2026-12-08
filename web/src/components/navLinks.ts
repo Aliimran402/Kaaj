@@ -26,6 +26,7 @@ export function useRoleLinks(): NavLink[] {
     return [
       { to: '/admin/verification', label: t('nav.verification') },
       { to: '/admin/documents', label: t('nav.documentReview') },
+      { to: '/admin/users', label: t('nav.users') },
     ];
   }
   return [];

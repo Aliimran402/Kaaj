@@ -171,6 +171,14 @@ class JobService implements JobDirectory {
         jobs.delete(job);
     }
 
+    /**
+     * The employer's account is being deleted ({@link app.kaaj.identity.AccountDeleted}): every post goes, with the
+     * applications and saved jobs on them. Returns how many posts were deleted.
+     */
+    int deleteAllOf(UUID ownerUserId) {
+        return employers.findByOwner(ownerUserId).map(employer -> jobs.deleteAllByEmployerId(employer.id())).orElse(0);
+    }
+
     /** "My jobs": newest first, optionally one status and a search in the titles (both languages). */
     @Transactional(readOnly = true)
     CursorPage<Job> list(UUID ownerUserId, JobStatus status, String query, String cursor, int size) {

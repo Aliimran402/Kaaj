@@ -11,6 +11,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -65,4 +66,12 @@ interface JobRepository extends JpaRepository<Job, UUID> {
     /** Number of posts per status, for the tabs on "My jobs". */
     @Query("select j.status, count(j) from Job j where j.employerId = :employerId group by j.status")
     List<Object[]> countByStatus(@Param("employerId") UUID employerId);
+
+    /**
+     * Every post of one employer, in one statement (reposts point at the employer's own earlier posts, and Postgres
+     * checks that at the end of the statement). Applications and saved jobs on them go too: ON DELETE CASCADE.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Job j where j.employerId = :employerId")
+    int deleteAllByEmployerId(@Param("employerId") UUID employerId);
 }

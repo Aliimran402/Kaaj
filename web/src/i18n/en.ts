@@ -19,6 +19,7 @@ export const en: Messages = {
     findJobs: 'Find jobs',
     savedJobs: 'Saved jobs',
     myApplications: 'My applications',
+    users: 'Users',
   },
   language: {
     label: 'Language',
@@ -378,6 +379,40 @@ export const en: Messages = {
     reject: 'Reject',
     approved: 'Approved. From now on, this employer\'s job posts show the "Verified" badge.',
     rejected: 'Rejected. The employer will see the reason.',
+  },
+  adminUsers: {
+    title: 'Users',
+    subtitle: 'Find job seekers and employers. Deleting an account removes everything that belongs to it.',
+    tabsLabel: 'Account type',
+    tabs: {
+      SEEKER: 'Job seekers',
+      EMPLOYER: 'Employers',
+    },
+    searchLabel: 'Search by email',
+    searchPlaceholder: 'Part of the email address',
+    search: 'Search',
+    empty: 'No accounts here.',
+    noMatch: 'No account matches this search.',
+    joined: 'Joined {{date}}',
+    signInLabel: 'Signs in with',
+    signIn: {
+      google: 'Google',
+      password: 'Password',
+    },
+    emailConfirmed: 'Email confirmed',
+    emailNotConfirmed: 'Email not confirmed',
+    suspended: 'Suspended',
+    delete: 'Delete',
+    confirmTitle: 'Delete {{email}} for good?',
+    removes: {
+      SEEKER: 'This removes the account, the profile and photo, licences and certificates, job applications and saved jobs.',
+      EMPLOYER:
+        'This removes the account, the business profile and its document, every job post, and the applications job seekers sent to those posts.',
+    },
+    cannotUndo: "This can't be undone.",
+    confirm: 'Yes, delete everything',
+    cancel: 'Cancel',
+    deleted: '{{email}} was deleted, with everything that belonged to the account.',
   },
   seekerProfile: {
     title: 'My profile',

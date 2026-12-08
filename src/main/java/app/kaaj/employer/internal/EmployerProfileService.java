@@ -2,6 +2,7 @@ package app.kaaj.employer.internal;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import java.util.stream.Collectors;
 
 import app.kaaj.employer.EmployerDirectory;
 import app.kaaj.employer.EmployerSummary;
+import app.kaaj.identity.AuditLog;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.FileKind;
 import app.kaaj.shared.FileStore;
@@ -24,10 +26,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 class EmployerProfileService implements EmployerDirectory {
     private final EmployerRepository employers;
     private final FileStore files;
+    private final AuditLog auditLog;
 
-    EmployerProfileService(EmployerRepository employers, FileStore files) {
+    EmployerProfileService(EmployerRepository employers, FileStore files, AuditLog auditLog) {
         this.employers = employers;
         this.files = files;
+        this.auditLog = auditLog;
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +66,19 @@ class EmployerProfileService implements EmployerDirectory {
         return employer;
     }
 
+    /**
+     * The owner's account is being deleted ({@link app.kaaj.identity.AccountDeleted}); the job module has already
+     * deleted the posts. The profile goes, the trade licence or NID file after the transaction commits, and so do the
+     * admin's audit rows about it (they hold the business name).
+     */
+    void deleteAllOf(UUID ownerId) {
+        employers.lockByOwnerId(ownerId).ifPresent(employer -> {
+            employers.delete(employer);
+            auditLog.forget(List.of("employer:" + employer.getId()));
+            if (employer.getDocumentKey() != null) deleteUnusedFileAfterTransaction(null, employer.getDocumentKey());
+        });
+    }
+
     /** Sends the profile for review again, for example after a rejection. */
     Employer submit(UUID ownerId) {
         Employer employer = employers.lockByOwnerId(ownerId)
@@ -92,17 +109,17 @@ class EmployerProfileService implements EmployerDirectory {
                 .collect(Collectors.toMap(EmployerSummary::id, Function.identity()));
     }
 
-    /** Saved: remove the document it replaced. Not saved (rolled back): remove the new file again. */
+    /**
+     * Saved: remove the document it replaced ({@code replacedKey}). Not saved (rolled back): remove the new file again
+     * ({@code newKey}). Either key may be null.
+     */
     private void deleteUnusedFileAfterTransaction(String newKey, String replacedKey) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_COMMITTED) {
-                    if (replacedKey != null) files.delete(replacedKey);
-                } else {
-                    files.delete(newKey);
-                }
+                String key = status == STATUS_COMMITTED ? replacedKey : newKey;
+                if (key != null) files.delete(key);
             }
         });
     }
