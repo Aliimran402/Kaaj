@@ -82,6 +82,18 @@ class SeekerProfileService implements SeekerDirectory {
         return profile;
     }
 
+    /**
+     * The job seeker's account is being deleted ({@link app.kaaj.identity.AccountDeleted}): the profile and work
+     * history go, and the photo file after the transaction commits.
+     */
+    void deleteAllOf(UUID ownerId) {
+        profiles.lockByOwnerId(ownerId).ifPresent(profile -> {
+            String photo = profile.getPhotoKey();
+            profiles.delete(profile);
+            deleteAfterTransaction(null, photo);
+        });
+    }
+
     /** The seeker's own photo. */
     @Transactional(readOnly = true)
     FileStore.FileContent photo(UUID ownerId) {

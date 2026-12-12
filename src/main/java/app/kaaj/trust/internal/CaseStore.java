@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -118,6 +119,32 @@ class CaseStore {
                 .param("subject", subjectId)
                 .query(UUID.class)
                 .optional();
+    }
+
+    /**
+     * Deletes every case about these subjects, open or decided, and the reports in them: their account was deleted.
+     * Returns how many cases went.
+     */
+    int deleteAbout(String subjectType, Collection<UUID> subjectIds) {
+        if (subjectIds.isEmpty()) return 0;
+        return jdbc.sql("DELETE FROM trust_case WHERE subject_type = :type AND subject_id IN (:ids)")
+                .param("type", subjectType)
+                .param("ids", subjectIds)
+                .update();
+    }
+
+    /**
+     * Deletes one person's reports (their account was deleted) and takes them out of their cases' counts, so the queue,
+     * which puts the most reported first, stays right.
+     */
+    void forgetReportsOf(UUID reporterId) {
+        jdbc.sql("""
+                        UPDATE trust_case c SET report_count = greatest(c.report_count - r.n, 0), updated_at = now()
+                        FROM (SELECT case_id, count(*) AS n FROM report WHERE reporter_id = :reporter GROUP BY case_id) r
+                        WHERE c.id = r.case_id""")
+                .param("reporter", reporterId)
+                .update();
+        jdbc.sql("DELETE FROM report WHERE reporter_id = :reporter").param("reporter", reporterId).update();
     }
 
     /** Adds one report to the case's count and returns the new count. */

@@ -7,6 +7,7 @@ import { ApiError } from '../../lib/api';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { googleSignInUrl, useLogin, useResendCode } from './api';
 import { AuthShell } from './AuthShell';
+import { banWaitText } from './banWait';
 import { showServerFieldErrors, useFieldErrorText } from './formErrors';
 import { GoogleButton } from './GoogleButton';
 import { loginSchema } from './schemas';
@@ -66,7 +67,7 @@ export function LoginPage() {
   return (
     <AuthShell title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
       <div className="space-y-5">
-        {googleError !== null && <GoogleErrorAlert code={googleError} />}
+        {googleError !== null && <GoogleErrorAlert code={googleError} wait={params.get('wait')} />}
         <GoogleButton href={googleSignInUrl()} />
         <TextDivider>{t('auth.login.orEmail')}</TextDivider>
 
@@ -108,8 +109,17 @@ export function LoginPage() {
   );
 }
 
-function GoogleErrorAlert({ code }: { code: string }) {
-  const { t } = useTranslation();
+function GoogleErrorAlert({ code, wait }: { code: string; wait: string | null }) {
+  const { t, i18n } = useTranslation();
+  if (code === 'auth.email.blocked') {
+    // An admin deleted this email's account: a warning with the time left (?wait= seconds), as on the sign-up page
+    const time = banWaitText(Number(wait), t, i18n.resolvedLanguage ?? 'bn');
+    return (
+      <Alert tone="warning">
+        <p>{time ? t('auth.banned.message', { time }) : t('auth.login.googleErrors.emailBlocked')}</p>
+      </Alert>
+    );
+  }
   const key = Object.hasOwn(GOOGLE_ERRORS, code)
     ? GOOGLE_ERRORS[code as keyof typeof GOOGLE_ERRORS]
     : 'auth.login.googleErrors.generic';

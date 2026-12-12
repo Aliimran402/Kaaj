@@ -52,4 +52,5 @@ class AppUser {
     Role getRole() { return role; }
     String getLocale() { return locale; }
     UserStatus getStatus() { return status; }
+    Instant getCreatedAt() { return createdAt; }
 }

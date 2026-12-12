@@ -25,8 +25,12 @@ class SecurityConfig {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, GoogleLoginSuccessHandler googleSuccess,
                                     ObjectProvider<ClientRegistrationRepository> registrations,
-                                    UserStatusCache statuses) throws Exception {
+                                    AppUserRepository users, UserStatusCache statuses) throws Exception {
         http
+            // A deleted account's session ends at its next API request (the admin users page deletes accounts).
+            // Keep it before the suspended-user filter (filters at one position run in the order added): a deleted
+            // account is signed out as unknown, never told it is suspended.
+            .addFilterAfter(new DeletedAccountFilter(users), SecurityContextHolderFilter.class)
             // A user suspended after signing in (M3-6) is signed out on their next request, before any controller runs.
             .addFilterAfter(new SuspendedUserFilter(statuses), SecurityContextHolderFilter.class)
             .csrf(csrf -> csrf.spa())   // XSRF-TOKEN cookie -> X-XSRF-TOKEN header

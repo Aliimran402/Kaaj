@@ -111,6 +111,11 @@ export const routes: RouteObject[] = [
             path: 'admin/cases',
             lazy: () => import('./features/admin-trust/AdminCasesPage').then((m) => ({ Component: m.AdminCasesPage })),
           },
+          // Job seeker and employer accounts: deleting one removes everything that belongs to it
+          {
+            path: 'admin/users',
+            lazy: () => import('./features/admin-users/AdminUsersPage').then((m) => ({ Component: m.AdminUsersPage })),
+          },
         ],
       },
       // M2-1 Job search and filters, open to everyone

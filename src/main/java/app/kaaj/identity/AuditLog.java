@@ -1,5 +1,6 @@
 package app.kaaj.identity;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
@@ -15,4 +16,10 @@ public interface AuditLog {
      * @param details a few extra facts, stored as JSON
      */
     void record(UUID actorId, String action, String target, Map<String, ?> details);
+
+    /**
+     * Deletes the rows about these targets (for example {@code employer:0193...}), in the caller's transaction. Used
+     * when the account they belong to is deleted ({@link AccountDeleted}): their details hold names and document numbers.
+     */
+    void forget(Collection<String> targets);
 }

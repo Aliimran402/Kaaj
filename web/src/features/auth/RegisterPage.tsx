@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
-import { Button, ErrorAlert, FieldMessage, PasswordField, TextDivider, TextField, TextLink } from '../../components/ui';
+import { Alert, Button, ErrorAlert, FieldMessage, PasswordField, TextDivider, TextField, TextLink } from '../../components/ui';
 import { ApiError } from '../../lib/api';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { googleSignInUrl, useRegister, type SignUpRole } from './api';
@@ -103,7 +103,14 @@ export function RegisterPage() {
         <GoogleButton href={googleSignInUrl(role)} onClick={requireRoleForGoogle} />
         <TextDivider>{t('auth.register.orEmail')}</TextDivider>
 
-        <ErrorAlert error={registerAccount.error} />
+        {registerAccount.error instanceof ApiError && registerAccount.error.code === 'auth.email.blocked' ? (
+          // An admin deleted this email's account; the server says how long is left ("Try again after 12 minutes")
+          <Alert tone="warning">
+            <p>{registerAccount.error.message}</p>
+          </Alert>
+        ) : (
+          <ErrorAlert error={registerAccount.error} />
+        )}
         <TextField
           label={t('auth.email')}
           type="email"

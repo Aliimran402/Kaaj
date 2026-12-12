@@ -40,11 +40,23 @@ class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
         } catch (ApiException e) {
             SecurityContextHolder.clearContext();
             session.invalidate();
-            res.sendRedirect(loginUrl + "?error=" + e.code());
+            res.sendRedirect(failureUrl(loginUrl, e));
         } catch (RuntimeException e) {
             SecurityContextHolder.clearContext();
             session.invalidate();
             throw e;
         }
+    }
+
+    /**
+     * {@code /login?error=<message key>}; for {@code auth.email.blocked} also {@code &wait=<seconds left>}, so the login
+     * page can say "Try again after 12 minutes" (EmailBlocks puts the seconds in the exception's second argument).
+     */
+    static String failureUrl(String loginUrl, ApiException e) {
+        String url = loginUrl + "?error=" + e.code();
+        if ("auth.email.blocked".equals(e.code()) && e.args().length > 1 && e.args()[1] instanceof Long seconds) {
+            url += "&wait=" + seconds;
+        }
+        return url;
     }
 }

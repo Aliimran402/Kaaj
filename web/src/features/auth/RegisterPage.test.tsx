@@ -52,6 +52,24 @@ describe('RegisterPage', () => {
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeInTheDocument();
   });
 
+  it("warns when an admin banned the email, with the server's time left, and stays on the page", async () => {
+    mockApi({
+      'POST /api/v1/auth/register': {
+        status: 403,
+        body: { code: 'auth.email.blocked', detail: 'You have been banned by an admin. Try again after 12 minutes.' },
+      },
+    });
+    const { user } = renderApp('/register?role=SEEKER');
+
+    await user.type(await screen.findByLabelText('Email'), 'rahim@example.com');
+    await user.type(screen.getByLabelText('Password'), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByText('You have been banned by an admin. Try again after 12 minutes.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument(); // a warning, not an error
+    expect(screen.queryByRole('heading', { name: 'Confirm your email' })).not.toBeInTheDocument();
+  });
+
   it('takes the role from ?role= and asks for one before Google sign-up', async () => {
     mockApi();
     const { user } = renderApp('/register');
