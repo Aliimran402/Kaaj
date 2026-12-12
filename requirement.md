@@ -26,6 +26,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests`, `JobFlowTests`, `JobSearchFlowTests`, `JobSearchTimingTests` and `ApplicationFlowTests` start their own PostgreSQL (built
     from docker/db/Dockerfile): they need Docker Desktop and are skipped without it. The credential tests use a stand-in
     for Gemini (`StubCredentialReader`), so they never call a real AI service.
+  - Tests never use the key in your .env: `src/test/resources/config/application.properties` empties
+    `spring.ai.google.genai.api-key` (it wins over application.yml and .env), so every AI feature is off in tests and
+    the answers are the same on every machine. Tests that need an AI use a stub.
 - Frontend checks (in web/): `npm test` (Vitest), `npm run lint` (oxlint), `npm run typecheck`, `npm run build`
   - Run `npm test` from PowerShell. From cmd or Git Bash opened at `d:\…` (lower-case drive letter), Vitest fails with
     "Vitest failed to find the runner"; `cd D:\Dev\kaaj\web` (upper-case D:) first fixes it.
@@ -37,6 +40,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Optional `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey): Gemini reads job seekers' licences and
     certificates (M1-1). Without it (or empty) the app still starts, logs a warning, and every document waits for an
     admin. The free tier may use what is sent: upload made-up SAMPLE documents only, never a real person's licence.
+    The same key turns on the job-post assistant's AI text (M3-5) and the AI scam check (M3-6); without it they use
+    templates and rules. Each developer uses their own key.
+  - Optional `GEMINI_MODEL`: another Gemini model (default gemini-3.5-flash-lite).
 
 ## Rules
 - Modules are packages under app.kaaj (identity, shared, seeker, employer, credential, job, ...). Other modules use only a module's top-level package, never its internal/ package (`ModularityTests` checks this).
@@ -177,10 +183,16 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     - Assumed, to confirm: the licence number format `[A-Z]{2}\d{7}[A-Z]\d{5}` (from sample BRTA smart cards; another
       format only goes to an admin), and "heavy covers medium and light, medium covers light; professional covers
       non-professional" in `DocumentCode.satisfies`.
-  - Gemini: gemini-2.5-flash, temperature 0.1, JSON output, no thinking; `StructuredOutputValidationAdvisor` (2 repeats);
-    prompts in `src/main/resources/prompts/credential-read*.st`; 45 s timeout; Spring AI retries cut to 2. Shared
-    `GeminiClientConfig` lets the app start without a key; the unused Google GenAI embedding and image
-    auto-configurations are excluded in application.yml.
+  - Gemini: gemini-3.5-flash-lite (`GEMINI_MODEL`), temperature 0.1, JSON output, `thinking-level: minimal`;
+    `StructuredOutputValidationAdvisor` (2 repeats); prompts in `src/main/resources/prompts/credential-read*.st`; 45 s
+    timeout; Spring AI retries cut to 2. Shared `GeminiClientConfig` lets the app start without a key; the unused Google
+    GenAI embedding and image auto-configurations are excluded in application.yml.
+    - Changed 2026-12-12 (Member-3, first run with a real key; until then no Gemini call had ever worked):
+      `GeminiClientConfig` reads the key from the `Environment`, because its `@Value` parameter got the placeholder
+      text "${spring.ai.google.genai.api-key:}" instead of the key (the bean is made before placeholders are filled in)
+      and Google refused every call as "API key not valid". gemini-2.5-flash is closed to new keys (404 "no longer
+      available to new users"), and Gemini 3 models refuse `thinking-budget: 0` (400), so the model and
+      `thinking-level` changed.
   - API: SEEKER `GET/POST /api/v1/seeker/documents` (multipart: type, file; 202) · `GET .../badges` · `POST .../{id}/retake`
     · `GET .../{id}/file` · `DELETE .../{id}`; ADMIN `GET /api/v1/admin/documents?status=NEEDS_REVIEW&cursor=&size=`
     · `.../counts` · `.../{id}` · `.../{id}/file` · `POST .../{id}/decision`
@@ -441,6 +453,14 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Checked 2026-12-12 (Docker running): 260 backend tests, all pass except `KaajApplicationTests` (it needs the dev
     database on 5433, which wasn't started). In web/: all 201 tests, lint, type check and build pass. Gemini wasn't
     called (no key): the drafts came from the templates and the AI check from a stub.
+  - Checked again 2026-12-12 with a real free-tier key and made-up posts (a throwaway test, not kept):
+    - Assistant: 4 sentences (Banglish pickup driver, Bangla night guard, English riders, garments helper with a phone
+      number) all came back from the AI in 1–3 s (the timeout is 9 s), with the right occupation, wage, hours, shift and
+      area, both languages, and the phone number taken out (REMOVED finding).
+    - Screening: an honest post was PUBLISHED after the AI check. A post asking applicants to buy a uniform and ID card
+      and keeping original certificates went to an admin (`ai-high-risk`, asksApplicantsForMoney, both phrases quoted).
+    - M1-1: a drawn sample licence ("Sample Person") was read correctly in 2.4 s.
+    - `scam-review-system.st` now asks for an empty `licenceNumber` instead of null: a null cost one validation retry.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
@@ -451,8 +471,10 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - The public job page answers 404 for a closed post; the M2-1 spec wants a "closed" page instead, so saved links
     still make sense. Saved jobs mark closed posts and don't link to them meanwhile.
 - M3-5 / M3-6 follow-ups:
-  - Try both with a Gemini key and made-up sample posts; the spec's evaluation sets (the `ai-eval` samples for the
-    assistant and for screening) aren't built yet.
+  - Tried with a Gemini key and made-up posts (see the check above). The spec's evaluation sets (the `ai-eval` samples
+    for the assistant and for screening) aren't built yet.
+  - Tell Member-1 in the pull request about the changes to the shared Gemini setup (`GeminiClientConfig`, the model and
+    `thinking-level` in application.yml; see the M1-1 entry).
   - Suspending an employer blocks the reported post only; their other live posts stay up until an admin acts on them.
   - Nobody listens to `JobRemovedAsScam` yet: notifications (M3-3) should warn the people who applied.
   - The daily draft limit and the draft cache live in one server's memory, like the M1-1 upload limit.
@@ -473,8 +495,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - Agree with Member-3 (Ahsan) on the translation files: this repo uses bn.ts/en.ts, his web app uses bn.json/en.json.
 - Playwright end-to-end tests for sign-up and sign-in.
 - M1-1 follow-ups:
-  - Try Gemini with a key and made-up sample documents; the spec's evaluation set (30 sample documents, an `ai-eval` test)
-    isn't built yet.
+  - Gemini tried once with a key and one drawn sample licence (2026-12-12, it read it correctly); the spec's evaluation
+    set (30 sample documents, an `ai-eval` test) isn't built yet.
   - Confirm the BRTA licence number format and the class rule above (with Member-3, whose job posts will ask for codes).
   - `seeker_profile.documents` and Member-2's listener (in the spec) don't exist; matching (M3-1) can read
     `CredentialBadges` directly instead (see the cycle note under "Rules").

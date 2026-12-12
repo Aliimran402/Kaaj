@@ -11,7 +11,8 @@ Flag:
 
 risk: HIGH when the post shows one of these clearly; MEDIUM when something is unusual but may be honest; LOW for an
 ordinary job post. Quote short phrases from the post as redFlags (an empty list when there are none). licenceNumber:
-the recruiting licence number in the post, if any. Keep reasonForModerator to two sentences.
+the recruiting licence number in the post, or an empty string (never null) when there is none. Keep reasonForModerator
+to two sentences.
 
 Examples:
 - "Malaysia factory job, processing fee Tk 50,000 by bKash": risk HIGH, asksApplicantsForMoney true, overseasJob true,
