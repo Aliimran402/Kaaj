@@ -1,7 +1,7 @@
 import type { EmployerProfile } from '../employer-profile/types';
 import { unverifiedProfile } from '../employer-profile/testData';
 import type { Occupation, SkillSuggestion } from '../seeker-profile/types';
-import type { Job, PublicJob } from './types';
+import type { Job, JobDraft, PublicJob } from './types';
 
 // Test data for the job post tests (made-up businesses and jobs).
 
@@ -125,4 +125,44 @@ export const publicJob: PublicJob = {
   publishedAt: liveJob.publishedAt,
   expiresAt: liveJob.expiresAt,
   employer: liveJob.employer,
+};
+
+/** The job-post assistant's answer to "2 jon pickup driver lagbe, Tongi, beton 16-20 hajar, sokal 8ta theke sondha 6ta". */
+export const pickupDraft: JobDraft = {
+  source: 'AI',
+  titleBn: 'পিকআপ ড্রাইভার',
+  titleEn: 'Pickup driver',
+  descriptionBn: 'টঙ্গীতে ২ জন পিকআপ ড্রাইভার দরকার।',
+  descriptionEn: 'We need 2 pickup drivers in Tongi.',
+  occupation: 'pickup-driver',
+  jobType: 'FULL_TIME',
+  shift: 'DAY',
+  openings: 2,
+  wageMin: 16000,
+  wageMax: 20000,
+  wagePeriod: 'MONTHLY',
+  hours: '08:00-18:00',
+  areaName: 'Tongi',
+  skills: [{ en: 'Light vehicle driving', bn: 'হালকা যান চালানো' }],
+  requiredDocuments: [],
+  benefits: [],
+  questions: [
+    { code: 'overtime', text: null },
+    { code: 'holiday', text: null },
+    { code: 'licence', text: null },
+    { code: 'ai', text: 'Is lunch provided?' },
+  ],
+  findings: [{ kind: 'QUESTION', code: 'long-day', quote: null }],
+  blocked: false,
+};
+
+/** A post that screening sent to an admin (M3-6). */
+export const heldJob: Job = {
+  ...liveJob,
+  id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f6a04',
+  status: 'IN_REVIEW',
+  statusReason: 'SCREENING_REVIEW',
+  publishedAt: null,
+  expiresAt: null,
+  allowedActions: [],
 };

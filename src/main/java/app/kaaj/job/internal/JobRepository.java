@@ -29,6 +29,20 @@ interface JobRepository extends JpaRepository<Job, UUID> {
     @Query("select j from Job j where j.id = :id and j.employerId = :employerId")
     Optional<Job> lockOwn(@Param("id") UUID id, @Param("employerId") UUID employerId);
 
+    /** Any post, read and locked, for scam screening and moderation (M3-6). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select j from Job j where j.id = :id")
+    Optional<Job> lockById(@Param("id") UUID id);
+
+    /** Posts whose automatic screening started before {@code before} and never finished, oldest first. */
+    @Query("""
+            select j.id from Job j
+            where j.status = :status and j.statusReason = :reason and j.updatedAt < :before
+            order by j.updatedAt
+            """)
+    List<UUID> findWaiting(@Param("status") JobStatus status, @Param("reason") String reason,
+                           @Param("before") Instant before, Pageable page);
+
     /** Drafts waiting for the employer's verification, locked. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select j from Job j where j.employerId = :employerId and j.status = :status and j.statusReason = :reason")

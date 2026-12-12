@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import app.kaaj.employer.EmployerSummary;
+import app.kaaj.job.Finding;
 import app.kaaj.job.JobStatus;
 import app.kaaj.seeker.JobType;
 import app.kaaj.seeker.WagePeriod;
@@ -116,6 +117,35 @@ final class JobViews {
                     EmployerBadge.of(employer));
         }
     }
+
+    /** POST /api/v1/employer/jobs/drafts: one sentence in Bangla, Banglish or English, up to 500 characters (M3-5). */
+    record DraftRequest(String text) {}
+
+    /**
+     * The job-post assistant's answer (M3-5): a draft for the "Post a job" form in both languages. Nothing is saved: the
+     * employer edits the form and submits it, and screening checks the post again.
+     *
+     * @param source    {@code AI} or {@code TEMPLATE} (no AI, or it failed)
+     * @param questions what the post still needs, rule questions first
+     * @param findings  the rule checks on the sentence and on the draft
+     * @param blocked   the draft asks job seekers for money: it can't be used
+     */
+    record JobDraftView(
+            String source, String titleBn, String titleEn, String descriptionBn, String descriptionEn,
+            String occupation, JobType jobType, WorkShift shift, Integer openings,
+            Integer wageMin, Integer wageMax, WagePeriod wagePeriod, String hours, String areaName,
+            List<SkillName> skills, List<String> requiredDocuments, List<String> benefits,
+            List<DraftQuestion> questions, List<Finding> findings, boolean blocked) {}
+
+    /** A Taxonomy skill in both languages; the form keeps the name in the language the employer uses. */
+    record SkillName(String en, String bn) {}
+
+    /**
+     * A question for the employer. {@code code} is {@code title}, {@code openings}, {@code wage}, {@code hours},
+     * {@code overtime}, {@code place}, {@code holiday}, {@code licence} or {@code duties} (the web app words it in
+     * either language and offers answers), or {@code ai} with the AI's own question in {@code text}.
+     */
+    record DraftQuestion(String code, String text) {}
 
     static Set<AllowedAction> allowedActions(JobStatus status) {
         return switch (status) {

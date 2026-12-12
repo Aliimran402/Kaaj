@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 
 @Configuration
 class SecurityConfig {
@@ -23,8 +24,11 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, GoogleLoginSuccessHandler googleSuccess,
-                                    ObjectProvider<ClientRegistrationRepository> registrations) throws Exception {
+                                    ObjectProvider<ClientRegistrationRepository> registrations,
+                                    UserStatusCache statuses) throws Exception {
         http
+            // A user suspended after signing in (M3-6) is signed out on their next request, before any controller runs.
+            .addFilterAfter(new SuspendedUserFilter(statuses), SecurityContextHolderFilter.class)
             .csrf(csrf -> csrf.spa())   // XSRF-TOKEN cookie -> X-XSRF-TOKEN header
             // The admin verification page shows an uploaded PDF in a frame from this same site (never another one).
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
