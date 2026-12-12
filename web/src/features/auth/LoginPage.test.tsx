@@ -70,6 +70,29 @@ describe('LoginPage', () => {
     expect(screen.getAllByRole('link', { name: 'Create an account' })[0]).toHaveAttribute('href', '/register');
   });
 
+  it('warns after Google sign-up that an admin banned the email, with the time left', async () => {
+    mockApi();
+    renderApp('/login?error=auth.email.blocked&wait=720');
+
+    expect(await screen.findByText('You have been banned by an admin. Try again after 12 minutes.')).toBeInTheDocument();
+  });
+
+  it('says how long a ban has left in seconds, hours and minutes, or in general without a time', async () => {
+    mockApi();
+    const { unmount } = renderApp('/login?error=auth.email.blocked&wait=45');
+    expect(await screen.findByText('You have been banned by an admin. Try again after 45 seconds.')).toBeInTheDocument();
+    unmount();
+
+    const second = renderApp('/login?error=auth.email.blocked&wait=5400');
+    expect(await screen.findByText('You have been banned by an admin. Try again after 1 hour 30 minutes.')).toBeInTheDocument();
+    second.unmount();
+
+    renderApp('/login?error=auth.email.blocked');
+    expect(
+      await screen.findByText(/An administrator deleted this email's account, so it can't be used for a new account/),
+    ).toBeInTheDocument();
+  });
+
   it("has a general message for Spring's own ?error redirect", async () => {
     mockApi();
     renderApp('/login?error');

@@ -16,7 +16,7 @@ import { VerifiedBadge } from '../../components/VerificationBadges';
 import { Badge, type BadgeTone } from '../../components/ui';
 import { formatDate } from '../../lib/format';
 import { useJobText } from './jobText';
-import type { Job, JobContent, JobStatus } from './types';
+import type { Job, JobContent, JobStatus, StatusReason } from './types';
 
 // Views shared by the employer's pages and the public job page: the texts built from a post, the facts list, the
 // requirements and the card.
@@ -30,9 +30,21 @@ const STATUS_TONE: Record<JobStatus, BadgeTone> = {
   BLOCKED: 'danger',
 };
 
-export function JobStatusBadge({ status }: { status: JobStatus }) {
+/** Scam screening's reasons (M3-6): the badge says why a post is held back or blocked. */
+const SCREENING_REASONS = ['SCREENING', 'SCREENING_REVIEW', 'REPORTED', 'SCREENING_BLOCKED', 'REMOVED'] as const;
+type ScreeningReason = (typeof SCREENING_REASONS)[number];
+
+function isScreeningReason(reason: StatusReason | null | undefined): reason is ScreeningReason {
+  return (SCREENING_REASONS as readonly (string | null | undefined)[]).includes(reason);
+}
+
+export function JobStatusBadge({ status, reason }: { status: JobStatus; reason?: StatusReason | null }) {
   const { t } = useTranslation();
-  return <Badge tone={STATUS_TONE[status]}>{t(`employerJobs.status.${status}`)}</Badge>;
+  const label =
+    (status === 'IN_REVIEW' || status === 'BLOCKED') && isScreeningReason(reason)
+      ? t(`employerJobs.reasonBadge.${reason}`)
+      : t(`employerJobs.status.${status}`);
+  return <Badge tone={STATUS_TONE[status]}>{label}</Badge>;
 }
 
 function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {

@@ -11,6 +11,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +19,10 @@ import org.springframework.data.repository.query.Param;
 interface JobRepository extends JpaRepository<Job, UUID> {
 
     Optional<Job> findByIdAndEmployerId(UUID id, UUID employerId);
+
+    /** Every post of one employer, whatever its status. */
+    @Query("select j.id from Job j where j.employerId = :employerId")
+    List<UUID> findIdsByEmployerId(@Param("employerId") UUID employerId);
 
     Optional<Job> findByIdempotencyKey(UUID idempotencyKey);
 
@@ -28,6 +33,20 @@ interface JobRepository extends JpaRepository<Job, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select j from Job j where j.id = :id and j.employerId = :employerId")
     Optional<Job> lockOwn(@Param("id") UUID id, @Param("employerId") UUID employerId);
+
+    /** Any post, read and locked, for scam screening and moderation (M3-6). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select j from Job j where j.id = :id")
+    Optional<Job> lockById(@Param("id") UUID id);
+
+    /** Posts whose automatic screening started before {@code before} and never finished, oldest first. */
+    @Query("""
+            select j.id from Job j
+            where j.status = :status and j.statusReason = :reason and j.updatedAt < :before
+            order by j.updatedAt
+            """)
+    List<UUID> findWaiting(@Param("status") JobStatus status, @Param("reason") String reason,
+                           @Param("before") Instant before, Pageable page);
 
     /** Drafts waiting for the employer's verification, locked. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -65,4 +84,12 @@ interface JobRepository extends JpaRepository<Job, UUID> {
     /** Number of posts per status, for the tabs on "My jobs". */
     @Query("select j.status, count(j) from Job j where j.employerId = :employerId group by j.status")
     List<Object[]> countByStatus(@Param("employerId") UUID employerId);
+
+    /**
+     * Every post of one employer, in one statement (reposts point at the employer's own earlier posts, and Postgres
+     * checks that at the end of the statement). Applications and saved jobs on them go too: ON DELETE CASCADE.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Job j where j.employerId = :employerId")
+    int deleteAllByEmployerId(@Param("employerId") UUID employerId);
 }

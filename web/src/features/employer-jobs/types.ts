@@ -1,3 +1,4 @@
+import type { Finding } from '../../lib/trust';
 import type { JobType, Shift, WagePeriod } from '../seeker-profile/types';
 
 // Model: the shapes of the job module's data (M2-3), matching the server's view records (JobViews.java).
@@ -17,8 +18,20 @@ export type JobAction = 'SUBMIT' | 'PAUSE' | 'RESUME' | 'CLOSE' | 'REPOST';
 /** What the server allows for a post in its status (JobViews.AllowedAction). */
 export type AllowedAction = 'EDIT' | 'SUBMIT' | 'PAUSE' | 'RESUME' | 'CLOSE' | 'REPOST' | 'DELETE';
 
-/** Why a post is in its status: waiting for the employer's verification, or how it was closed. */
-export type StatusReason = 'AWAITING_VERIFICATION' | 'EXPIRED' | 'CLOSED_BY_EMPLOYER';
+/**
+ * Why a post is in its status: waiting for the employer's verification, how it was closed, or why scam screening
+ * (M3-6, JobModeration.java) holds it back: SCREENING (the checks are running), SCREENING_REVIEW (an admin looks
+ * first), REPORTED (job seekers reported it), SCREENING_BLOCKED (it breaks a rule), REMOVED (an admin took it down).
+ */
+export type StatusReason =
+  | 'AWAITING_VERIFICATION'
+  | 'EXPIRED'
+  | 'CLOSED_BY_EMPLOYER'
+  | 'SCREENING'
+  | 'SCREENING_REVIEW'
+  | 'REPORTED'
+  | 'SCREENING_BLOCKED'
+  | 'REMOVED';
 
 /** The employer on a post: the name and the "Verified" badge. */
 export type EmployerBadge = { id: string; name: string; verified: boolean };
@@ -111,3 +124,62 @@ export type JobInput = {
 
 /** Posts per status, for the tabs (every status is there, 0 when empty). */
 export type JobCounts = Record<JobStatus, number>;
+
+/** The topics the job-post assistant asks about (JobDrafts.java); "ai" is the AI's own question, in its text. */
+export type DraftQuestionCode =
+  | 'title'
+  | 'openings'
+  | 'wage'
+  | 'hours'
+  | 'overtime'
+  | 'place'
+  | 'holiday'
+  | 'licence'
+  | 'duties'
+  | 'ai';
+
+export type DraftQuestion = { code: DraftQuestionCode; text: string | null };
+
+/**
+ * JobViews.JobDraftView: the job-post assistant's draft (M3-5, POST /api/v1/employer/jobs/drafts). source "AI" (the
+ * model wrote it) or "TEMPLATE" (no AI right now: a simple draft made from the sentence). Nothing is saved: "Use this
+ * draft" fills the form, and the employer checks every step before publishing.
+ */
+export type JobDraft = {
+  source: 'AI' | 'TEMPLATE';
+  titleBn: string | null;
+  titleEn: string | null;
+  descriptionBn: string | null;
+  descriptionEn: string | null;
+  occupation: string | null;
+  jobType: JobType | null;
+  shift: Shift | null;
+  openings: number | null;
+  wageMin: number | null;
+  wageMax: number | null;
+  wagePeriod: WagePeriod | null;
+  /** "08:00-18:00". */
+  hours: string | null;
+  areaName: string | null;
+  skills: { en: string; bn: string }[];
+  requiredDocuments: string[];
+  benefits: string[];
+  questions: DraftQuestion[];
+  findings: Finding[];
+  /** A rule that stops a post (asking for money, …) was hit: the draft can't be used as it is. */
+  blocked: boolean;
+};
+
+/**
+ * TrustViews.ScreeningView: why the employer's own post is held back or blocked (GET …/jobs/{id}/screening). With no
+ * case, caseStatus is null and the findings are the rule checks on the post as it is now. The note is the admin's
+ * reason, shown once the post was removed.
+ */
+export type Screening = {
+  caseStatus: 'OPEN' | 'REMOVED' | 'DISMISSED' | null;
+  screening: 'SCREENING' | 'REVIEW' | 'BLOCK' | null;
+  findings: Finding[];
+  decision: 'REMOVE_POST' | 'SUSPEND_EMPLOYER' | 'DISMISS' | null;
+  note: string | null;
+  reported: boolean;
+};

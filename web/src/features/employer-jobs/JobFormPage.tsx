@@ -28,8 +28,10 @@ import { useEmployerProfile } from '../employer-profile/api';
 import type { EmployerProfile } from '../employer-profile/types';
 import { useOccupationName, useOccupations, useSkillSuggestions } from '../seeker-profile/api';
 import { AREAS, JOB_TYPES, SHIFTS, WAGE_PERIODS } from '../seeker-profile/types';
+import { AssistantPanel } from './AssistantPanel';
 import { useCreateJob, useJob, useUpdateJob } from './api';
 import { deadlineProblem, deadlineRange } from './deadline';
+import { draftValues } from './draft';
 import { noticeFor, type Notice } from './notices';
 import { JobSkillsField } from './JobSkillsField';
 import { JobCard } from './parts';
@@ -46,7 +48,7 @@ import {
   type JobField,
   type JobFormValues,
 } from './schema';
-import { EXPIRY_DAYS, type Job, type JobContent } from './types';
+import { EXPIRY_DAYS, type Job, type JobContent, type JobDraft } from './types';
 
 const STEPS = ['details', 'wage', 'place', 'requirements'] as const;
 const LAST_STEP = STEPS.length - 1;
@@ -96,10 +98,13 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
   const [step, setStep] = useState(0);
   const [openedAt] = useState(() => new Date()); // for the closing date box's first and last day
   const areaListId = useId();
+  const [drafted, setDrafted] = useState(false); // the assistant's draft is in the form
   const {
     register,
     control,
+    getValues,
     handleSubmit,
+    reset,
     setError,
     setValue,
     trigger,
@@ -127,6 +132,14 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
   function goTo(next: number) {
     setStep(next);
     window.scrollTo({ top: 0 });
+  }
+
+  /** "Use this draft" (the M3-5 assistant): what the draft has replaces those fields; the rest of the form stays. */
+  function applyDraft(draft: JobDraft) {
+    const codes = (occupations.data ?? []).map((occupation) => occupation.code);
+    reset({ ...getValues(), ...draftValues(draft, english, codes) }, { keepDefaultValues: true });
+    setDrafted(true);
+    goTo(0);
   }
 
   async function next() {
@@ -191,6 +204,12 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
         {reposted && (
           <Alert tone="success">
             <p>{t('employerJobs.notices.reposted')}</p>
+          </Alert>
+        )}
+        {!job && <AssistantPanel onUse={applyDraft} />}
+        {drafted && (
+          <Alert tone="success">
+            <p>{t('assistant.used')}</p>
           </Alert>
         )}
 

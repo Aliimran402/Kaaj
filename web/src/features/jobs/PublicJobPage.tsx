@@ -12,13 +12,14 @@ import { loginPathFor } from '../auth/redirect';
 import { useJobText } from '../employer-jobs/jobText';
 import { JobFacts, JobRequirements } from '../employer-jobs/parts';
 import { useHomeArea, usePublicJob } from './api';
+import { ReportButton } from './ReportButton';
 import { SaveJobButton } from './SaveJobButton';
 import { useSearchText } from './searchText';
 
 /**
  * View: a live job post as anyone sees it (/jobs/:id), with the wage up front and the employer's "Verified" badge.
  * Job search (M2-1) links its cards here. The side card has the save button (job seekers; guests are offered to sign
- * in), the distance from a job seeker's home area, the "Apply" button (M2-2) and the place for "Report" (M3-6).
+ * in), the distance from a job seeker's home area, the "Apply" button (M2-2) and "Report this post" (M3-6).
  */
 export function PublicJobPage() {
   const { t } = useTranslation();
@@ -115,7 +116,7 @@ export function PublicJobPage() {
             <Alert tone="info">
               <p>{t('publicJob.safety')}</p>
             </Alert>
-            {/* M3-6: Member-3's <ReportButton jobId={post.id} /> goes here. */}
+            <ReportButton jobId={post.id} />
           </Card>
         </aside>
       </Container>

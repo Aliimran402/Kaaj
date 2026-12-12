@@ -26,6 +26,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - `CredentialFlowTests`, `EmployerVerificationFlowTests`, `SeekerProfileFlowTests`, `JobFlowTests`, `JobSearchFlowTests`, `JobSearchTimingTests` and `ApplicationFlowTests` start their own PostgreSQL (built
     from docker/db/Dockerfile): they need Docker Desktop and are skipped without it. The credential tests use a stand-in
     for Gemini (`StubCredentialReader`), so they never call a real AI service.
+  - Tests never use the key in your .env: `src/test/resources/config/application.properties` empties
+    `spring.ai.google.genai.api-key` (it wins over application.yml and .env), so every AI feature is off in tests and
+    the answers are the same on every machine. Tests that need an AI use a stub.
 - Frontend checks (in web/): `npm test` (Vitest), `npm run lint` (oxlint), `npm run typecheck`, `npm run build`
   - Run `npm test` from PowerShell. From cmd or Git Bash opened at `d:\…` (lower-case drive letter), Vitest fails with
     "Vitest failed to find the runner"; `cd D:\Dev\kaaj\web` (upper-case D:) first fixes it.
@@ -37,6 +40,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Optional `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey): Gemini reads job seekers' licences and
     certificates (M1-1). Without it (or empty) the app still starts, logs a warning, and every document waits for an
     admin. The free tier may use what is sent: upload made-up SAMPLE documents only, never a real person's licence.
+    The same key turns on the job-post assistant's AI text (M3-5) and the AI scam check (M3-6); without it they use
+    templates and rules. Each developer uses their own key.
+  - Optional `GEMINI_MODEL`: another Gemini model (default gemini-3.5-flash-lite).
 
 ## Rules
 - Modules are packages under app.kaaj (identity, shared, seeker, employer, credential, job, ...). Other modules use only a module's top-level package, never its internal/ package (`ModularityTests` checks this).
@@ -60,7 +66,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Numbers on screen: `formatNumber` in web/src/lib/format.ts (Bangla digits and lakh grouping); `toAsciiDigits` before sending typed numbers to the API.
   - Zod messages are i18n keys (validation.*), so form errors follow the language switch.
   - Mobile-first: every page must work at 360 px wide, with touch targets of at least 44 px.
-- lucide-react 1.x renamed some icons: CircleExclamationPoint (not CircleAlert), TriangleExclamationPoint, CircleQuestionMark, Building (not Building2).
+  - Findings of the rule checks (scam screening, the job-post assistant): `FindingList` (web/src/components/) and
+    `sortFindings`, `highlightParts` (lib/trust.ts).
+- lucide-react 1.x renamed some icons: CircleExclamationPoint (not CircleAlert), TriangleExclamationPoint, CircleQuestionMark, Building (not Building2), ShieldExclamationPoint (not ShieldAlert), WandSparkles (not Wand2).
 
 ## Done so far
 - Project setup, Docker database, Flyway V1 (app_user, email_code, audit_log)
@@ -175,10 +183,16 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     - Assumed, to confirm: the licence number format `[A-Z]{2}\d{7}[A-Z]\d{5}` (from sample BRTA smart cards; another
       format only goes to an admin), and "heavy covers medium and light, medium covers light; professional covers
       non-professional" in `DocumentCode.satisfies`.
-  - Gemini: gemini-2.5-flash, temperature 0.1, JSON output, no thinking; `StructuredOutputValidationAdvisor` (2 repeats);
-    prompts in `src/main/resources/prompts/credential-read*.st`; 45 s timeout; Spring AI retries cut to 2. Shared
-    `GeminiClientConfig` lets the app start without a key; the unused Google GenAI embedding and image
-    auto-configurations are excluded in application.yml.
+  - Gemini: gemini-3.5-flash-lite (`GEMINI_MODEL`), temperature 0.1, JSON output, `thinking-level: minimal`;
+    `StructuredOutputValidationAdvisor` (2 repeats); prompts in `src/main/resources/prompts/credential-read*.st`; 45 s
+    timeout; Spring AI retries cut to 2. Shared `GeminiClientConfig` lets the app start without a key; the unused Google
+    GenAI embedding and image auto-configurations are excluded in application.yml.
+    - Changed 2026-12-12 (Member-3, first run with a real key; until then no Gemini call had ever worked):
+      `GeminiClientConfig` reads the key from the `Environment`, because its `@Value` parameter got the placeholder
+      text "${spring.ai.google.genai.api-key:}" instead of the key (the bean is made before placeholders are filled in)
+      and Google refused every call as "API key not valid". gemini-2.5-flash is closed to new keys (404 "no longer
+      available to new users"), and Gemini 3 models refuse `thinking-budget: 0` (400), so the model and
+      `thinking-level` changed.
   - API: SEEKER `GET/POST /api/v1/seeker/documents` (multipart: type, file; 202) · `GET .../badges` · `POST .../{id}/retake`
     · `GET .../{id}/file` · `DELETE .../{id}`; ADMIN `GET /api/v1/admin/documents?status=NEEDS_REVIEW&cursor=&size=`
     · `.../counts` · `.../{id}` · `.../{id}/file` · `POST .../{id}/decision`
@@ -214,6 +228,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Status flow: DRAFT → IN_REVIEW → PUBLISHED ⇄ PAUSED → CLOSED → repost (a new DRAFT copy, `reposted_from`).
     - Until scam screening (M3-6) exists, a submitted post goes from IN_REVIEW to PUBLISHED at once
       (`kaaj.jobs.auto-publish: true`); `JobSubmitted` is there for M3-6 to listen to. BLOCKED is for M3-6 too.
+      (M3-6 now listens and auto-publish is false: see the M3-5 / M3-6 entry.)
     - An employer who isn't verified can still publish: the post waits as a draft ("waiting for verification") and is
       published by itself when an admin approves the business (a listener on `EmployerVerified`).
     - Closing: the employer may choose the last day to apply (`deadline`, a day in Bangladesh time) when posting, and set,
@@ -373,16 +388,99 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     included; in web/ all 177 tests, lint, type check and build pass. Also clicked through in Chrome on the running app:
     apply, the employer opens (viewed, phone shown) and shortlists with a note, the job seeker follows it (English and
     Bangla, phone width), withdraws (the phone number is hidden again) and applies again.
+- M3-5 AI job-post assistant and M3-6 scam screening and moderation (Member-3, Ahsan; web only, no Android); built
+  2026-12-12 on branch `feat/m3-5-m3-6-assistant-and-screening`, not committed yet:
+  - Shared rules: `shared/ScamPatterns` (Bangla, Banglish and English patterns from Member-3's app: money requests, phone
+    numbers, emails and WhatsApp/IMO IDs, unfair requirements, easy money, overseas jobs without a licence number; Bangla
+    digits count too). `job.JobRuleChecks` turns them into `Finding`s (BLOCK, REVIEW, QUESTION, NUDGE, REMOVED, each with
+    the words it is about); a working day over 8 hours and a missing wage are questions, never blocks.
+  - M3-5 `POST /api/v1/employer/jobs/drafts` (`{"text": "..."}`, 3–500 characters) answers a draft in both languages:
+    titles, descriptions, category (a Taxonomy code, spelling-tolerant through `matchOccupations`), openings, wage and
+    period, hours, shift, job type, area, skills (Taxonomy names in both languages), a licence only when the sentence
+    mentions one, questions and findings. Nothing is saved.
+    - Gemini (`GeminiJobDrafter`, prompts in `resources/prompts/job-draft*.st`, through Spring AI) writes the text, but the
+      employer's own numbers win: wage, hours, openings and place are read from the sentence first (`SentenceFacts`),
+      and a wage per hour, week or piece is never turned into a day or month wage. Without a key, or after
+      `kaaj.jobs.draft-timeout` (9 s), the draft comes from templates (`DraftTemplate`, source "TEMPLATE"). This repo has
+      no Groq, so the chain is Gemini → templates.
+    - Phone numbers and other contacts are taken out before anything is read or sent to Gemini (a REMOVED finding says
+      so). A draft that hits a BLOCK rule comes back with `blocked: true`.
+    - Questions by code (title, openings, wage, hours, overtime, place, holiday, licence for driver jobs, duties for
+      template drafts), then the AI's own questions (code "ai") that don't repeat a topic; at most 8.
+    - 20 drafts a day per employer (`kaaj.jobs.drafts-per-day`, counted in memory per Bangladesh day, then 429
+      `job.draft.limit`); answers are cached by sentence (200 entries) so a retry costs no Gemini call.
+  - M3-6 screening: `kaaj.jobs.auto-publish` is now false. When a post is submitted (or a live post is changed), the
+    rules decide in the same transaction (`trust.internal.Screening` listens to `JobSubmitted`): a BLOCK hit blocks it
+    (reason SCREENING_BLOCKED), a REVIEW hit holds it for an admin (SCREENING_REVIEW); a clean post goes live at once
+    unless the AI check is on, then it waits (reason SCREENING) for `GeminiScamReviewer` after the commit. The AI only
+    advises: a HIGH risk or a money request sends the post to the admins, never straight to BLOCKED; if the call fails,
+    `kaaj.screening.when-ai-fails` (REVIEW) applies. A sweep (`kaaj.screening.sweep-every`) picks up posts whose check
+    never ran. Edits of live posts are checked by the rules only.
+  - Reports: `POST /api/v1/reports` (any signed-in user; `{"subjectType":"JOB","subjectId":...,"reason":
+    "ASKED_FOR_MONEY"|"FAKE_JOB"|"HARASSMENT"|"OTHER","details":...}`) on a live or paused post. One report per person and
+    post (409 `report.duplicate`), not one's own post (400), 10 a day (`kaaj.trust.reports-per-day`, 429). After 3 reports
+    (`kaaj.trust.reports-to-hold`) the post is hidden (IN_REVIEW, reason REPORTED) until an admin decides.
+  - Flyway V360: `trust_case` (one OPEN case per post, with the findings, the AI's answer, the decision and note) and
+    `report` (who reported stays in the table, never in any view). New module `trust` (public event `JobRemovedAsScam`).
+  - Admin API: `GET /api/v1/admin/cases?status=OPEN|REMOVED|DISMISSED&cursor=` (open: most reported first) ·
+    `GET .../counts` · `GET .../{id}` · `POST .../{id}/decision` (`{"decision":"REMOVE_POST"|"SUSPEND_EMPLOYER"|"DISMISS",
+    "note":"..."}`, a note of 3–500 characters for every decision; 409 `case.closed`). Each decision writes an audit entry.
+    REMOVE_POST blocks the post (reason REMOVED); SUSPEND_EMPLOYER also suspends the owner's account through the new
+    `identity.UserAdmin` (not an admin, not oneself); DISMISS puts a held-back post online.
+  - Suspended accounts: `SuspendedUserFilter` (after the security context is loaded) ends the session of a suspended user
+    on their next request (403 `auth.suspended`); the status is cached for 30 s (`UserStatusCache`).
+  - Employer API: `GET /api/v1/employer/jobs/{id}/screening` (why the post is held back, and the admin's note once it
+    was removed; never who reported it).
+  - web/: the assistant on "Post a job" (new posts only, `AssistantPanel.tsx`): example sentences, Bangla and English
+    side by side (a switch on phones), the facts, tap answers for the weekly holiday, overtime at double rate and the
+    driving licence (they go into both descriptions or the documents), the findings in plain words, and "Use this draft",
+    which fills the form (`draft.ts`) for the employer to check step by step; it is off for a blocked draft.
+    "Report this post" (`features/jobs/ReportButton.tsx`) in M2-3's marked place on `/jobs/:id`; guests sign in first.
+    The employer's badges and post page say "Being checked" / "Admin review" / "Reported" / "Blocked" / "Removed by
+    Kaaj" with the reasons (`FindingList`, the admin note); the page refreshes every 5 s while the check runs. The admin
+    queue `/admin/cases` ("Moderation" in the admin's links): tabs with counts, the post with the red flags highlighted
+    (`highlightParts` in lib/trust.ts, Bangla digits too), the rule hits, the AI's risk and reason, the reports, the
+    employer, and the three decisions with a required note.
+  - Changes in teammates' code (small): `JobService` (implements `JobModeration`; publishes only when auto-publish is
+    on), `Job` (hold, block), `JobRepository` (a row lock, waiting posts), `JobViews` (the draft view), `AppUser`
+    (`changeStatus`), `SecurityConfig` (the filter); web `PublicJobPage.tsx`, `JobFormPage.tsx`, `JobDetailPage.tsx`,
+    `MyJobsPage.tsx`, `parts.tsx` (the badge takes the reason), `notices.ts`, `navLinks.ts`, `routes.tsx`, and
+    `features/auth/api.ts` (a suspended user's `auth.suspended` counts as signed out).
+  - Tests: backend `ScamPatternsTest`, `JobRuleChecksTest`, `JobDraftsTest`, `ScreeningTest`, and (Docker)
+    `JobDraftFlowTests`, `TrustFlowTests`, `ScreeningAiFlowTests` (a stub reviewer); `MvcLayersTest` also checks the new
+    controllers. web/ went from 177 to 201 Vitest tests (trust helpers, the draft mapping, the assistant, reports,
+    the employer's screening view, the admin queue).
+  - Checked 2026-12-12 (Docker running): 260 backend tests, all pass except `KaajApplicationTests` (it needs the dev
+    database on 5433, which wasn't started). In web/: all 201 tests, lint, type check and build pass. Gemini wasn't
+    called (no key): the drafts came from the templates and the AI check from a stub.
+  - Checked again 2026-12-12 with a real free-tier key and made-up posts (a throwaway test, not kept):
+    - Assistant: 4 sentences (Banglish pickup driver, Bangla night guard, English riders, garments helper with a phone
+      number) all came back from the AI in 1–3 s (the timeout is 9 s), with the right occupation, wage, hours, shift and
+      area, both languages, and the phone number taken out (REMOVED finding).
+    - Screening: an honest post was PUBLISHED after the AI check. A post asking applicants to buy a uniform and ID card
+      and keeping original certificates went to an admin (`ai-high-risk`, asksApplicantsForMoney, both phrases quoted).
+    - M1-1: a drawn sample licence ("Sample Person") was read correctly in 2.4 s.
+    - `scam-review-system.st` now asks for an empty `licenceNumber` instead of null: a null cost one validation retry.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
 
 ## Open points
 - M2-3 follow-ups:
-  - Scam screening (M3-6): listen to `JobSubmitted`, then publish or block, and set `kaaj.jobs.auto-publish: false`.
-  - The job-post assistant (M3-5) can fill `title_en` / `description_en`; today one language is copied to the other.
+  - Scam screening (M3-6) and the job-post assistant (M3-5, which fills both languages): done (see their entry).
   - The public job page answers 404 for a closed post; the M2-1 spec wants a "closed" page instead, so saved links
     still make sense. Saved jobs mark closed posts and don't link to them meanwhile.
+- M3-5 / M3-6 follow-ups:
+  - Tried with a Gemini key and made-up posts (see the check above). The spec's evaluation sets (the `ai-eval` samples
+    for the assistant and for screening) aren't built yet.
+  - Tell Member-1 in the pull request about the changes to the shared Gemini setup (`GeminiClientConfig`, the model and
+    `thinking-level` in application.yml; see the M1-1 entry).
+  - Suspending an employer blocks the reported post only; their other live posts stay up until an admin acts on them.
+  - Nobody listens to `JobRemovedAsScam` yet: notifications (M3-3) should warn the people who applied.
+  - The daily draft limit and the draft cache live in one server's memory, like the M1-1 upload limit.
+  - Reports take only `subjectType: "JOB"`; chat (Member-2, Module 3) can add messages and reuse the queue.
+  - The assistant is offered for new posts only (not when editing a draft).
+  - Android: not built (this round was web only).
 - M2-1 follow-ups:
   - M2-2 (Member-2): done with V250 (see the M2-2 entry).
   - Tell Shafin and Ahsan in the pull request about the changes in their code (listed in the M2-1 entry).
@@ -397,8 +495,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - Agree with Member-3 (Ahsan) on the translation files: this repo uses bn.ts/en.ts, his web app uses bn.json/en.json.
 - Playwright end-to-end tests for sign-up and sign-in.
 - M1-1 follow-ups:
-  - Try Gemini with a key and made-up sample documents; the spec's evaluation set (30 sample documents, an `ai-eval` test)
-    isn't built yet.
+  - Gemini tried once with a key and one drawn sample licence (2026-12-12, it read it correctly); the spec's evaluation
+    set (30 sample documents, an `ai-eval` test) isn't built yet.
   - Confirm the BRTA licence number format and the class rule above (with Member-3, whose job posts will ask for codes).
   - `seeker_profile.documents` and Member-2's listener (in the spec) don't exist; matching (M3-1) can read
     `CredentialBadges` directly instead (see the cycle note under "Rules").

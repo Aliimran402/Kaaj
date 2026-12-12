@@ -7,7 +7,7 @@ import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useJobCounts, useMyJobs } from './api';
 import { JobActions } from './JobActions';
-import type { Notice } from './notices';
+import { noticeTone, type Notice } from './notices';
 import { JobDates, JobStatusBadge } from './parts';
 import { useJobText } from './jobText';
 import { JOB_TABS, type Job, type JobTab } from './types';
@@ -82,7 +82,7 @@ export function MyJobsPage() {
         </form>
 
         {notice && (
-          <Alert tone="success">
+          <Alert tone={noticeTone(notice)}>
             <p>{t(`employerJobs.notices.${notice}`)}</p>
           </Alert>
         )}
@@ -140,7 +140,7 @@ function JobRow({ job, onNotice }: { job: Job; onNotice: (notice: Notice) => voi
           {text.title(job)}
         </Link>
         <span className="flex flex-wrap gap-1.5">
-          <JobStatusBadge status={job.status} />
+          <JobStatusBadge status={job.status} reason={job.statusReason} />
           {job.awaitingVerification && <Badge tone="warning">{t('employerJobs.awaitingBadge')}</Badge>}
         </span>
       </div>
