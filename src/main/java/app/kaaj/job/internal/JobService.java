@@ -17,8 +17,11 @@ import java.util.UUID;
 
 import app.kaaj.employer.EmployerDirectory;
 import app.kaaj.employer.EmployerSummary;
+import app.kaaj.job.JobContent;
 import app.kaaj.job.JobDirectory;
+import app.kaaj.job.JobModeration;
 import app.kaaj.job.JobPublished;
+import app.kaaj.job.JobRuleChecks;
 import app.kaaj.job.JobStatus;
 import app.kaaj.job.JobSubmitted;
 import app.kaaj.job.JobSummary;
@@ -36,13 +39,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Model: posting and managing jobs, and the public {@link JobDirectory}. Every method that changes a post takes the
- * signed-in user's ID and finds the post through the business profile that user owns, so an employer can never see or
- * change another employer's posts: they get 404, as if the post didn't exist.
+ * Model: posting and managing jobs, the public {@link JobDirectory}, and {@link JobModeration} for scam screening
+ * (M3-6). Every method that changes a post for an employer takes the signed-in user's ID and finds the post through the
+ * business profile that user owns, so an employer can never see or change another employer's posts: they get 404, as
+ * if the post didn't exist.
  */
 @Service
 @Transactional
-class JobService implements JobDirectory {
+class JobService implements JobDirectory, JobModeration {
 
     private static final Logger log = LoggerFactory.getLogger(JobService.class);
 
@@ -60,7 +64,7 @@ class JobService implements JobDirectory {
     JobService(JobRepository jobs, EmployerDirectory employers, Taxonomy taxonomy, ApplicationEventPublisher events,
                @Value("${kaaj.jobs.expiry-days:30}") int expiryDays,
                @Value("${kaaj.jobs.max-open-days:90}") int maxOpenDays,
-               @Value("${kaaj.jobs.auto-publish:true}") boolean autoPublish) {
+               @Value("${kaaj.jobs.auto-publish:false}") boolean autoPublish) {
         this.jobs = jobs;
         this.employers = employers;
         this.taxonomy = taxonomy;
@@ -128,6 +132,7 @@ class JobService implements JobDirectory {
         check(details, true);
         checkDeadline(job, details.deadline(), now);
         job.edit(details, now, expiryDays);
+        screenAgain(job, employer, now);
         return job;
     }
 
@@ -247,6 +252,40 @@ class JobService implements JobDirectory {
         return expired.size();
     }
 
+    // ---------------------------------------------------------------- JobModeration (scam screening, M3-6)
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<JobContent> content(UUID jobId) {
+        return jobs.findById(jobId).map(JobService::contentOf);
+    }
+
+    @Override
+    public void publish(UUID jobId) {
+        jobs.lockById(jobId).filter(job -> job.getStatus() == JobStatus.IN_REVIEW).ifPresent(job -> publishNow(job, now()));
+    }
+
+    @Override
+    public void hold(UUID jobId, String reason) {
+        jobs.lockById(jobId).ifPresent(job -> job.hold(reason, now()));
+    }
+
+    @Override
+    public void block(UUID jobId, String reason) {
+        jobs.lockById(jobId).ifPresent(job -> job.block(reason, now()));
+    }
+
+    @Override
+    public void restore(UUID jobId) {
+        jobs.lockById(jobId).filter(job -> job.getStatus() == JobStatus.BLOCKED).ifPresent(job -> publishNow(job, now()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> waitingForScreening(Instant before, int limit) {
+        return jobs.findWaiting(JobStatus.IN_REVIEW, JobModeration.SCREENING, before, PageRequest.of(0, limit));
+    }
+
     // ---------------------------------------------------------------- JobDirectory (for other modules)
 
     @Override
@@ -278,8 +317,9 @@ class JobService implements JobDirectory {
 
     /**
      * Submits a complete post. An employer who isn't verified yet keeps it as a draft "waiting for verification".
-     * Otherwise it goes to review ({@link JobSubmitted}, for scam screening in M3-6), and while there is no screening
-     * ({@code kaaj.jobs.auto-publish=true}) it is published at once.
+     * Otherwise it goes to review and {@link JobSubmitted} lets scam screening (M3-6) publish, hold or block it; the
+     * rules decide during this call, so the answer already shows the outcome unless the AI check still runs. With
+     * {@code kaaj.jobs.auto-publish=true} (only without the trust module) it is published at once instead.
      */
     private void submit(Job job, EmployerSummary employer, Instant now) {
         check(job.details(), true);
@@ -290,12 +330,33 @@ class JobService implements JobDirectory {
         }
         job.submit(now);
         events.publishEvent(new JobSubmitted(job.getId(), employer.id()));
-        if (autoPublish) {
-            job.publish(now, expiryDays);
-            if (job.getStatus() == JobStatus.PUBLISHED) {
-                events.publishEvent(new JobPublished(job.getId(), employer.id(), job.getPublishedAt(), job.getExpiresAt()));
-            }
+        if (autoPublish && job.getStatus() == JobStatus.IN_REVIEW) publishNow(job, now);
+    }
+
+    /**
+     * An edit of a live or paused post is checked by the same rules as a new one (M3-5 and M3-6). When a rule flags the
+     * new text, the post goes back to review and screening decides again; a clean edit stays live without asking the AI
+     * (to save the free quota).
+     */
+    private void screenAgain(Job job, EmployerSummary employer, Instant now) {
+        if (autoPublish || !JobRuleChecks.flags(JobRuleChecks.check(contentOf(job)))) return;
+        job.hold(JobModeration.SCREENING, now);
+        events.publishEvent(new JobSubmitted(job.getId(), employer.id()));
+    }
+
+    /** Publishes a post in review (or closes it if its time is over) and tells the other modules. */
+    private void publishNow(Job job, Instant now) {
+        job.publish(now, expiryDays);
+        if (job.getStatus() == JobStatus.PUBLISHED) {
+            events.publishEvent(new JobPublished(job.getId(), job.getEmployerId(), job.getPublishedAt(), job.getExpiresAt()));
         }
+    }
+
+    private static JobContent contentOf(Job job) {
+        return new JobContent(job.getId(), job.getEmployerId(), job.getTitleBn(), job.getTitleEn(),
+                job.getDescriptionBn(), job.getDescriptionEn(), job.getWageMin(), job.getWageMax(), job.getWagePeriod(),
+                job.getHours(), job.getOpenings(), job.getAreaName(), job.getStatus(), job.getStatusReason(),
+                job.getPublishedAt(), job.getUpdatedAt());
     }
 
     private Job lockOwn(EmployerSummary employer, UUID jobId) {

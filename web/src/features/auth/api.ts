@@ -26,6 +26,8 @@ async function fetchMe(signal: AbortSignal): Promise<Me | null> {
     return await apiFetch<Me>('/api/v1/me', { signal });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null; // a guest
+    // An admin suspended the account (M3-6): the server has ended the session, so the user is a guest again
+    if (error instanceof ApiError && error.code === 'auth.suspended') return null;
     throw error;
   }
 }

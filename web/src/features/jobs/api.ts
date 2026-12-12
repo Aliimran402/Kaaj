@@ -9,7 +9,7 @@ import type { HomeArea, SavedJob, SavedJobIds, SearchResult } from './types';
 
 // Controller (browser): a live job post as anyone sees it, through PublicJobController (M2-3); job search, through
 // JobSearchController (M2-1); and the job seeker's saved jobs, through SavedJobController (M2-1).
-// Applying (M2-2) can add its hooks here.
+// Applying (M2-2) can add its hooks here. Reporting a post (M3-6) goes through TrustController.
 
 const SEARCH_PATH = '/api/v1/jobs';
 const SAVED_PATH = '/api/v1/seeker/saved-jobs';
@@ -113,5 +113,23 @@ export function useSavedJobs() {
         { signal },
       ),
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** Why a post is reported (TrustService.REASONS). */
+export const REPORT_REASONS = ['ASKED_FOR_MONEY', 'FAKE_JOB', 'HARASSMENT', 'OTHER'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/**
+ * "Report this post" (M3-6), for any signed-in user, through TrustController. 409 report.duplicate for a second report
+ * of the same post, 429 report.limit after too many reports in a day, 400 report.own-post for one's own post.
+ */
+export function useReportPost(jobId: string) {
+  return useMutation({
+    mutationFn: ({ reason, details }: { reason: ReportReason; details: string | null }) =>
+      apiFetch<{ received: boolean }>('/api/v1/reports', {
+        method: 'POST',
+        body: { subjectType: 'JOB', subjectId: jobId, reason, details },
+      }),
   });
 }

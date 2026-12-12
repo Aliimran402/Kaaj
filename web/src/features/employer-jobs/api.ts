@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { CursorPage } from '../employer-profile/types';
-import type { Job, JobAction, JobCounts, JobInput, JobStatus } from './types';
+import type { Job, JobAction, JobCounts, JobDraft, JobInput, JobStatus, Screening } from './types';
 
 // Controller (browser): the employer's own job posts, through EmployerJobController (M2-3).
 // Pages call these hooks; they never call the server themselves.
@@ -9,6 +9,7 @@ import type { Job, JobAction, JobCounts, JobInput, JobStatus } from './types';
 const PATH = '/api/v1/employer/jobs';
 export const employerJobsKey = ['employer-jobs'] as const;
 const oneKey = (id: string) => [...employerJobsKey, 'one', id] as const;
+const SCREENING_POLL_MS = 5000;
 
 /** "My jobs": newest first, 20 at a time ("Show more" loads the next page); one status or all, and a title search. */
 export function useMyJobs(status: JobStatus | null, query: string) {
@@ -34,12 +35,16 @@ export function useJobCounts() {
   });
 }
 
-/** One of the employer's posts; nothing is fetched without an id (the "Post a job" form). */
+/**
+ * One of the employer's posts; nothing is fetched without an id (the "Post a job" form). While scam screening is still
+ * checking it (M3-6, usually seconds), it is asked again every few seconds, so the page shows the outcome on its own.
+ */
 export function useJob(id: string | undefined) {
   return useQuery({
     queryKey: oneKey(id ?? ''),
     queryFn: ({ signal }) => apiFetch<Job>(`${PATH}/${id}`, { signal }),
     enabled: Boolean(id),
+    refetchInterval: (query) => (query.state.data?.statusReason === 'SCREENING' ? SCREENING_POLL_MS : false),
   });
 }
 
@@ -110,5 +115,25 @@ export function useDeleteDraft() {
       void queryClient.invalidateQueries({ queryKey: [...employerJobsKey, 'list'] });
       void queryClient.invalidateQueries({ queryKey: [...employerJobsKey, 'counts'] });
     },
+  });
+}
+
+/**
+ * The job-post assistant (M3-5): one sentence in, a draft in both languages out, with questions and warnings. Nothing
+ * is saved. 400 for a text under 3 or over 500 characters, 429 over the daily limit.
+ */
+export function useJobDraft() {
+  return useMutation({
+    mutationFn: (text: string) => apiFetch<JobDraft>(`${PATH}/drafts`, { method: 'POST', body: { text } }),
+  });
+}
+
+/** Why a post is held back or blocked (M3-6). Asked again whenever the post's status or reason changes. */
+export function useJobScreening(job: Job | undefined) {
+  const held = job != null && (job.status === 'IN_REVIEW' || job.status === 'BLOCKED');
+  return useQuery({
+    queryKey: [...oneKey(job?.id ?? ''), 'screening', job?.status, job?.statusReason],
+    queryFn: ({ signal }) => apiFetch<Screening>(`${PATH}/${job?.id}/screening`, { signal }),
+    enabled: held,
   });
 }

@@ -76,10 +76,16 @@ class MvcLayersTest {
 
         Pattern returnsJobEntity = Pattern.compile(
                 "^\\s+(ResponseEntity<|List<|CursorPage<)?Job>?\\s+\\w+\\(", Pattern.MULTILINE);
-        for (String controller : new String[] {"EmployerJobController.java", "PublicJobController.java"}) {
+        for (String controller : new String[] {"EmployerJobController.java", "PublicJobController.java",
+                "JobDraftController.java"}) {
             String source = Files.readString(SOURCES.resolve("job/internal/" + controller));
             assertThat(returnsJobEntity.matcher(source).find()).as(controller).isFalse();
         }
+
+        // M3-6: the trust API answers with TrustViews records, never the raw case rows of CaseStore
+        String trust = Files.readString(SOURCES.resolve("trust/internal/TrustController.java"));
+        assertThat(Pattern.compile("^\\s+(ResponseEntity<|List<|CursorPage<)?(CaseStore\\.)?(CaseRow|ReportRow)>?\\s+\\w+\\(",
+                Pattern.MULTILINE).matcher(trust).find()).isFalse();
 
         Pattern returnsSavedJobEntity = Pattern.compile(
                 "^\\s+(ResponseEntity<|List<|CursorPage<)?SavedJob>?\\s+\\w+\\(", Pattern.MULTILINE);

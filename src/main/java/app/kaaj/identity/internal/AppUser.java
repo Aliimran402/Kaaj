@@ -42,6 +42,8 @@ class AppUser {
     void changePassword(String hash) { passwordHash = hash; }
     void changeRole(Role r) { role = r; }
     boolean isActive() { return status == UserStatus.ACTIVE; }
+    /** Moderation (M3-6): a suspended account can't sign in, and its open session ends on the next request. */
+    void changeStatus(UserStatus s) { status = s; }
 
     UUID getId() { return id; }
     String getEmail() { return email; }

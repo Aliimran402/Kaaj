@@ -172,6 +172,30 @@ class Job implements Persistable<UUID> {
         statusReason = null;
     }
 
+    /**
+     * Scam screening (M3-6) keeps the post out of search until a decision: a post in review stays there with the new
+     * reason; a published or paused post goes back to review. False, and nothing changes, for any other status.
+     */
+    boolean hold(String reason, Instant now) {
+        if (status == JobStatus.IN_REVIEW) {
+            statusReason = reason;
+            updatedAt = now;
+            return true;
+        }
+        if (status != JobStatus.PUBLISHED && status != JobStatus.PAUSED) return false;
+        moveTo(JobStatus.IN_REVIEW, now);
+        statusReason = reason;
+        return true;
+    }
+
+    /** Screening or a moderator blocks a post in review, live or paused. False, and nothing changes, otherwise. */
+    boolean block(String reason, Instant now) {
+        if (status != JobStatus.IN_REVIEW && status != JobStatus.PUBLISHED && status != JobStatus.PAUSED) return false;
+        moveTo(JobStatus.BLOCKED, now);
+        statusReason = reason;
+        return true;
+    }
+
     void pause(Instant now) {
         requireStatus(JobStatus.PUBLISHED);
         moveTo(JobStatus.PAUSED, now);

@@ -2,15 +2,16 @@ import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { FindingList } from '../../components/FindingList';
 import { MapPicker } from '../../components/MapPicker';
 import { Alert, Badge, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { ApplicantsCard } from '../applications/ApplicantsCard';
-import { useJob } from './api';
+import { useJob, useJobScreening } from './api';
 import { JobActions } from './JobActions';
 import { JobDeadline } from './JobDeadline';
-import type { Notice } from './notices';
+import { noticeTone, type Notice } from './notices';
 import { JobDates, JobFacts, JobRequirements, JobStatusBadge } from './parts';
 import { useJobText } from './jobText';
 import type { Job } from './types';
@@ -56,7 +57,7 @@ function JobDetail({ job }: { job: Job }) {
     <>
       <PageBanner title={text.title(job)}>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <JobStatusBadge status={job.status} />
+          <JobStatusBadge status={job.status} reason={job.statusReason} />
           {job.awaitingVerification && <Badge tone="warning">{t('employerJobs.awaitingBadge')}</Badge>}
           <span className="text-sm text-muted">
             <JobDates job={job} />
@@ -73,10 +74,11 @@ function JobDetail({ job }: { job: Job }) {
             {t('employerJobs.backToList')}
           </Link>
           {notice && (
-            <Alert tone="success">
+            <Alert tone={noticeTone(notice)}>
               <p>{t(`employerJobs.notices.${notice}`)}</p>
             </Alert>
           )}
+          {(job.status === 'IN_REVIEW' || job.status === 'BLOCKED') && <ScreeningCard job={job} />}
           <Card className="space-y-6">
             <JobFacts job={job} />
             {description && (
@@ -152,6 +154,8 @@ function StatusText({ job }: { job: Job }) {
     case 'DRAFT':
       return <>{t('employerJobs.detail.explain.DRAFT')}</>;
     case 'IN_REVIEW':
+      if (job.statusReason === 'SCREENING') return <>{t('employerJobs.detail.explain.SCREENING')}</>;
+      if (job.statusReason === 'REPORTED') return <>{t('employerJobs.detail.explain.REPORTED')}</>;
       return <>{t('employerJobs.detail.explain.IN_REVIEW')}</>;
     case 'PUBLISHED':
       return <>{t('employerJobs.detail.explain.PUBLISHED', { date })}</>;
@@ -164,6 +168,34 @@ function StatusText({ job }: { job: Job }) {
         <>{t('employerJobs.detail.explain.CLOSED')}</>
       );
     case 'BLOCKED':
+      if (job.statusReason === 'REMOVED') return <>{t('employerJobs.detail.explain.REMOVED')}</>;
       return <>{t('employerJobs.detail.explain.BLOCKED')}</>;
   }
+}
+
+/** Why scam screening (M3-6) holds the post back or blocked it, in plain words, and an admin's note on a removal. */
+function ScreeningCard({ job }: { job: Job }) {
+  const { t } = useTranslation();
+  const screening = useJobScreening(job);
+  if (screening.isPending) return null;
+  if (screening.isError) return <ErrorAlert error={screening.error} />;
+  // What the assistant took out of a draft is no reason to hold a post back
+  const findings = screening.data.findings.filter((finding) => finding.kind !== 'REMOVED');
+  const note = screening.data.note;
+  if (findings.length === 0 && !note) return null;
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-bold text-ink">{t('employerJobs.screening.title')}</h2>
+      <FindingList findings={findings} />
+      {note && (
+        <Alert tone="error">
+          <p className="font-semibold">{t('employerJobs.screening.note')}</p>
+          <p>{note}</p>
+        </Alert>
+      )}
+      <p className="text-sm text-muted">
+        {t(job.status === 'BLOCKED' ? 'employerJobs.screening.blockedHelp' : 'employerJobs.screening.reviewHelp')}
+      </p>
+    </Card>
+  );
 }

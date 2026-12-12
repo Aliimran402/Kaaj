@@ -96,7 +96,17 @@ kaaj:
     expiry-days: 30                       # without a closing date, a post closes this many days after it went live
     max-open-days: 90                     # a closing date can be at most this many days after the post first went live
     expiry-cron: "0 5 * * * *"            # every hour at minute 5 (Dhaka time) the posts whose time is over close
-    auto-publish: true                    # until scam screening (M3-6) exists, a submitted post goes live at once
+    auto-publish: false                   # scam screening (M3-6) decides every submitted post
+    drafts-per-day: 20                    # M3-5 job-post assistant: drafts per employer a day (each may be a Gemini call)
+    draft-timeout: 9s                     # after this the assistant answers from its templates (under 10 seconds in all)
+  screening:                              # M3-6 scam screening
+    ai-check: true                        # read posts that pass the rules with Gemini (only when GEMINI_API_KEY is set)
+    when-ai-fails: REVIEW                 # the AI check was tried and failed: REVIEW (the admin queue) or PUBLISH
+    timeout: 30s                          # one AI check; after this it counts as failed
+    sweep-every: 5m                       # picks up posts whose AI check never ran (a restart)
+  trust:                                  # M3-6 reports
+    reports-to-hold: 3                    # reports that take a live post out of search until an admin decides
+    reports-per-day: 10                   # reports one person may send in 24 hours
   search:                                 # M2-1 job search and saved jobs
     per-minute: 60                        # searches per person (or per address when signed out) in one minute
     similarity: 0.5                       # pg_trgm word_similarity a misspelt title word needs ("draiver" ~ "driver")
