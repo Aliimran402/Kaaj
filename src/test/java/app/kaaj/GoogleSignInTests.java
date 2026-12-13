@@ -33,7 +33,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.json.JsonMapper;
-import app.kaaj.TestDatabase;
 import org.springframework.context.annotation.Import;
 
 @SpringBootTest(properties = {"GOOGLE_CLIENT_ID=1234-test.apps.googleusercontent.com", "GOOGLE_CLIENT_SECRET=local-test-only",

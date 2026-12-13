@@ -26,6 +26,12 @@ interface JobRepository extends JpaRepository<Job, UUID> {
 
     Optional<Job> findByIdempotencyKey(UUID idempotencyKey);
 
+    boolean existsByTitleEnOrTitleBn(String titleEn, String titleBn);
+
+    /** Concurrent generators check for duplicate titles one batch at a time, until the transaction ends. */
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('kaaj.demo.jobs'))", nativeQuery = true)
+    int lockDemoBatch();
+
     /**
      * One of the employer's posts, read and locked (SELECT … FOR UPDATE) until the transaction ends, so an employer's
      * action and the hourly closing never change the same post at once: the second one sees the new status.

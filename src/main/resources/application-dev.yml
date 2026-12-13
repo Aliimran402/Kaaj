@@ -3,7 +3,7 @@ spring:
     out-of-order: true
 logging:
   level:
-    app.kaaj: debug
+    "[app.kaaj]": debug
 kaaj:
   mail:
     log-only: ${KAAJ_DEV_MAIL_LOG_ONLY:true}  # the Gmail setup helper sets this to false

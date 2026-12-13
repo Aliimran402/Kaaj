@@ -163,10 +163,10 @@ class EmbeddingText {
     }
 
     private static String both(String en, String bn) {
-        boolean hasEn = en != null && !en.isBlank();
-        boolean hasBn = bn != null && !bn.isBlank();
-        if (hasEn && hasBn && !en.strip().equals(bn.strip())) return en.strip() + " / " + bn.strip();
-        if (hasEn) return en.strip();
-        return hasBn ? bn.strip() : "";
+        String english = en == null ? "" : en.strip();
+        String bangla = bn == null ? "" : bn.strip();
+        if (english.isEmpty()) return bangla;
+        if (bangla.isEmpty() || english.equals(bangla)) return english;
+        return english + " / " + bangla;
     }
 }
