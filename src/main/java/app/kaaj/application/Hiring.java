@@ -28,6 +28,13 @@ public interface Hiring {
      */
     ApplicationSummary applicationForEmployer(UUID employerUserId, UUID applicationId);
 
+    /**
+     * One of the job seeker's own applications (chat, M3-4: the job seeker's side of a conversation).
+     *
+     * @throws app.kaaj.shared.ApiException 404 {@code application.not-found} otherwise
+     */
+    ApplicationSummary applicationForSeeker(UUID seekerUserId, UUID applicationId);
+
     /** The posts the job seeker has applied to, withdrawn applications included. */
     Set<UUID> jobsAppliedTo(UUID seekerUserId);
 }

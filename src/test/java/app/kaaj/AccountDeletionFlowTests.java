@@ -87,6 +87,7 @@ class AccountDeletionFlowTests {
         save(rakib, post);
         jobVector(post);
         notice(rakib, post);
+        UUID karimsChat = chat(karim, rakib, post);
 
         deleteUser(admin, karim.id()).andExpect(status().isNoContent());
 
@@ -97,6 +98,9 @@ class AccountDeletionFlowTests {
         assertThat(count("saved_job WHERE job_id = :id", post)).isZero();
         assertThat(count("job_embedding WHERE job_id = :id", post)).isZero();
         assertThat(count("match_notice WHERE job_id = :id", post)).isZero();
+        assertThat(count("conversation WHERE id = :id", karimsChat)).isZero();
+        assertThat(count("message WHERE conversation_id = :id", karimsChat)).isZero();
+        assertThat(count("notification WHERE user_id = :id", karim.id())).isZero();
         assertThat(count("audit_log WHERE target = :id", "employer:" + karimBusiness)).isZero();
         assertThat(files.open(licence)).isEmpty();
         assertThat(jdbc.sql("SELECT details->>'role' FROM audit_log WHERE action = 'USER_DELETED' AND target = :t")
@@ -117,6 +121,7 @@ class AccountDeletionFlowTests {
         assertThat(count("job WHERE id = :id", otherPost)).isOne();
         assertThat(count("job_application WHERE seeker_id = :id", rakib.id())).isOne();
         assertThat(count("app_user WHERE id = :id", rakib.id())).isOne();
+        assertThat(count("notification WHERE type = 'MESSAGE' AND user_id = :id", rakib.id())).isOne();
 
         // Karim's open session ends at the next request
         mvc.perform(get("/api/v1/employer/profile").session(karim.session())).andExpect(status().isUnauthorized());
@@ -189,6 +194,7 @@ class AccountDeletionFlowTests {
         jdbc.sql("INSERT INTO match_preference (user_id, travel_radius_km) VALUES (:user, 5)")
                 .param("user", rakib.id()).update();
         notice(rakib, post);
+        UUID rakibsChat = chat(karim, rakib, post);
 
         deleteUser(admin, rakib.id()).andExpect(status().isNoContent());
 
@@ -200,13 +206,17 @@ class AccountDeletionFlowTests {
         assertThat(count("profile_embedding WHERE user_id = :id", rakib.id())).isZero();
         assertThat(count("match_preference WHERE user_id = :id", rakib.id())).isZero();
         assertThat(count("match_notice WHERE user_id = :id", rakib.id())).isZero();
+        assertThat(count("conversation WHERE id = :id", rakibsChat)).isZero();
+        assertThat(count("message WHERE conversation_id = :id", rakibsChat)).isZero();
+        assertThat(count("notification WHERE user_id = :id", rakib.id())).isZero();
         assertThat(count("email_code WHERE email = :id", rakib.email())).isZero();
         assertThat(count("audit_log WHERE target = :id", "seeker_document:" + verified)).isZero();
         assertThat(files.open(photo)).isEmpty();
         assertThat(files.open(scan)).isEmpty();
 
-        // The employer's post stays; the job seeker's session ends
+        // The employer's post and notifications stay; the job seeker's session ends
         assertThat(count("job WHERE id = :id", post)).isOne();
+        assertThat(count("notification WHERE type = 'MESSAGE' AND user_id = :id", karim.id())).isOne();
         mvc.perform(get("/api/v1/seeker/profile").session(rakib.session())).andExpect(status().isUnauthorized());
     }
 
@@ -376,6 +386,28 @@ class AccountDeletionFlowTests {
     private void notice(Account seeker, UUID jobId) {
         jdbc.sql("INSERT INTO match_notice (user_id, job_id, score) VALUES (:user, :job, 0.9)")
                 .param("user", seeker.id()).param("job", jobId).update();
+    }
+
+    /** The chat about the job seeker's application to the post (M3-4), with a message and a notification each way. */
+    private UUID chat(Account employer, Account seeker, UUID jobId) {
+        UUID chat = jdbc.sql("""
+                        INSERT INTO conversation (application_id, job_id, employer_user_id, seeker_user_id, last_message_at)
+                        SELECT id, job_id, :employer, seeker_id, now() FROM job_application
+                        WHERE job_id = :job AND seeker_id = :seeker
+                        RETURNING id""")
+                .param("employer", employer.id()).param("job", jobId).param("seeker", seeker.id())
+                .query(UUID.class).single();
+        for (Account from : java.util.List.of(employer, seeker)) {
+            Account to = from == employer ? seeker : employer;
+            jdbc.sql("INSERT INTO message (conversation_id, sender_user_id, body) VALUES (:chat, :from, 'Hello')")
+                    .param("chat", chat).param("from", from.id()).update();
+            jdbc.sql("""
+                    INSERT INTO notification (user_id, type, params, link, group_key)
+                    VALUES (:to, 'MESSAGE', '{"count": 1}', '/messages/' || CAST(:chat AS text),
+                            'conversation:' || CAST(:chat AS text))""")
+                    .param("to", to.id()).param("chat", chat).update();
+        }
+        return chat;
     }
 
     /** A moderation case about a post (M3-6); a decided one was dismissed by {@code decidedBy}. */

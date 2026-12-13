@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { useCurrentUser } from '../features/auth/api';
+import { HeaderInbox } from '../features/messaging/HeaderInbox';
 import { formatNumber } from '../lib/format';
 import { LanguageSwitch } from './LanguageSwitch';
 import { Logo } from './Logo';
@@ -72,7 +73,9 @@ function Header() {
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0">
+          {/* M3-4: messages and notifications, with their unread counts */}
+          {user && <HeaderInbox user={user} />}
           <LanguageSwitch />
           {isLoading ? (
             <span aria-hidden className="size-11 animate-pulse rounded-full bg-page" />

@@ -5,6 +5,7 @@ import {
   GraduationCap,
   Languages,
   MapPin,
+  Mic,
   Pencil,
   Phone,
   ShieldCheck,
@@ -61,9 +62,15 @@ function NoProfileYet() {
         </span>
         <h2 className="mt-4 text-xl font-bold text-ink">{t('seekerProfile.empty.title')}</h2>
         <p className="mt-2 text-muted">{t('seekerProfile.empty.text')}</p>
-        <ButtonLink to="/seeker/profile/edit" size="lg" className="mt-6">
-          {t('seekerProfile.empty.cta')}
-        </ButtonLink>
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <ButtonLink to="/seeker/profile/edit" size="lg">
+            {t('seekerProfile.empty.cta')}
+          </ButtonLink>
+          <ButtonLink to="/seeker/profile/voice" variant="secondary">
+            <Mic aria-hidden className="size-4" />
+            {t('voiceProfile.entry.byVoiceEmpty')}
+          </ButtonLink>
+        </div>
       </Card>
     </Container>
   );
@@ -135,10 +142,16 @@ function HeaderCard({ profile }: { profile: SeekerProfile }) {
             <MyBadges />
           </div>
         </div>
-        <ButtonLink to="/seeker/profile/edit" size="lg" className="w-full sm:w-auto">
-          <Pencil aria-hidden className="size-4" />
-          {t('seekerProfile.edit')}
-        </ButtonLink>
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <ButtonLink to="/seeker/profile/edit" size="lg" className="w-full sm:w-auto">
+            <Pencil aria-hidden className="size-4" />
+            {t('seekerProfile.edit')}
+          </ButtonLink>
+          <ButtonLink to="/seeker/profile/voice" variant="secondary" className="w-full sm:w-auto">
+            <Mic aria-hidden className="size-4" />
+            {t('voiceProfile.entry.byVoice')}
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

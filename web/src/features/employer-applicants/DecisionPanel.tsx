@@ -4,6 +4,8 @@ import { Button, ErrorAlert, TextAreaField } from '../../components/ui';
 import { useDecide } from '../applications/api';
 import { EmployerNote } from '../applications/parts';
 import type { ApplicantDetail, Decision, Interview } from '../applications/types';
+import { MessageButton } from '../messaging/MessageButton';
+import { CHAT_OPEN_STATUSES } from '../messaging/types';
 import { InterviewForm } from './InterviewForm';
 
 const VARIANT: Record<Decision, 'primary' | 'secondary' | 'danger'> = {
@@ -23,7 +25,12 @@ export function DecisionPanel({ detail }: { detail: ApplicantDetail }) {
   const decide = useDecide(detail.id);
   const [note, setNote] = useState('');
   const [step, setStep] = useState<'choose' | 'interview' | 'decline'>('choose');
-  if (detail.allowedDecisions.length === 0) return null;
+  const chatOpen = CHAT_OPEN_STATUSES.includes(detail.status);
+  const message = chatOpen && (
+    <MessageButton applicationId={detail.id} label={t('messaging.chat.messageApplicant')} variant="secondary" />
+  );
+  // Hired: nothing left to decide, but the chat stays open (M3-4).
+  if (detail.allowedDecisions.length === 0) return chatOpen ? <section className="border-t border-line pt-4">{message}</section> : null;
 
   const send = (status: Decision, interview?: Interview) =>
     decide.mutate(
@@ -93,7 +100,8 @@ export function DecisionPanel({ detail }: { detail: ApplicantDetail }) {
         </div>
       )}
       <ErrorAlert error={decide.error} />
-      {/* M3-4 adds a "Message" button here once the application is shortlisted (the chat at /messages/:id). */}
+      {/* M3-4: the chat about this application, from the shortlist on (/messages/:id) */}
+      {message}
     </section>
   );
 }

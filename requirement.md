@@ -361,7 +361,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     database on 5433, which wasn't started). In web/: all 162 tests (twice in a row), lint, type check and build pass.
 - M2-2 One-click apply and tracking (Member-2, Shafin); built 2026-12-06 on branch `one-click-apply-M2-2` (pull request):
   - New module `application` (public: `ApplicationStatus` with the rules, events `ApplicationSubmitted` and
-    `ApplicationStatusChanged` for notifications, M3-3). It reads posts through `JobDirectory`, profiles through
+    `ApplicationStatusChanged` for notifications, M3-4). It reads posts through `JobDirectory`, profiles through
     `SeekerDirectory`, employers through `EmployerDirectory` and badges through `CredentialBadges`.
   - Flyway V250: `job_application` (one row per job seeker and post) and `job_application_step` (the timeline, with the
     employer's note). V250, not V22x: it references `job` (V230), and V240 is taken by M2-1 (see "Rules").
@@ -562,6 +562,77 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     except `KaajApplicationTests`, which wasn't run (it needs the dev database with V310 and V320, which a dev-profile
     start applies). `MatchingEvalTests` with the real key: each of the 8 made-up people had their own kind of work in
     their top three. In web/: all 245 tests, lint, type check and build pass.
+- M3-3 AI voice profile and M3-4 messages and notifications (Member-2, Shafin); built 2026-12-13 on branch
+  `ai-voice-profile-M3-2` (named before the feature numbers were settled), not committed yet:
+  - M3-3 voice profile (`seeker` module, no migration):
+    - `/seeker/profile/voice`: choose Bangla or English, record up to 90 seconds (timer, stops by itself); Chrome and
+      Edge write the words as the person speaks, and the person corrects them or types instead. "Fill my profile from
+      this" shows every field that was heard next to the current value, with a tick to keep it, and what wasn't heard;
+      "Fill my profile form" puts the kept values into the edit form (M1-2), and only Save saves. Linked from the
+      profile page, the empty profile and the edit page.
+    - Reading: without an AI key, Kaaj's rules (`VoiceFacts`; Bangla, Banglish and English): name (with "Md."/"Mst."),
+      phone, occupations through `Taxonomy.matchOccupations`, skills, years of experience (an age is not taken for
+      experience), wage and period, home and preferred area, education, languages, shifts, job type. With
+      `GEMINI_API_KEY`, Gemini hears the recording (made a 16 kHz mono WAV in the browser) with the words and answers
+      structured values; Java checks every value (`VoiceDraft`: taxonomy codes, ranges, enums, the phone format) and the
+      rules fill what the AI left empty. If the AI fails or takes over 40 s, the rules read the words.
+    - Different from the spec: no Whisper on Groq (the team has no Groq key; the browser and Gemini write the words
+      down), and the recording is never stored, which is stronger than "deleted after 30 days" (no `FileStore`, nothing
+      to delete).
+    - API SEEKER `GET /api/v1/seeker/voice-profile/settings` · `POST /api/v1/seeker/voice-profile` (multipart: `audio`,
+      optional WAV of at most 3 MB and 90 s; `transcript`, at most 3,000 characters; `language` bn|en) → transcript,
+      source (AI|RULES), fields, heard, notHeard. Errors `voice.*`. 10 a day per job seeker (`kaaj.voice.per-day`, in
+      memory), then 429.
+  - M3-4 messages and notifications (new module `messaging`, Flyway V340):
+    - Chat: shortlisting opens one conversation per application for both people. It stays open while the application
+      is shortlisted, called for an interview or hired, and is only readable after a decline or a withdrawal. Phone
+      numbers (Bangla digits too), e-mail addresses and WhatsApp/IMO names become "…" before a message is stored
+      (`ScamPatterns.removeContacts`, M3-6), with a "hidden" note; the original is never stored. Only the two people
+      reach it (anyone else gets 404). 1–1,000 characters, 20 messages a minute per person (in memory), then 429.
+    - Notifications, in the reader's language (the server stores values, the web app writes the sentence): a new message
+      (one unread per conversation, counting), a new applicant (one unread per post, counting) and a withdrawal
+      (employers); the employer's decisions (job seekers; the shortlist one leads to the chat); new matching jobs
+      (M3-1's `NewMatchesFound`, at most 3 a day, with the distance from home); a post removed as a scam (M3-6's
+      `JobRemovedAsScam`, to everyone who applied); a document about to expire (M1-1's `CredentialExpiring`); the
+      verification result (M1-3's `EmployerVerified` and `EmployerRejected`). All from `@ApplicationModuleListener`s,
+      after the other module's commit. Applications are read through M3-2's `Hiring`.
+    - Real time with Server-Sent Events (`GET /api/v1/events`) instead of the spec's WebSocket: the server only has to
+      say "something changed", sending stays a normal POST with the session and CSRF checks, and it works through the
+      Vite proxy. The page then reloads what changed; the counts are also checked every 30 seconds.
+    - V340 (M3-4's range, after V250, V310 and V320): `conversation`, `message`, `notification`. Every table goes with
+      the account, the post or the application (`ON DELETE CASCADE`), so deleting an account needs no listener.
+    - API (signed-in job seekers and employers): `GET /api/v1/conversations` · `POST .../` (`{"applicationId"}`: the
+      conversation, opened if needed; 409 `chat.not-open` before the shortlist) · `GET .../{id}` ·
+      `GET .../{id}/messages?cursor=` (50, oldest first; the cursor loads older ones) · `POST .../{id}/messages`
+      (`{"body"}`; 409 `chat.closed`, 400 `chat.message.empty` / `chat.message.too-long`, 429 `chat.too-fast`) ·
+      `POST .../{id}/read`; `GET /api/v1/notifications?cursor=` · `GET .../unread-count` (`{notifications, messages}`)
+      · `POST .../{id}/read` · `POST .../read-all`; `GET /api/v1/events` (`text/event-stream`).
+    - web/: messages and bell icons with unread counts in the header (job seekers and employers); `/notifications`;
+      `/messages` and `/messages/:id` (the conversations beside the chat on wide screens, one at a time on phones;
+      Enter sends, Shift + Enter starts a new line, Bangla keyboards included); "Message the employer" on "My
+      applications" from the shortlist on; "Message" in M3-2's decision panel.
+  - Changes in teammates' code (list them in the pull request):
+    - Member-1 (Imran), M3-2: `DecisionPanel.tsx` (the "Message" button in its marked place; for a hired applicant,
+      with nothing left to decide, the panel shows just the button); the `Hiring` API and `HiringService` (new
+      `applicationForSeeker`, for the job seeker's side of a chat); `application/package-info` ("M3-3" → "M3-4").
+    - Shared: `AppLayout.tsx` (the icons), `UserMenu.tsx` (from 1280 px the account button shows only the avatar: with
+      the icons, the job seeker's header was 90 px too wide in both languages), `routes.tsx`, `application.yml`
+      (`kaaj.voice`), both messages files, `bn.ts`/`en.ts`.
+    - Member-3 (Ahsan), account deletion: `AccountDeletionFlowTests` also checks that a chat, its messages and the
+      deleted person's notifications go with the account, and the other person keeps theirs (PROJECT_CONTEXT asks
+      every new table for this check).
+    - Member-2's own: the profile pages (M1-2: "Fill by voice", and the edit form takes the voice values) and "My
+      applications" (M2-2).
+  - Tests: backend `VoiceFactsTest` (8), `NotificationListenersTest`, and (Docker) 4 in `VoiceProfileFlowTests` and 6
+    in `MessagingFlowTests`; web 7 in `features/voice-profile/` and 10 in `features/messaging/`.
+  - Checked 2026-12-13 after merging main (M3-1 / M3-2) into the branch (Docker running, dev database on 5433):
+    `mvnw test` 320 tests, 0 failures (1 skipped: M3-1's eval with a real key, off by default). In web/: all 262 tests,
+    lint, type check and build pass. In Chrome on the running app (dev profile; the AI wasn't used, so the rules read
+    the voice note): a voice note with a fake microphone, the words corrected, the review, the form filled ("Md. Rakib
+    Hasan" came out as "Md": fixed, with a test). Karim shortlists Rakib; Rakib's bell changes without a reload; the
+    notification leads to the chat; Karim's message with a phone number arrives live with the number hidden; Rakib
+    answers in Bangla with a number in Bangla digits (hidden too) and Karim sees it live; phone width; Rakib withdraws,
+    and the chat closes for Karim at once and he is told. No errors in the console.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
@@ -577,7 +648,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Tell Member-1 in the pull request about the changes to the shared Gemini setup (`GeminiClientConfig`, the model and
     `thinking-level` in application.yml; see the M1-1 entry).
   - Suspending an employer blocks the reported post only; their other live posts stay up until an admin acts on them.
-  - Nobody listens to `JobRemovedAsScam` yet: notifications (M3-3) should warn the people who applied.
+  - Nobody listens to `JobRemovedAsScam` yet: notifications (M3-3) should warn the people who applied. (Done: M3-4
+    warns everyone who applied; see its entry.)
   - The daily draft limit and the draft cache live in one server's memory, like the M1-1 upload limit.
   - Reports take only `subjectType: "JOB"`; chat (Member-2, Module 3) can add messages and reuse the queue.
   - The assistant is offered for new posts only (not when editing a draft).
@@ -588,13 +660,22 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Tell Member-2 (Shafin) when this is merged: chat (M3-4) opens on shortlisting (listen to `ApplicationStatusChanged`
     with `to` SHORTLISTED), and notifications listen to `NewMatchesFound` (agree on the record and on the daily cap,
     `kaaj.matching.new-matches-per-day`, 3). The "Message" button on the applicant page waits for M3-4's
-    `/messages/:id`.
+    `/messages/:id`. (Done in M3-4: it listens to both events, keeps the record and the cap as they are, opens the chat
+    on shortlisting, and the button is in place.)
   - Gemini's free tier may keep what it is sent, and profiles and posts go to it as embedding text: use made-up data
     with a free key. Changing `kaaj.matching.embedding-model` makes the sweep embed everything again (10 calls of 50
     texts every 5 minutes).
   - The feed's ranked list ("Show more") is kept in one server's memory for 10 minutes, like the other in-memory limits.
   - Applicant scores are worked out each time the list opens (fine for a few hundred); store them if lists get long.
   - No Playwright test for the feed or the ranked list (Playwright itself isn't set up yet).
+- M3-3 / M3-4 follow-ups:
+  - Not tried with a real Gemini key yet: the AI reading of a voice note. Use a made-up voice note (the free tier may
+    keep what it is sent).
+  - The words as you speak need Chrome or Edge (Google's speech service); in Firefox and Safari people type them.
+  - The voice-note limit, the chat limit and the live streams live in one server's memory, like the other limits. With
+    more than one server, the push needs a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
+  - Reporting a message (M3-6's queue takes only posts) isn't built; read notifications are never cleaned up.
+  - Android: not built.
 - M2-1 follow-ups:
   - M2-2 (Member-2): done with V250 (see the M2-2 entry).
   - Tell Shafin and Ahsan in the pull request about the changes in their code (listed in the M2-1 entry).

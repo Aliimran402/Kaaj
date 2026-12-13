@@ -7,6 +7,8 @@ import { Alert, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spi
 import { formatDate, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useJobText } from '../employer-jobs/jobText';
+import { MessageButton } from '../messaging/MessageButton';
+import { CHAT_OPEN_STATUSES } from '../messaging/types';
 import { useApply, useMyApplicationCounts, useMyApplications, useWithdraw } from './api';
 import { ApplicationStatusBadge, EmployerNote, InterviewDetails, StatusTracker, Timeline } from './parts';
 import { latestInterview, latestNote } from './steps';
@@ -174,8 +176,16 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
           <ChevronDown aria-hidden className={`size-4 transition-transform ${showSteps ? 'rotate-180' : ''}`} />
           {showSteps ? t('applications.mine.hideSteps') : t('applications.mine.showSteps')}
         </Button>
+        {/* M3-4: from the shortlist on, the job seeker can message the employer */}
+        {CHAT_OPEN_STATUSES.includes(application.status) && (
+          <MessageButton applicationId={application.id} label={t('messaging.chat.messageEmployer')} className="ml-auto" />
+        )}
         {application.canWithdraw && !confirming && (
-          <Button variant="danger" className="ml-auto" onClick={() => setConfirming(true)}>
+          <Button
+            variant="danger"
+            className={CHAT_OPEN_STATUSES.includes(application.status) ? '' : 'ml-auto'}
+            onClick={() => setConfirming(true)}
+          >
             {t('applications.mine.withdraw')}
           </Button>
         )}
