@@ -51,6 +51,20 @@ class EmbeddingTextTest {
     }
 
     @Test
+    void aPostUsesEachNonblankTitleOnce() {
+        assertThat(postText(null, " Driver ")).contains(" Title: Driver.");
+        assertThat(postText(" চালক ", null)).contains(" Title: চালক.");
+        assertThat(postText("Driver ", " Driver")).contains(" Title: Driver.");
+        assertThat(postText("  ", null)).doesNotContain(" Title:");
+    }
+
+    private String postText(String titleBn, String titleEn) {
+        JobSummary job = Personas.job("pickup-driver", titleBn, titleEn, List.of(), null,
+                List.of(), null, null, null, null);
+        return texts.job(job, null);
+    }
+
+    @Test
     void longDutiesAreCut() {
         JobSummary job = Personas.pickupJob();
         String text = texts.job(job, Personas.content(job, "Load and drive. ".repeat(80)));

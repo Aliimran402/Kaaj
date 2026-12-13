@@ -54,7 +54,7 @@ class SeekerDocument implements Persistable<UUID> {
     @Enumerated(EnumType.STRING) @Column(name = "doc_type") private DocumentType type;
     private String category;
     @JdbcTypeCode(SqlTypes.ARRAY) private String[] codes = {};
-    private String docNumber;
+    @Column(name = "doc_number") private String docNumber;
     private LocalDate expiresOn;
     private String fileKey;
     private String fileName;
@@ -62,7 +62,7 @@ class SeekerDocument implements Persistable<UUID> {
     @JdbcTypeCode(SqlTypes.ARRAY) private String[] reasons = {};
     @Column(name = "reading") @ColumnTransformer(write = "?::jsonb") private String readingJson;
     private String note;
-    private UUID reviewedBy;
+    @Column(name = "reviewed_by") private UUID reviewedBy;
     private Instant reviewedAt;
     private Instant checkStartedAt;
     private Instant checkedAt;

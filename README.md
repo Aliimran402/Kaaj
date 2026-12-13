@@ -1,5 +1,64 @@
 # Kaaj
 
+## Submit 20 bilingual jobs as an employer
+
+Use Java 25, Node.js 24.2 or later, Docker Desktop and a configured local `.env`. In PowerShell
+from the `Kaaj` folder, run this command once per batch.
+
+```powershell
+node .\scripts\generate-jobs.mjs
+```
+
+The launcher starts Docker Desktop if needed, runs `docker compose up -d db`, starts Spring Boot with
+the `dev` profile and runs `npm run dev` in `web`. It installs frontend dependencies with `npm ci` if
+Vite is missing. It waits for all three services before prompting. Services stay running after the
+command exits and later runs reuse them. Startup logs are in `target/generator-backend.log` and
+`target/generator-frontend.log`.
+
+1. Enter the email for the local employer account that should own the jobs.
+2. Enter its password at the hidden prompt. A successful sign-in immediately submits the batch.
+   Invalid credentials and non-employer accounts receive `Email doesn't exist.` and create no posts.
+3. Check the status summary or sign in to [My jobs](http://localhost:5173/employer/jobs) in your browser.
+   The generator signs its own session out. Your browser session is separate.
+
+The account needs a business profile. Kaaj holds posts as drafts until the employer is verified.
+Normal screening applies, so some posts may be under review. Published posts appear in
+[job search](http://localhost:5173/jobs). The batch endpoint is available only in the `dev` profile.
+
+Each successful run adds 20 posts with different occupations and locations, drawn from 30 occupations
+and 24 neighbourhoods. Each has Bangla and English titles and duties, skills, a map pin, openings,
+working hours, a daily or monthly wage range and a deadline 7–30 days away. The mix includes
+full-time, part-time and temporary work. A repeated role and location gets a bilingual team number
+if either title already exists. The whole batch commits together. Earlier posts are preserved.
+
+Pay and coordinates are illustrative. Edit `scripts/jobs/catalog.mjs` to customize the examples.
+
+### Manual startup
+
+The launcher normally handles startup. To run the same services yourself, open PowerShell in
+`Kaaj` and start Docker Desktop if it is stopped. Port 8081 works when Apache uses 8080.
+
+```powershell
+docker desktop start
+docker compose up -d db
+$env:SERVER_PORT = '8081'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+In a second PowerShell window in `Kaaj`, start the frontend.
+
+```powershell
+cd web
+if (!(Test-Path node_modules\vite)) { npm ci }
+$env:KAAJ_BACKEND = 'http://127.0.0.1:8081'
+npm run dev
+```
+
+Run the generator in a third terminal from `Kaaj`. It checks ports 8080 and 8081 for the Kaaj dev
+backend and uses 5173 for the frontend.
+
+Run the generator checks without writing to the database with `node --test scripts/jobs/generate.test.mjs`.
+
 ## Email verification with Gmail
 
 New job seekers and employers register with their email and password, then enter the six-digit code sent by Kaaj. A correct code signs them in. Returning users sign in with their password. Codes expire after ten minutes. Resending requires a one-minute wait, and only the newest code is valid.
