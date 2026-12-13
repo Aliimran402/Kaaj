@@ -7,7 +7,7 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://localhost:5433/kaaj
+    url: jdbc:postgresql://localhost:${KAAJ_DB_PORT:5433}/kaaj
     username: kaaj
     password: ${DB_PASSWORD}
   jpa:

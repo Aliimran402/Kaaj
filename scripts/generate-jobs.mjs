@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { areas, sectors } from './jobs/catalog.mjs';
 import { promptCredentials, submitJobs } from './jobs/employer.mjs';
 import { startServices } from './jobs/services.mjs';
@@ -64,9 +65,10 @@ export function generateJobs(now = Date.now()) {
   return shuffled(jobs);
 }
 
-if (import.meta.main) {
+// Node 24.0 and 24.1 predate import.meta.main.
+if (import.meta.main ?? (process.argv[1] === fileURLToPath(import.meta.url))) {
   try {
-    const api = await startServices();
+    const { api, frontend } = await startServices();
     console.log('Sign in to submit 20 bilingual job posts to your Kaaj employer account.');
     const jobs = await submitJobs(api, await promptCredentials(), generateJobs);
     console.table(jobs, ['titleEn', 'titleBn', 'status']);
@@ -74,7 +76,7 @@ if (import.meta.main) {
     console.log(`Created ${jobs.length} jobs for ${jobs[0].employer.name}.`);
     for (const [status, group] of Object.entries(counts)) console.log(`${status}: ${group.length}`);
     if (jobs.some(job => job.awaitingVerification)) console.log('Drafts will be submitted after employer verification.');
-    console.log('View your posts at http://localhost:5173/employer/jobs');
+    console.log(`View your posts at ${frontend}/employer/jobs`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
