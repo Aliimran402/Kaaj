@@ -562,8 +562,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     except `KaajApplicationTests`, which wasn't run (it needs the dev database with V310 and V320, which a dev-profile
     start applies). `MatchingEvalTests` with the real key: each of the 8 made-up people had their own kind of work in
     their top three. In web/: all 245 tests, lint, type check and build pass.
-- M3-3 AI voice profile and M3-4 messages and notifications (Member-2, Shafin); built 2026-12-13 on branch
-  `ai-voice-profile-M3-2` (named before the feature numbers were settled), not committed yet:
+- M3-3 AI voice profile and M3-4 messages and notifications (Member-2, Shafin); built 2026-12-13 and committed on
+  branch `feat/m3-3-m3-4-voice-messaging`, waiting for the pull request review:
   - M3-3 voice profile (`seeker` module, no migration):
     - `/seeker/profile/voice`: choose Bangla or English, record up to 90 seconds (timer, stops by itself); Chrome and
       Edge write the words as the person speaks, and the person corrects them or types instead. "Fill my profile from

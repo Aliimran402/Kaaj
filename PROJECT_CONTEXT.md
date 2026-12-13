@@ -27,14 +27,13 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M2-3 | Post and manage jobs | Member-3: Ahsan | Merged (PR #5) |
 | M3-1 | AI job matching with reasons | Member-1: Imran | On main (commit 3289241) |
 | M3-2 | Ranked applicants for employers | Member-1: Imran | On main (commit 3289241) |
-| M3-3 | AI voice profile | Member-2: Shafin | Built on branch `ai-voice-profile-M3-2`, not committed yet |
-| M3-4 | Messages and notifications | Member-2: Shafin | Built on branch `ai-voice-profile-M3-2`, not committed yet |
+| M3-3 | AI voice profile | Member-2: Shafin | Committed on branch `feat/m3-3-m3-4-voice-messaging`, in review |
+| M3-4 | Messages and notifications | Member-2: Shafin | Committed on branch `feat/m3-3-m3-4-voice-messaging`, in review |
 | M3-5 | AI job-post assistant | Member-3: Ahsan | Merged (PR #11; web only) |
 | M3-6 | Scam screening and moderation | Member-3: Ahsan | Merged (PR #11; web only) |
 
-**10 of 12 features are on main, and 2 are built but not committed yet (M3-3 and M3-4, on branch
-`ai-voice-profile-M3-2`; the branch was named before the feature numbers were settled).** Modules 1 and 2 are
-complete; in Module 3, M3-1, M3-2, M3-5 and M3-6 are on main.
+**10 of 12 features are on main, and 2 are committed and in review (M3-3 and M3-4, on branch
+`feat/m3-3-m3-4-voice-messaging`).** Modules 1 and 2 are complete; in Module 3, M3-1, M3-2, M3-5 and M3-6 are on main.
 
 ## What the code looks like now
 
@@ -417,7 +416,7 @@ Pending:
 
 ### M3-3 AI voice profile
 
-**Member-2 (Shafin) · Built on branch `ai-voice-profile-M3-2` (13 December 2026), not committed yet**
+**Member-2 (Shafin) · Committed on branch `feat/m3-3-m3-4-voice-messaging` (13 December 2026), in review**
 
 Done:
 - **`/seeker/profile/voice`:** the job seeker chooses Bangla or English and records up to 90 seconds. In Chrome and
@@ -434,13 +433,13 @@ Done:
   down). The recording is never stored, which is stronger than "deleted after 30 days".
 
 Pending:
-- Commit, open the pull request, and merge.
+- Review and merge the pull request.
 - Not tried with a real Gemini key yet; use a made-up voice note.
 - The words appear as you speak only in Chrome and Edge; in Firefox and Safari people type them.
 
 ### M3-4 Messages and notifications
 
-**Member-2 (Shafin) · Built on branch `ai-voice-profile-M3-2` (13 December 2026), not committed yet**
+**Member-2 (Shafin) · Committed on branch `feat/m3-3-m3-4-voice-messaging` (13 December 2026), in review**
 
 Done:
 - **Chat:**
@@ -467,7 +466,7 @@ Done:
   notification rows); the shared header (`AppLayout`, `UserMenu`) and routes.
 
 Pending:
-- Commit, open the pull request, and merge.
+- Review and merge the pull request.
 - Reporting a message (M3-6's queue takes only posts) isn't built; old read notifications are never cleaned up.
 - The chat limit and the live streams are kept in one server's memory. With more than one server, the live updates
   need a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
@@ -507,12 +506,12 @@ an employer's posts and the reports an account sent (see [Admin account deletion
 
 ## Suggested order from here
 
-1. Commit and merge M3-3 and M3-4 (Shafin, branch `ai-voice-profile-M3-2`; it already contains M3-1 and M3-2 from
-   main).
+1. Review and merge M3-3 and M3-4 (Shafin, branch `feat/m3-3-m3-4-voice-messaging`; it already contains M3-1 and M3-2
+   from main).
 2. The closed-post page for `/jobs/{id}` (Ahsan), which saved jobs and applications both link to.
 3. Then `M3-WRAP` (Module 3 integration and the demo story) and `FINAL`, together.
 
-## Checks (13 December 2026, branch `ai-voice-profile-M3-2`, after merging main 3289241)
+## Checks (13 December 2026, branch `feat/m3-3-m3-4-voice-messaging`, after merging main 3289241)
 
 - **Backend:** 320 tests, all passing with Docker and the dev database running (1 skipped: `MatchingEvalTests`, off
   by default). `ModularityTests` passes with the new `messaging` module.
