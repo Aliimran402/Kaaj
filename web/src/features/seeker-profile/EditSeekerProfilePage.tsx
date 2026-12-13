@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Lock, MapPin, Save, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Lock, MapPin, Mic, Save, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { useForm, useWatch, type FieldError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,8 @@ import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { showServerFieldErrors, useFieldErrorText } from '../auth/formErrors';
 import { useOccupationName, useOccupations, useSaveSeekerProfile, useSeekerProfile, useSkillSuggestions } from './api';
+import { applyVoice } from '../voice-profile/merge';
+import type { VoiceChoice } from '../voice-profile/types';
 import { PhotoCard } from './PhotoCard';
 import { PROFILE_FIELDS, profileSchema, toFormValues, toInput } from './schema';
 import { SkillsField } from './SkillsField';
@@ -50,15 +52,24 @@ export function EditSeekerProfilePage() {
   return (
     <>
       <PageBanner title={title} subtitle={creating ? t('seekerProfile.createSubtitle') : t('seekerProfile.editSubtitle')}>
-        {profile.data && (
+        <div className="mt-3 flex flex-wrap gap-x-6">
+          {profile.data && (
+            <Link
+              to="/seeker/profile"
+              className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-brand hover:text-brand-hover"
+            >
+              <ArrowLeft aria-hidden className="size-4" />
+              {t('seekerProfile.backToProfile')}
+            </Link>
+          )}
           <Link
-            to="/seeker/profile"
-            className="focus-ring mt-3 inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-brand hover:text-brand-hover"
+            to="/seeker/profile/voice"
+            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-brand hover:text-brand-hover"
           >
-            <ArrowLeft aria-hidden className="size-4" />
-            {t('seekerProfile.backToProfile')}
+            <Mic aria-hidden className="size-4" />
+            {t('voiceProfile.entry.byVoice')}
           </Link>
-        )}
+        </div>
       </PageBanner>
       {profile.isPending || occupationList.isPending ? (
         <Spinner />
@@ -79,7 +90,9 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
   const language = i18n.resolvedLanguage ?? 'bn';
   const english = language === 'en';
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
+  // Suggestions the job seeker kept from a voice note (M3-3): in the form for a last check, saved only with Save
+  const voice = (state as { voice?: VoiceChoice } | null)?.voice;
   const save = useSaveSeekerProfile();
   const occupations = useOccupations();
   const skillSuggestions = useSkillSuggestions();
@@ -93,7 +106,10 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
     setError,
     setValue,
     formState: { errors, isSubmitted },
-  } = useForm({ resolver: zodResolver(profileSchema), defaultValues: toFormValues(profile) });
+  } = useForm({
+    resolver: zodResolver(profileSchema),
+    defaultValues: voice ? applyVoice(toFormValues(profile), voice) : toFormValues(profile),
+  });
   const [fullName, primary, others, skills, latitude, longitude] = useWatch({
     control,
     name: ['fullName', 'primaryOccupation', 'otherOccupations', 'skills', 'homeLatitude', 'homeLongitude'],
@@ -130,6 +146,13 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
           </option>
         ))}
       </datalist>
+      {voice && (
+        <Container className="pt-8">
+          <Alert tone="success">
+            <p>{t('voiceProfile.filled')}</p>
+          </Alert>
+        </Container>
+      )}
 
       {/* On phones one column, with the photo and completeness first (see SeekerProfilePage for the trick). */}
       <Container className="flex flex-col gap-6 py-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">

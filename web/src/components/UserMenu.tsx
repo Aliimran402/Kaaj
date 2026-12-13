@@ -64,7 +64,8 @@ export function UserMenu({ user }: { user: Me }) {
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-brand text-sm font-bold text-white uppercase">
           {user.email.charAt(0)}
         </span>
-        <span className="hidden whitespace-nowrap md:inline">{t('account.menu')}</span>
+        {/* From xl the header also has the links and (M3-4) the messages and notifications icons: the avatar is enough */}
+        <span className="hidden whitespace-nowrap md:inline xl:hidden">{t('account.menu')}</span>
         <ChevronDown aria-hidden className={`size-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 

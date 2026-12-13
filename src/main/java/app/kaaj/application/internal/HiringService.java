@@ -47,6 +47,12 @@ class HiringService implements Hiring {
     }
 
     @Override
+    public ApplicationSummary applicationForSeeker(UUID seekerUserId, UUID applicationId) {
+        return applications.summaryById(applicationId).filter(found -> found.seekerUserId().equals(seekerUserId))
+                .orElseThrow(() -> ApiException.notFound("application.not-found"));
+    }
+
+    @Override
     public Set<UUID> jobsAppliedTo(UUID seekerUserId) {
         return new HashSet<>(applications.jobIdsOfSeeker(seekerUserId));
     }

@@ -129,3 +129,6 @@ kaaj:
     new-match-threshold: 0.7              # a new post is announced to job seekers it scores at least this for
     new-matches-per-day: 3                # new posts one job seeker hears about in a day
     new-matches-per-job: 50               # job seekers one new post is announced to
+  voice:                                  # M3-3 AI voice profile
+    per-day: 10                           # voice notes read per job seeker a day (each may be a Gemini call)
+    read-timeout: 40s                     # after this the browser's transcript is read by the rules instead

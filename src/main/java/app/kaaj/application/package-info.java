@@ -11,7 +11,7 @@
  * <p>
  * Other modules use only this package: {@link app.kaaj.application.ApplicationStatus}, the events
  * {@link app.kaaj.application.ApplicationSubmitted} and {@link app.kaaj.application.ApplicationStatusChanged}
- * (notifications, M3-3), and {@link app.kaaj.application.Hiring}, which reads applications as
+ * (notifications, M3-4), and {@link app.kaaj.application.Hiring}, which reads applications as
  * {@link app.kaaj.application.ApplicationSummary} (the matching module ranks applicants with it, M3-2, and leaves posts
  * already applied to out of "Jobs for you", M3-1). It reads posts through {@link app.kaaj.job.JobDirectory}, profiles through
  * {@link app.kaaj.seeker.SeekerDirectory}, employers through {@link app.kaaj.employer.EmployerDirectory} and badges

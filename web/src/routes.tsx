@@ -33,6 +33,11 @@ export const routes: RouteObject[] = [
             lazy: () =>
               import('./features/seeker-profile/SeekerProfilePage').then((m) => ({ Component: m.SeekerProfilePage })),
           },
+          // M3-3 AI voice profile
+          {
+            path: 'seeker/profile/voice',
+            lazy: () => import('./features/voice-profile/VoiceProfilePage').then((m) => ({ Component: m.VoiceProfilePage })),
+          },
           {
             path: 'seeker/profile/edit',
             lazy: () =>
@@ -115,6 +120,24 @@ export const routes: RouteObject[] = [
           {
             path: 'admin/users',
             lazy: () => import('./features/admin-users/AdminUsersPage').then((m) => ({ Component: m.AdminUsersPage })),
+          },
+        ],
+      },
+      // M3-4 Messages and notifications: job seekers and employers
+      {
+        element: <RequireRole roles={['SEEKER', 'EMPLOYER']} />,
+        children: [
+          {
+            path: 'notifications',
+            lazy: () => import('./features/messaging/NotificationsPage').then((m) => ({ Component: m.NotificationsPage })),
+          },
+          {
+            path: 'messages',
+            lazy: () => import('./features/messaging/MessagesPage').then((m) => ({ Component: m.MessagesPage })),
+          },
+          {
+            path: 'messages/:id',
+            lazy: () => import('./features/messaging/MessagesPage').then((m) => ({ Component: m.MessagesPage })),
           },
         ],
       },
