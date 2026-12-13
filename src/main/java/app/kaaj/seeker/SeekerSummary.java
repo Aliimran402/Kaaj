@@ -1,5 +1,6 @@
 package app.kaaj.seeker;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -11,6 +12,8 @@ import java.util.stream.Stream;
  * shows it (M2-2 Applicant review) has to check that first.
  *
  * @param completeness 0–100, the profile completeness meter
+ * @param createdAt    when the profile was first saved: ranked applicants (M3-2) give new profiles a small boost for
+ *                     their first 14 days
  */
 public record SeekerSummary(
         UUID id,
@@ -33,7 +36,8 @@ public record SeekerSummary(
         JobType jobType,
         Set<WorkShift> shifts,
         boolean openToWork,
-        int completeness) {
+        int completeness,
+        Instant createdAt) {
 
     /** The primary occupation first, then the others: every occupation code the seeker gave. */
     public List<String> occupations() {

@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { VerifiedBadge } from '../../components/VerificationBadges';
-import { Alert, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
+import { Alert, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useJobText } from '../employer-jobs/jobText';
 import { useApply, useMyApplicationCounts, useMyApplications, useWithdraw } from './api';
-import { ApplicationStatusBadge, EmployerNote, StatusTracker, Timeline } from './parts';
-import { latestNote } from './steps';
+import { ApplicationStatusBadge, EmployerNote, InterviewDetails, StatusTracker, Timeline } from './parts';
+import { latestInterview, latestNote } from './steps';
 import { ACTIVE_STATUSES, APPLICATION_STATUSES, GROUPS, type Group, type MyApplication, type StatusCounts } from './types';
 
 /** How many applications each tab holds, from the counts by status. */
@@ -114,6 +114,7 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
   const title = job ? text.title(job) : t('applications.mine.unknownJob');
   const wage = job ? text.wage(job) : null;
   const note = latestNote(application.steps);
+  const interview = application.status === 'INTERVIEWED' ? latestInterview(application.steps) : null;
 
   return (
     <Card className="space-y-4">
@@ -151,6 +152,13 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
 
       <StatusTracker steps={application.steps} status={application.status} />
       <p className="text-sm text-ink">{t(`applications.mine.explain.${application.status}`)}</p>
+      {interview && <InterviewDetails interview={interview} />}
+      {application.status === 'NOT_SELECTED' && (
+        // M3-1: other jobs that fit, on the home page
+        <TextLink to="/" className="inline-flex min-h-11 items-center text-sm">
+          {t('applications.mine.jobsForYou')}
+        </TextLink>
+      )}
       {note && <EmployerNote note={note} />}
       {job && job.state !== 'OPEN' && (
         <p className="text-sm text-muted">{t(`applications.mine.jobState.${job.state}`)}</p>

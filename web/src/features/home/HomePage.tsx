@@ -12,12 +12,16 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, ButtonLink, Card, Container, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useCurrentUser, type Me, type Role } from '../auth/api';
 import { ExampleJobCard } from './ExampleJobCard';
+
+// "Jobs for you" (M3-1) loads only for job seekers, so the first page stays small for everyone else.
+const JobsForYou = lazy(() => import('../feed/JobsForYou').then((module) => ({ default: module.JobsForYou })));
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -76,7 +80,8 @@ const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: ty
   EMPLOYER: [
     { key: 'one', icon: Building, to: '/employer/profile' },
     { key: 'two', icon: BriefcaseBusiness, to: '/employer/jobs' },
-    { key: 'three', icon: ListOrdered },
+    // M3-2: each post's applicants, ranked by fit, open from "My jobs"
+    { key: 'three', icon: ListOrdered, to: '/employer/jobs' },
   ],
   // Two separate review queues: employers (M1-3) and job seekers' documents (M1-1)
   ADMIN: [
@@ -91,61 +96,88 @@ function SignedInHome({ user }: { user: Me }) {
   return (
     <>
       <PageBanner title={t('home.welcome.title')} subtitle={t('home.welcome.subtitle', { email: user.email })} />
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
-        <Card>
-          <h2 className="font-bold text-ink">{t('home.account.title')}</h2>
-          <dl className="mt-4 space-y-4 text-sm">
-            <div>
-              <dt className="text-muted">{t('home.account.email')}</dt>
-              <dd className="font-semibold break-all text-ink">{user.email}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">{t('home.account.type')}</dt>
-              <dd className="mt-1">
-                <Badge>{t(`account.role.${user.role}`)}</Badge>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">{t('home.account.status')}</dt>
-              <dd className="mt-1">
-                <Badge tone={user.status === 'ACTIVE' ? 'success' : 'warning'}>
-                  <CircleCheck aria-hidden className="size-3.5" />
-                  {t(`account.status.${user.status}`)}
-                </Badge>
-              </dd>
-            </div>
-          </dl>
-        </Card>
-        <Card>
-          <h2 className="font-bold text-ink">{t('home.next.title')}</h2>
-          <ul className="mt-4 divide-y divide-line">
-            {NEXT_STEPS[user.role].map(({ key, icon: Icon, to }) => (
-              <li key={key} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 sm:items-center">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-                  <Icon aria-hidden className="size-5" />
-                </span>
-                {/* On phones the badge goes under the text, so the text keeps the full width. */}
-                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <span className="text-sm text-ink">{t(`home.next.${user.role}.${key}`)}</span>
-                  {to ? (
-                    <ButtonLink to={to} variant="secondary" className="shrink-0">
-                      {t('home.next.open')}
-                      <ArrowRight aria-hidden className="size-4" />
-                    </ButtonLink>
-                  ) : (
-                    <Badge tone="neutral">
-                      <Clock aria-hidden className="size-3.5" />
-                      {t('common.comingSoon')}
-                    </Badge>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </Container>
+      {user.role === 'SEEKER' ? (
+        // The feed first (on phones too), the account and the next steps beside it
+        <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+          <Suspense fallback={<Spinner label={t('feed.loading')} />}>
+            <JobsForYou />
+          </Suspense>
+          <div className="space-y-6">
+            <AccountCard user={user} />
+            <NextSteps role={user.role} />
+          </div>
+        </Container>
+      ) : (
+        <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+          <AccountCard user={user} />
+          <NextSteps role={user.role} />
+        </Container>
+      )}
       <HowItWorks showSignUp={false} />
     </>
+  );
+}
+
+function AccountCard({ user }: { user: Me }) {
+  const { t } = useTranslation();
+  return (
+    <Card>
+      <h2 className="font-bold text-ink">{t('home.account.title')}</h2>
+      <dl className="mt-4 space-y-4 text-sm">
+        <div>
+          <dt className="text-muted">{t('home.account.email')}</dt>
+          <dd className="font-semibold break-all text-ink">{user.email}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">{t('home.account.type')}</dt>
+          <dd className="mt-1">
+            <Badge>{t(`account.role.${user.role}`)}</Badge>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted">{t('home.account.status')}</dt>
+          <dd className="mt-1">
+            <Badge tone={user.status === 'ACTIVE' ? 'success' : 'warning'}>
+              <CircleCheck aria-hidden className="size-3.5" />
+              {t(`account.status.${user.status}`)}
+            </Badge>
+          </dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}
+
+function NextSteps({ role }: { role: Role }) {
+  const { t } = useTranslation();
+  return (
+    <Card>
+      <h2 className="font-bold text-ink">{t('home.next.title')}</h2>
+      <ul className="mt-4 divide-y divide-line">
+        {NEXT_STEPS[role].map(({ key, icon: Icon, to }) => (
+          <li key={key} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 sm:items-center">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            {/* On phones the badge goes under the text, so the text keeps the full width. */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className="text-sm text-ink">{t(`home.next.${role}.${key}`)}</span>
+              {to ? (
+                <ButtonLink to={to} variant="secondary" className="shrink-0">
+                  {t('home.next.open')}
+                  <ArrowRight aria-hidden className="size-4" />
+                </ButtonLink>
+              ) : (
+                <Badge tone="neutral">
+                  <Clock aria-hidden className="size-3.5" />
+                  {t('common.comingSoon')}
+                </Badge>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

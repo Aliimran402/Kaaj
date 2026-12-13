@@ -1,8 +1,8 @@
-import { Check, MessageSquareText, X } from 'lucide-react';
+import { CalendarClock, Check, MapPin, MessageSquareText, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, type BadgeTone } from '../../components/ui';
-import { formatDate } from '../../lib/format';
-import { PROGRESS, type ApplicationStatus, type Step } from './types';
+import { formatDate, formatDay } from '../../lib/format';
+import { PROGRESS, type ApplicationStatus, type Interview, type Step } from './types';
 
 // View pieces shared by the job page, "My applications" and the employer's applicants.
 
@@ -90,10 +90,46 @@ export function Timeline({ steps }: { steps: readonly Step[] }) {
             <span className="font-semibold">{t(`applications.status.${step.status}`)}</span>
             <span className="text-muted"> · {formatDate(step.at, language)}</span>
           </p>
+          {step.interview && <InterviewDetails interview={step.interview} />}
           {step.note && <EmployerNote note={step.note} />}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** "10:30" → "10:30 AM" (in the current language), like a post's hours. */
+function formatClock(time: string, language: string): string {
+  const match = /^(\d{2}):(\d{2})/.exec(time);
+  if (!match) return time;
+  const format = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'bn-BD', { hour: 'numeric', minute: '2-digit' });
+  return format.format(new Date(2026, 0, 1, Number(match[1]), Number(match[2])));
+}
+
+/** M3-2: the day, time and place of an interview, as the employer sent them (Bangladesh time). */
+export function InterviewDetails({ interview }: { interview: Interview }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'bn';
+  return (
+    <div className="mt-1 space-y-1 rounded-lg border border-warning/30 bg-warning-soft p-2.5 text-sm text-ink">
+      <p className="flex items-start gap-2 font-semibold">
+        <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+        <span>
+          {t('applications.mine.interview.title')}:{' '}
+          {t('applications.mine.interview.when', {
+            date: formatDay(interview.date, language),
+            time: formatClock(interview.time, language),
+          })}
+        </span>
+      </p>
+      <p className="flex items-start gap-2">
+        <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+        <span>
+          <span className="sr-only">{t('applications.mine.interview.place')}: </span>
+          {interview.place}
+        </span>
+      </p>
+    </div>
   );
 }
 

@@ -12,12 +12,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import app.kaaj.seeker.ProfileUpdated;
 import app.kaaj.seeker.SeekerDirectory;
 import app.kaaj.seeker.SeekerSummary;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.FileKind;
 import app.kaaj.shared.FileStore;
 import app.kaaj.shared.Taxonomy;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -33,11 +35,14 @@ class SeekerProfileService implements SeekerDirectory {
     private final SeekerProfileRepository profiles;
     private final FileStore files;
     private final Taxonomy taxonomy;
+    private final ApplicationEventPublisher events;
 
-    SeekerProfileService(SeekerProfileRepository profiles, FileStore files, Taxonomy taxonomy) {
+    SeekerProfileService(SeekerProfileRepository profiles, FileStore files, Taxonomy taxonomy,
+                         ApplicationEventPublisher events) {
         this.profiles = profiles;
         this.files = files;
         this.taxonomy = taxonomy;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +50,10 @@ class SeekerProfileService implements SeekerDirectory {
         return profiles.findByOwnerId(ownerId);
     }
 
-    /** Creates the profile the first time, and replaces it with the form's values after that. */
+    /**
+     * Creates the profile the first time, and replaces it with the form's values after that. {@link ProfileUpdated}
+     * tells matching (M3-1) to look at the profile again once the change is saved.
+     */
     SeekerProfile save(UUID ownerId, SeekerProfile.Details details) {
         List<String> others = details.otherOccupations() == null ? List.of() : details.otherOccupations();
         Stream.concat(Stream.of(details.primaryOccupation()), others.stream())
@@ -57,11 +65,15 @@ class SeekerProfileService implements SeekerDirectory {
         Instant now = Instant.now();
         YearMonth thisMonth = YearMonth.now(BANGLADESH);
         Optional<SeekerProfile> existing = profiles.lockByOwnerId(ownerId);
+        SeekerProfile saved;
         if (existing.isPresent()) {
             existing.get().update(details, thisMonth, now);
-            return existing.get();
+            saved = existing.get();
+        } else {
+            saved = profiles.save(SeekerProfile.create(ownerId, details, thisMonth, now));
         }
-        return profiles.save(SeekerProfile.create(ownerId, details, thisMonth, now));
+        events.publishEvent(new ProfileUpdated(ownerId, now));
+        return saved;
     }
 
     /** Stores a new photo (JPEG or PNG, re-encoded so no hidden location data is kept) and deletes the old one. */

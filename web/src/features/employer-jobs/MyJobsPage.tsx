@@ -1,10 +1,12 @@
-import { CalendarDays, Inbox, MapPin, Plus, Search, Users } from 'lucide-react';
+import { CalendarDays, Inbox, ListOrdered, MapPin, Plus, Search, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { Alert, Badge, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { useApplicantCountsByJob } from '../applications/api';
+import type { JobCount } from '../applications/types';
 import { useJobCounts, useMyJobs } from './api';
 import { JobActions } from './JobActions';
 import { noticeTone, type Notice } from './notices';
@@ -24,6 +26,7 @@ export function MyJobsPage() {
   const [notice, setNotice] = useState<Notice | null>((location.state as { notice?: Notice } | null)?.notice ?? null);
   const jobs = useMyJobs(tab === 'ALL' ? null : tab, query);
   const counts = useJobCounts();
+  const applicants = useApplicantCountsByJob();
   const items = jobs.data?.pages.flatMap((page) => page.items) ?? [];
   const total = counts.data ? Object.values(counts.data).reduce((sum, count) => sum + count, 0) : 0;
 
@@ -105,7 +108,11 @@ export function MyJobsPage() {
         <ul className="space-y-3">
           {items.map((job) => (
             <li key={job.id}>
-              <JobRow job={job} onNotice={setNotice} />
+              <JobRow
+                job={job}
+                applicants={applicants.data?.find((count) => count.jobId === job.id)}
+                onNotice={setNotice}
+              />
             </li>
           ))}
         </ul>
@@ -124,9 +131,21 @@ export function MyJobsPage() {
   );
 }
 
-/** One post: title, status, wage and the dates that matter, and the buttons for its status. */
-function JobRow({ job, onNotice }: { job: Job; onNotice: (notice: Notice) => void }) {
-  const { t } = useTranslation();
+/**
+ * One post: title, status, wage and the dates that matter, how many applied (M3-2, a link to the ranked applicants),
+ * and the buttons for its status.
+ */
+function JobRow({
+  job,
+  applicants,
+  onNotice,
+}: {
+  job: Job;
+  applicants: JobCount | undefined;
+  onNotice: (notice: Notice) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'bn';
   const text = useJobText();
   const wage = text.wage(job);
   const place = text.place(job);
@@ -161,6 +180,29 @@ function JobRow({ job, onNotice }: { job: Job; onNotice: (notice: Notice) => voi
           <JobDates job={job} />
         </li>
       </ul>
+      {applicants && applicants.applicants > 0 ? (
+        <Link
+          to={`/employer/jobs/${job.id}/applicants`}
+          className="focus-ring inline-flex min-h-11 flex-wrap items-center gap-2 rounded text-sm font-semibold text-brand hover:underline"
+        >
+          <ListOrdered aria-hidden className="size-4" />
+          {t('applications.jobCounts.applicants', {
+            count: applicants.applicants,
+            number: formatNumber(applicants.applicants, language),
+          })}
+          {/* A space, so screen readers say "3 applicants 1 new" (the gap only shows it) */}{' '}
+          {applicants.unopened > 0 && (
+            <Badge>
+              {t('applications.jobCounts.unopened', {
+                count: applicants.unopened,
+                number: formatNumber(applicants.unopened, language),
+              })}
+            </Badge>
+          )}
+        </Link>
+      ) : (
+        job.status === 'PUBLISHED' && <p className="text-sm text-muted">{t('applications.jobCounts.none')}</p>
+      )}
       <JobActions job={job} onDone={onNotice} onDeleted={() => onNotice('deleted')} showOpen />
     </Card>
   );

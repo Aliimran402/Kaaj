@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import app.kaaj.application.ApplicationStatus;
@@ -116,7 +118,14 @@ class ApplicationFlowTests {
         decide(karim, applicationId, "SHORTLISTED", "Interview on Sunday, 10 am, at our Tongi office")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowedDecisions", contains("INTERVIEWED", "HIRED", "NOT_SELECTED")));
-        decide(karim, applicationId, "INTERVIEWED", null).andExpect(status().isOk());
+        // An interview needs its date, time and place (M3-2)
+        decide(karim, applicationId, "INTERVIEWED", null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("application.interview.required"));
+        String day = LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(2).toString();
+        decideWith(karim, applicationId, """
+                {"status":"INTERVIEWED","interview":{"date":"%s","time":"10:30","place":"Karim Transport, Tongi"}}"""
+                .formatted(day)).andExpect(status().isOk());
         decide(karim, applicationId, "SHORTLISTED", null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("application.status.invalid-move"));
@@ -129,7 +138,11 @@ class ApplicationFlowTests {
                 .andExpect(jsonPath("$.items[0].canWithdraw").value(false))
                 .andExpect(jsonPath("$.items[0].steps[*].status",
                         contains("APPLIED", "VIEWED", "SHORTLISTED", "INTERVIEWED", "HIRED")))
-                .andExpect(jsonPath("$.items[0].steps[2].note").value("Interview on Sunday, 10 am, at our Tongi office"));
+                .andExpect(jsonPath("$.items[0].steps[2].note").value("Interview on Sunday, 10 am, at our Tongi office"))
+                .andExpect(jsonPath("$.items[0].steps[3].interview.date").value(day))
+                .andExpect(jsonPath("$.items[0].steps[3].interview.time").value("10:30"))
+                .andExpect(jsonPath("$.items[0].steps[3].interview.place").value("Karim Transport, Tongi"))
+                .andExpect(jsonPath("$.items[0].steps[4].interview").doesNotExist());
         mvc.perform(get(MINE).param("group", "HIRED").session(rakib.session())).andExpect(jsonPath("$.items", hasSize(1)));
         mvc.perform(get(MINE).param("group", "ACTIVE").session(rakib.session())).andExpect(jsonPath("$.items", hasSize(0)));
         mvc.perform(get(MINE + "/counts").session(rakib.session())).andExpect(jsonPath("$.HIRED").value(1));
@@ -331,6 +344,11 @@ class ApplicationFlowTests {
     private ResultActions decide(Account employer, UUID applicationId, String status, String note) throws Exception {
         String body = note == null ? "{\"status\":\"%s\"}".formatted(status)
                 : "{\"status\":\"%s\",\"note\":\"%s\"}".formatted(status, note);
+        return mvc.perform(post("/api/v1/employer/applications/" + applicationId + "/status").session(employer.session())
+                .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions decideWith(Account employer, UUID applicationId, String body) throws Exception {
         return mvc.perform(post("/api/v1/employer/applications/" + applicationId + "/status").session(employer.session())
                 .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
     }

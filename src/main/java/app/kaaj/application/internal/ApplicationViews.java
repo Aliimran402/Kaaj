@@ -2,6 +2,7 @@ package app.kaaj.application.internal;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -24,10 +25,32 @@ import app.kaaj.shared.DocumentCode;
 final class ApplicationViews {
     private ApplicationViews() {}
 
-    /** One entry of the timeline; {@code note} is what the employer wrote with the change, or null. */
-    record StepView(ApplicationStatus status, Instant at, String note) {
+    /**
+     * One entry of the timeline; {@code note} is what the employer wrote with the change, or null. {@code interview} is
+     * set on an INTERVIEWED step (M3-2), null otherwise.
+     */
+    record StepView(ApplicationStatus status, Instant at, String note, InterviewView interview) {
         static List<StepView> of(JobApplication application) {
-            return application.getSteps().stream().map(s -> new StepView(s.getStatus(), s.getAt(), s.getNote())).toList();
+            return application.getSteps().stream()
+                    .map(s -> new StepView(s.getStatus(), s.getAt(), s.getNote(), InterviewView.of(s.getInterview())))
+                    .toList();
+        }
+    }
+
+    /** When and where the interview is: the day, the time in Bangladesh ("10:30") and the place. */
+    record InterviewView(LocalDate date, String time, String place) {
+        private static final DateTimeFormatter HOURS_MINUTES = DateTimeFormatter.ofPattern("HH:mm");
+
+        static InterviewView of(Interview interview) {
+            if (interview == null) return null;
+            return new InterviewView(interview.date(), interview.time().format(HOURS_MINUTES), interview.place());
+        }
+    }
+
+    /** "My jobs" (M3-2): how many applied to the post (not counting withdrawals), and how many aren't opened yet. */
+    record JobCountView(UUID jobId, long applicants, long unopened) {
+        static JobCountView of(ApplicantService.JobCount count) {
+            return new JobCountView(count.jobId(), count.applicants(), count.unopened());
         }
     }
 

@@ -41,7 +41,19 @@ export type ApplicantTab = keyof typeof APPLICANT_TABS;
 export type StatusCounts = Record<ApplicationStatus, number>;
 
 /** One entry of the timeline; note is what the employer wrote with the change. */
-export type Step = { status: ApplicationStatus; at: string; note: string | null };
+export type Step = {
+  status: ApplicationStatus;
+  at: string;
+  note: string | null;
+  /** M3-2: the day, time and place of the interview, on an INTERVIEWED step (null on the others). */
+  interview?: Interview | null;
+};
+
+/** ApplicationViews.InterviewView: date "2026-12-15" (in Bangladesh), time "10:30". */
+export type Interview = { date: string; time: string; place: string };
+
+/** ApplicationViews.JobCountView: a post's applicants (withdrawn ones left out) and how many are still unopened. */
+export type JobCount = { jobId: string; applicants: number; unopened: number };
 
 /** OPEN (taking applications), PAUSED (paused or under review) or CLOSED. */
 export type JobState = 'OPEN' | 'PAUSED' | 'CLOSED';

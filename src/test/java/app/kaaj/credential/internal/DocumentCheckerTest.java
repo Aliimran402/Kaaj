@@ -132,6 +132,6 @@ class DocumentCheckerTest {
 
     static SeekerSummary profile(UUID owner, String name) {
         return new SeekerSummary(UUID.randomUUID(), owner, name, false, "driver", List.of(), List.of(), 5, null,
-                Set.of(), "Tongi, Gazipur", null, null, null, null, null, null, null, Set.of(), true, 40);
+                Set.of(), "Tongi, Gazipur", null, null, null, null, null, null, null, Set.of(), true, 40, Instant.now());
     }
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, apiFetch } from '../../lib/api';
+import { feedKey } from '../feed/api';
 import type { Occupation, SeekerProfile, SeekerProfileInput, SkillSuggestion } from './types';
 
 // Controller (browser): the seeker's own profile, through SeekerProfileController, and the shared occupation and
@@ -31,12 +32,16 @@ function useKeepProfile() {
   return (profile: SeekerProfile) => queryClient.setQueryData(seekerProfileKey, profile);
 }
 
-/** PUT: creates the profile the first time, replaces it after that. */
+/** PUT: creates the profile the first time, replaces it after that. "Jobs for you" (M3-1) follows the profile. */
 export function useSaveSeekerProfile() {
   const keep = useKeepProfile();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: SeekerProfileInput) => apiFetch<SeekerProfile>(PATH, { method: 'PUT', body: input }),
-    onSuccess: keep,
+    onSuccess: (profile) => {
+      keep(profile);
+      void queryClient.invalidateQueries({ queryKey: feedKey });
+    },
   });
 }
 

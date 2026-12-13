@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import app.kaaj.application.ApplicationStatus;
@@ -19,7 +21,8 @@ import org.junit.jupiter.api.Test;
 
 /** The application status flow, one rule per test. Plain Java: no database, no Spring. */
 class JobApplicationTest {
-    static final Instant T0 = Instant.parse("2026-12-06T04:00:00Z");
+    static final Instant T0 = Instant.parse("2026-12-06T04:00:00Z");   // 10:00 in Bangladesh
+    static final Interview INTERVIEW = new Interview(LocalDate.parse("2026-12-08"), LocalTime.parse("10:30"), "Tongi office");
 
     static JobApplication applied() {
         return JobApplication.apply(UUID.randomUUID(), UUID.randomUUID(), T0);
@@ -39,7 +42,7 @@ class JobApplicationTest {
         assertThat(application.markViewed(T0.plusSeconds(60))).isEqualTo(APPLIED);
         assertThat(application.markViewed(T0.plusSeconds(120))).as("opening it again changes nothing").isNull();
         application.decide(SHORTLISTED, "  Interview on Sunday, 10 am, Tongi office ", T0.plusSeconds(180));
-        application.decide(INTERVIEWED, null, T0.plusSeconds(240));
+        application.decide(INTERVIEWED, null, INTERVIEW, T0.plusSeconds(240));
         application.decide(HIRED, "", T0.plusSeconds(300));
 
         assertThat(application.getStatus()).isEqualTo(HIRED);
@@ -64,7 +67,7 @@ class JobApplicationTest {
         }
 
         JobApplication application = applied();
-        application.decide(INTERVIEWED, null, T0);
+        application.decide(INTERVIEWED, null, INTERVIEW, T0);
         assertThatThrownBy(() -> application.decide(SHORTLISTED, null, T0))
                 .isInstanceOf(ApiException.class).hasMessage("application.status.invalid-move");
         assertThatThrownBy(() -> application.decide(VIEWED, null, T0))
@@ -101,5 +104,39 @@ class JobApplicationTest {
         rejected.decide(NOT_SELECTED, "The post is filled", T0);
         assertThatThrownBy(() -> rejected.withdraw(T0)).hasMessage("application.decided");
         assertThat(rejected.getStatus().active()).isFalse();
+    }
+
+    @Test
+    void anInterviewNeedsADateATimeAndAPlaceThatTheJobSeekerSees() {
+        JobApplication application = applied();
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null, T0))
+                .isInstanceOf(ApiException.class).hasMessage("application.interview.required");
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null,
+                new Interview(LocalDate.parse("2026-12-08"), null, "Tongi office"), T0))
+                .hasMessage("application.interview.required");
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null,
+                new Interview(LocalDate.parse("2026-12-08"), LocalTime.parse("10:30"), "  x "), T0))
+                .hasMessage("application.interview.required");
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null,
+                new Interview(LocalDate.parse("2026-12-08"), LocalTime.parse("10:30"), "x".repeat(201)), T0))
+                .hasMessage("application.interview.place-too-long");
+        // T0 is 10:00 on 6 December in Bangladesh: 09:59 that day has passed, 10:00 hasn't
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null,
+                new Interview(LocalDate.parse("2026-12-06"), LocalTime.parse("09:59"), "Tongi office"), T0))
+                .hasMessage("application.interview.past");
+        assertThatThrownBy(() -> application.decide(INTERVIEWED, null,
+                new Interview(LocalDate.parse("2027-02-05"), LocalTime.parse("10:00"), "Tongi office"), T0))
+                .as("more than 60 days ahead").hasMessage("application.interview.too-far");
+        assertThatThrownBy(() -> application.decide(SHORTLISTED, null, INTERVIEW, T0))
+                .hasMessage("application.interview.not-allowed");
+        assertThat(application.getSteps()).as("nothing changed").hasSize(1);
+
+        application.decide(INTERVIEWED, " Bring your licence ",
+                new Interview(LocalDate.parse("2026-12-06"), LocalTime.parse("10:00:42"), "  Karim Transport, Tongi  "), T0);
+        assertThat(application.getStatus()).isEqualTo(INTERVIEWED);
+        assertThat(application.latestInterview()).isEqualTo(
+                new Interview(LocalDate.parse("2026-12-06"), LocalTime.parse("10:00"), "Karim Transport, Tongi"));
+        assertThat(application.getSteps().getLast().getNote()).isEqualTo("Bring your licence");
+        assertThat(application.getSteps().getFirst().getInterview()).isNull();
     }
 }

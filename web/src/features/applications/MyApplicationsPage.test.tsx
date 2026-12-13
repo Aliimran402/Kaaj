@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mockApi, renderApp, seeker } from '../../test/utils';
 import { TAXONOMY } from '../employer-jobs/testData';
 import { counts, shortlisted, withdrawn } from './testData';
+import type { MyApplication } from './types';
 
 const SEEKER = { 'GET /api/v1/me': { status: 200, body: seeker } };
 
@@ -76,6 +77,35 @@ describe('MyApplicationsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Withdraw' }));
     await user.click(screen.getByRole('button', { name: 'Yes, withdraw' }));
     expect(await screen.findByText('Application withdrawn. You can find it under "Withdrawn".')).toBeInTheDocument();
+  });
+
+  it('shows the interview’s day, time and place, and other jobs after a "not selected"', async () => {
+    const interview = { date: '2026-12-15', time: '10:30', place: 'Karim Transport, Tongi' };
+    const interviewed: MyApplication = {
+      ...shortlisted,
+      status: 'INTERVIEWED',
+      steps: [...shortlisted.steps, { status: 'INTERVIEWED', at: '2026-12-04T04:00:00Z', note: null, interview }],
+    };
+    const declined: MyApplication = {
+      ...shortlisted,
+      id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5c02',
+      status: 'NOT_SELECTED',
+      steps: [...shortlisted.steps, { status: 'NOT_SELECTED', at: '2026-12-05T04:00:00Z', note: null }],
+      canWithdraw: false,
+    };
+    mockApi({
+      ...TAXONOMY,
+      ...SEEKER,
+      'GET /api/v1/seeker/applications/counts': { status: 200, body: counts({ INTERVIEWED: 1, NOT_SELECTED: 1 }) },
+      'GET /api/v1/seeker/applications': { status: 200, body: { items: [interviewed, declined], nextCursor: null } },
+    });
+    renderApp('/seeker/applications?tab=ALL');
+
+    expect(await screen.findByText("You're called for an interview. The day, time and place are below.")).toBeInTheDocument();
+    expect(screen.getByText('Interview: 15 Dec 2026, 10:30 AM')).toBeInTheDocument();
+    expect(screen.getByText('Karim Transport, Tongi')).toBeInTheDocument();
+    expect(screen.getByText(/The employer chose someone else this time/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See jobs for you' })).toHaveAttribute('href', '/');
   });
 
   it('invites a job seeker with no applications to find jobs', async () => {

@@ -35,8 +35,9 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
-  # Kaaj uses Gemini only for chat (reading documents, M1-1). Embeddings come from Ollama later (M3-1), and these
-  # unused Google GenAI auto-configurations would stop the app from starting without an API key.
+  # Kaaj uses Spring AI's Gemini chat model (M1-1, M3-5, M3-6). Matching's embeddings (M3-1) call the Google GenAI
+  # client directly (matching/internal/GeminiEmbedder), so Spring AI's embedding and image auto-configurations stay
+  # off: unused, they would stop the app from starting without an API key.
   autoconfigure:
     exclude:
       - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
@@ -113,3 +114,18 @@ kaaj:
     per-minute: 60                        # searches per person (or per address when signed out) in one minute
     similarity: 0.5                       # pg_trgm word_similarity a misspelt title word needs ("draiver" ~ "driver")
     max-saved: 200                        # saved jobs per job seeker
+  matching:                               # M3-1 "Jobs for you" and M3-2 ranked applicants (context file, section 10.5)
+    embedding-model: gemini-embedding-2   # GEMINI_API_KEY's embedding model, 1024 dimensions; changing it embeds all again
+    embedding-timeout: 20s                # one embedding call (up to 50 texts)
+    sweep-every: 5m                       # embeds missing and changed profiles and live posts (without a key: nothing)
+    sweep-batches: 10                     # at most 10 calls of 50 texts in one sweep
+    default-radius-km: 10                 # how far a job seeker travels to work until they choose (1 to 100 km)
+    similarity-floor: 0.75                # Gemini's cosine similarity of unrelated work: counts as 0
+    similarity-ceiling: 0.95              # counts as 1
+    new-boost-days: 14                    # new posts (feed) and new profiles (applicants) get a boost for 14 days
+    new-boost: 0.05                       # the boost on the first day, falling to 0
+    verified-boost: 0.05                  # verified documents (M1-1) that meet what the post asks for
+    employer-cap: 3                       # at most 3 posts of one employer in the feed's top 10
+    new-match-threshold: 0.7              # a new post is announced to job seekers it scores at least this for
+    new-matches-per-day: 3                # new posts one job seeker hears about in a day
+    new-matches-per-job: 50               # job seekers one new post is announced to

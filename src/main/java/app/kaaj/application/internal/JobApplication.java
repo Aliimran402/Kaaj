@@ -89,20 +89,48 @@ class JobApplication implements Persistable<UUID> {
         return ApplicationStatus.APPLIED;
     }
 
-    /** The employer's decision (shortlisted, interviewed, hired, not selected), with an optional note for the job seeker. */
+    /** A decision without interview details: shortlisted, hired or not selected. */
     void decide(ApplicationStatus next, String note, Instant now) {
+        decide(next, note, null, now);
+    }
+
+    /**
+     * The employer's decision (shortlisted, interviewed, hired, not selected), with an optional note for the job seeker.
+     * INTERVIEWED needs the interview's date, time and place (M3-2), as the employer typed them: they are checked here
+     * ({@link Interview#checked}). The other decisions take none.
+     */
+    void decide(ApplicationStatus next, String note, Interview interview, Instant now) {
         if (!ApplicationStatus.EMPLOYER_DECISIONS.contains(next)) throw ApiException.badRequest("application.status.invalid");
         if (status == ApplicationStatus.WITHDRAWN) throw ApiException.conflict("application.withdrawn");
         if (!status.employerCanMoveTo(next)) throw ApiException.conflict("application.status.invalid-move");
         String cleaned = note == null || note.isBlank() ? null : note.strip();
         if (cleaned != null && cleaned.length() > MAX_NOTE) throw ApiException.badRequest("application.note.too-long", MAX_NOTE);
-        moveTo(next, cleaned, now);
+        Interview checked = null;
+        if (next == ApplicationStatus.INTERVIEWED) {
+            if (interview == null) throw ApiException.badRequest("application.interview.required");
+            checked = Interview.checked(interview.date(), interview.time(), interview.place(), now);
+        } else if (interview != null) {
+            throw ApiException.badRequest("application.interview.not-allowed");
+        }
+        moveTo(next, cleaned, checked, now);
     }
 
     private void moveTo(ApplicationStatus next, String note, Instant now) {
+        moveTo(next, note, null, now);
+    }
+
+    private void moveTo(ApplicationStatus next, String note, Interview interview, Instant now) {
         status = next;
         updatedAt = now;
-        steps.add(new ApplicationStep(next, now, note));
+        steps.add(new ApplicationStep(next, now, note, interview));
+    }
+
+    /** The interview of the latest INTERVIEWED step, or null (none yet, or set before M3-2 without details). */
+    Interview latestInterview() {
+        for (int i = steps.size() - 1; i >= 0; i--) {
+            if (steps.get(i).getStatus() == ApplicationStatus.INTERVIEWED) return steps.get(i).getInterview();
+        }
+        return null;
     }
 
     @Override public UUID getId() { return id; }

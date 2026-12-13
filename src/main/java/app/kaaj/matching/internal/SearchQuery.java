@@ -38,8 +38,8 @@ final class SearchQuery {
     /** Shorter words only match as they are written: trigrams of "car" find "Cashier". */
     static final int FUZZY_FROM = 4;
 
-    /** The columns of a job card ({@link JobSearch.Card}). */
-    private static final String CARD_COLUMNS = """
+    /** The columns of a job card ({@link JobSearch.Card}); "Jobs for you" (M3-1, {@link Candidates}) reads them too. */
+    static final String CARD_COLUMNS = """
             j.id, j.title_bn, j.title_en, j.occupation_code, j.job_type, j.shift, j.hours, j.openings,
                    j.wage_min, j.wage_max, j.wage_period, j.wage_monthly_max, j.area_name, j.remote, j.published_at,
                    j.deadline, e.id AS employer_id, e.name AS employer_name,

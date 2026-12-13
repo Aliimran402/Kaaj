@@ -203,7 +203,7 @@ class SeekerProfile implements Persistable<UUID> {
         return new SeekerSummary(id, ownerId, fullName, photoKey != null, primaryOccupation, getOtherOccupations(),
                 getSkills(), experienceYears, educationLevel, getLanguages(), homeArea, homeLatitude, homeLongitude,
                 preferredArea, expectedWageMin, expectedWageMax, wagePeriod, jobType, getShifts(), openToWork,
-                completeness());
+                completeness(), createdAt);
     }
 
     /** "01712-345 678", "+880 1712 345678" → "01712345678"; null when it isn't a Bangladeshi mobile number. */

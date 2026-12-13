@@ -1,18 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import type { CursorPage } from '../employer-profile/types';
-import type {
-  ApplicantDetail,
-  Applicant,
-  ApplicationStatus,
-  Decision,
-  Group,
-  MyApplication,
-  StatusCounts,
-} from './types';
+import type { ApplicantDetail, Decision, Group, Interview, JobCount, MyApplication, StatusCounts } from './types';
 
 // Controller (browser): one-click apply and tracking (M2-2), through SeekerApplicationController (job seekers) and
 // EmployerApplicationController (employers). Pages call these hooks; they never call the server themselves.
+// A post's applicants ranked by match (M3-2) come from features/employer-applicants/api.ts.
 
 const MINE = '/api/v1/seeker/applications';
 export const myApplicationsKey = ['my-applications'] as const;
@@ -85,23 +78,6 @@ export function useWithdraw() {
 
 // ---- employers
 
-/** A post's applicants with the given statuses, the earliest first, 20 at a time. */
-export function useApplicants(jobId: string, statuses: readonly ApplicationStatus[]) {
-  return useInfiniteQuery({
-    queryKey: [...applicantsKey, jobId, 'list', statuses.join(',')],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => {
-      const params = new URLSearchParams();
-      for (const status of statuses) params.append('status', status);
-      if (pageParam) params.set('cursor', pageParam);
-      return apiFetch<CursorPage<Applicant>>(`/api/v1/employer/jobs/${jobId}/applications?${params.toString()}`, {
-        signal,
-      });
-    },
-    getNextPageParam: (last) => last.nextCursor,
-  });
-}
-
 export function useApplicantCounts(jobId: string | undefined) {
   return useQuery({
     queryKey: [...applicantsKey, jobId, 'counts'],
@@ -121,6 +97,7 @@ export function useApplicant(applicationId: string | null) {
     queryFn: async ({ signal }) => {
       const detail = await apiFetch<ApplicantDetail>(`/api/v1/employer/applications/${applicationId}`, { signal });
       void queryClient.invalidateQueries({ queryKey: [...applicantsKey, detail.jobId] });
+      void queryClient.invalidateQueries({ queryKey: [...applicantsKey, 'by-job'] });
       return detail;
     },
     enabled: Boolean(applicationId),
@@ -128,18 +105,30 @@ export function useApplicant(applicationId: string | null) {
   });
 }
 
-/** The employer's decision, with an optional note the job seeker sees. */
+/**
+ * The employer's decision, with an optional note the job seeker sees. INTERVIEWED needs the interview's day, time and
+ * place (M3-2); the server refuses them with any other decision.
+ */
 export function useDecide(applicationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ status, note }: { status: Decision; note: string }) =>
+    mutationFn: ({ status, note, interview }: { status: Decision; note: string; interview?: Interview }) =>
       apiFetch<ApplicantDetail>(`/api/v1/employer/applications/${applicationId}/status`, {
         method: 'POST',
-        body: { status, note: note.trim() === '' ? null : note.trim() },
+        body: { status, note: note.trim() === '' ? null : note.trim(), ...(interview ? { interview } : {}) },
       }),
     onSuccess: (detail) => {
       queryClient.setQueryData([...applicantsKey, 'one', applicationId], detail);
       void queryClient.invalidateQueries({ queryKey: [...applicantsKey, detail.jobId] });
+      void queryClient.invalidateQueries({ queryKey: [...applicantsKey, 'by-job'] });
     },
+  });
+}
+
+/** M3-2: how many people applied to each of the employer's posts (withdrawn ones left out), for "My jobs". */
+export function useApplicantCountsByJob() {
+  return useQuery({
+    queryKey: [...applicantsKey, 'by-job'],
+    queryFn: ({ signal }) => apiFetch<JobCount[]>('/api/v1/employer/applications/counts-by-job', { signal }),
   });
 }

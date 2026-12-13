@@ -115,4 +115,25 @@ describe('MyJobsPage', () => {
     expect(router.state.location.pathname).toBe(`/employer/jobs/${copy.id}/edit`);
     expect(await screen.findByLabelText('Job title')).toHaveValue(closedJob.titleBn);
   });
+
+  it('shows how many applied to each post, linking to the ranked applicants (M3-2)', async () => {
+    mockApi({
+      ...ME,
+      ...COUNTS,
+      ...TAXONOMY,
+      'GET /api/v1/employer/jobs?size=20': page([liveJob, closedJob]),
+      'GET /api/v1/employer/applications/counts-by-job': {
+        status: 200,
+        body: [{ jobId: liveJob.id, applicants: 3, unopened: 1 }],
+      },
+    });
+    renderApp('/employer/jobs');
+
+    const live = await rowOf('Pickup driver');
+    expect(await live.findByRole('link', { name: '3 applicants 1 new' })).toHaveAttribute(
+      'href',
+      `/employer/jobs/${liveJob.id}/applicants`,
+    );
+    expect((await rowOf('Security guard')).queryByRole('link', { name: /applicant/ })).not.toBeInTheDocument();
+  });
 });

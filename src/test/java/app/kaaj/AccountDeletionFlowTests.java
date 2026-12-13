@@ -85,6 +85,8 @@ class AccountDeletionFlowTests {
         apply(rakib, post).andExpect(status().isCreated());
         apply(rakib, otherPost).andExpect(status().isCreated());
         save(rakib, post);
+        jobVector(post);
+        notice(rakib, post);
 
         deleteUser(admin, karim.id()).andExpect(status().isNoContent());
 
@@ -93,6 +95,8 @@ class AccountDeletionFlowTests {
         assertThat(count("job WHERE id IN (:id)", java.util.List.of(post, repost))).isZero();
         assertThat(count("job_application WHERE job_id = :id", post)).isZero();
         assertThat(count("saved_job WHERE job_id = :id", post)).isZero();
+        assertThat(count("job_embedding WHERE job_id = :id", post)).isZero();
+        assertThat(count("match_notice WHERE job_id = :id", post)).isZero();
         assertThat(count("audit_log WHERE target = :id", "employer:" + karimBusiness)).isZero();
         assertThat(files.open(licence)).isEmpty();
         assertThat(jdbc.sql("SELECT details->>'role' FROM audit_log WHERE action = 'USER_DELETED' AND target = :t")
@@ -178,6 +182,13 @@ class AccountDeletionFlowTests {
         UUID post = job(employer(karim, "Karim Transport", null), "PUBLISHED", null);
         apply(rakib, post).andExpect(status().isCreated());
         save(rakib, post);
+        jdbc.sql("""
+                INSERT INTO profile_embedding (user_id, model, text_hash, embedding)
+                VALUES (:user, 'test', 'hash', CAST(array_fill(CAST(0.1 AS real), ARRAY[1024]) AS halfvec))""")
+                .param("user", rakib.id()).update();
+        jdbc.sql("INSERT INTO match_preference (user_id, travel_radius_km) VALUES (:user, 5)")
+                .param("user", rakib.id()).update();
+        notice(rakib, post);
 
         deleteUser(admin, rakib.id()).andExpect(status().isNoContent());
 
@@ -186,6 +197,9 @@ class AccountDeletionFlowTests {
         assertThat(count("seeker_document WHERE id IN (:id)", java.util.List.of(waiting, verified))).isZero();
         assertThat(count("job_application WHERE seeker_id = :id", rakib.id())).isZero();
         assertThat(count("saved_job WHERE user_id = :id", rakib.id())).isZero();
+        assertThat(count("profile_embedding WHERE user_id = :id", rakib.id())).isZero();
+        assertThat(count("match_preference WHERE user_id = :id", rakib.id())).isZero();
+        assertThat(count("match_notice WHERE user_id = :id", rakib.id())).isZero();
         assertThat(count("email_code WHERE email = :id", rakib.email())).isZero();
         assertThat(count("audit_log WHERE target = :id", "seeker_document:" + verified)).isZero();
         assertThat(files.open(photo)).isEmpty();
@@ -348,6 +362,20 @@ class AccountDeletionFlowTests {
                         RETURNING id""")
                 .param("user", seeker.id()).param("key", fileKey).param("status", status)
                 .query(UUID.class).single();
+    }
+
+    /** A post's vector for "Jobs for you" (M3-1). */
+    private void jobVector(UUID jobId) {
+        jdbc.sql("""
+                INSERT INTO job_embedding (job_id, model, text_hash, embedding)
+                VALUES (:job, 'test', 'hash', CAST(array_fill(CAST(0.1 AS real), ARRAY[1024]) AS halfvec))""")
+                .param("job", jobId).update();
+    }
+
+    /** The job seeker was told about a new post (M3-1). */
+    private void notice(Account seeker, UUID jobId) {
+        jdbc.sql("INSERT INTO match_notice (user_id, job_id, score) VALUES (:user, :job, 0.9)")
+                .param("user", seeker.id()).param("job", jobId).update();
     }
 
     /** A moderation case about a post (M3-6); a decided one was dismissed by {@code decidedBy}. */

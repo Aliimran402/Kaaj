@@ -39,5 +39,7 @@ describe('HomePage', () => {
 
     expect(await stepLink('Add your business details and get verified.')).toHaveAttribute('href', '/employer/profile');
     expect(await stepLink('Post jobs with the wage, hours and place.')).toHaveAttribute('href', '/employer/jobs');
+    // M3-2: the ranked applicants open from each post on "My jobs"
+    expect(await stepLink('See applicants ranked by fit.')).toHaveAttribute('href', '/employer/jobs');
   });
 });

@@ -93,13 +93,38 @@ class ApplicantService {
         return detail(own);
     }
 
-    /** The employer's decision, with an optional note the job seeker sees (for example the interview time). */
-    Applicant decide(UUID employerUserId, UUID applicationId, ApplicationStatus next, String note) {
+    /**
+     * The employer's decision, with an optional note the job seeker sees. INTERVIEWED needs the interview's date, time
+     * and place (M3-2); the other decisions take none ({@link JobApplication#decide}).
+     */
+    Applicant decide(UUID employerUserId, UUID applicationId, ApplicationStatus next, String note, Interview interview) {
         Own own = ownApplication(employerUserId, applicationId);
         ApplicationStatus before = own.application().getStatus();
-        own.application().decide(next, note, Instant.now());
+        own.application().decide(next, note, interview, Instant.now());
         publishChange(own, before);
         return detail(own);
+    }
+
+    /** For "My jobs" (M3-2): how many people applied to a post, and how many of them the employer hasn't opened yet. */
+    record JobCount(UUID jobId, long applicants, long unopened) {}
+
+    /**
+     * The applicant counts of each of the employer's posts that has applications; withdrawn applications aren't
+     * counted. An employer without a business profile has none.
+     */
+    @Transactional(readOnly = true)
+    List<JobCount> countsByJob(UUID employerUserId) {
+        List<UUID> own = employers.findByOwner(employerUserId).map(e -> jobs.idsOfEmployer(e.id())).orElse(List.of());
+        if (own.isEmpty()) return List.of();
+        Map<UUID, long[]> totals = new java.util.LinkedHashMap<>();
+        for (JobApplicationRepository.JobStatusCount row : applications.countsForJobs(own)) {
+            if (row.getStatus() == ApplicationStatus.WITHDRAWN) continue;
+            long[] counts = totals.computeIfAbsent(row.getJobId(), id -> new long[2]);
+            counts[0] += row.getTotal();
+            if (row.getStatus() == ApplicationStatus.APPLIED) counts[1] += row.getTotal();
+        }
+        return totals.entrySet().stream()
+                .map(e -> new JobCount(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }
 
     private record Own(JobApplication application, JobSummary job) {}

@@ -76,7 +76,8 @@ class JobSearch {
                 .list();
     }
 
-    private static Card card(ResultSet rs) throws SQLException {
+    /** A card from a row with the columns of {@link SearchQuery#CARD_COLUMNS} and {@code distance_m}. */
+    static Card card(ResultSet rs) throws SQLException {
         return new Card(
                 rs.getObject("id", UUID.class),
                 rs.getString("title_bn"),

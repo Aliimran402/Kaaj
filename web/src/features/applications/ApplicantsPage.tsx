@@ -1,34 +1,30 @@
 import { ArrowLeft, BriefcaseBusiness, Clock, GraduationCap, Languages, MapPin, Phone, UserRound, Wallet } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Container,
-  ErrorAlert,
-  PageBanner,
-  Spinner,
-  TextAreaField,
-} from '../../components/ui';
+import { Alert, Badge, Button, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
 import { formatDate, formatNumber, localDigits } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { VerifiedSkillBadges } from '../documents/VerifiedSkillBadges';
 import { useJob } from '../employer-jobs/api';
 import { useJobText } from '../employer-jobs/jobText';
+import { useRankedApplicants } from '../employer-applicants/api';
+import { ApplicantMatchSection } from '../employer-applicants/ApplicantMatch';
+import { DecisionPanel } from '../employer-applicants/DecisionPanel';
+import { APPLICANT_SORTS, type ApplicantSort, type RankedApplicant } from '../employer-applicants/types';
+import { GapChips, ReasonList, ScoreBar } from '../matching/parts';
 import { useOccupationName } from '../seeker-profile/api';
 import { useExperienceText, useWageText } from '../seeker-profile/profileText';
-import { useApplicant, useApplicantCounts, useApplicants, useDecide } from './api';
+import { useApplicant, useApplicantCounts } from './api';
 import { ApplicationStatusBadge, Timeline } from './parts';
-import { APPLICANT_TABS, type ApplicantBrief, type ApplicantDetail, type ApplicantTab, type Decision } from './types';
+import { APPLICANT_TABS, type ApplicantBrief, type ApplicantDetail, type ApplicantTab } from './types';
 
 const TABS = Object.keys(APPLICANT_TABS) as ApplicantTab[];
 
 /**
- * View: the applicants of one of the employer's posts (/employer/jobs/:id/applicants): tabs by status, the list, and
- * the opened application with the phone number and the decisions. Opening an application marks it "viewed".
+ * View: the applicants of one of the employer's posts (/employer/jobs/:id/applicants): tabs by status, the list
+ * ranked by match (M3-2) with each person's score, top reasons and gaps, and the opened application with the phone
+ * number, the whole match and the quick actions. Opening an application marks it "viewed".
  */
 export function ApplicantsPage() {
   const { t, i18n } = useTranslation();
@@ -36,20 +32,20 @@ export function ApplicantsPage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as ApplicantTab) : 'TO_REVIEW';
+  const sort: ApplicantSort = params.get('sort') === 'applied' ? 'APPLIED' : 'MATCH';
   const openId = params.get('open');
   const job = useJob(id);
   const text = useJobText();
   const counts = useApplicantCounts(id);
-  const list = useApplicants(id, APPLICANT_TABS[tab]);
-  const occupationName = useOccupationName();
-  const experienceText = useExperienceText();
+  const list = useRankedApplicants(id, APPLICANT_TABS[tab], sort);
   const title = job.data ? text.title(job.data) : '';
   usePageTitle(t('applications.applicants.title'));
 
-  const select = (next: { tab?: ApplicantTab; open?: string | null }) => {
+  const select = (next: { tab?: ApplicantTab; sort?: ApplicantSort; open?: string | null }) => {
     const values: Record<string, string> = {};
     const nextTab = next.tab ?? tab;
     if (nextTab !== 'TO_REVIEW') values.tab = nextTab;
+    if ((next.sort ?? sort) === 'APPLIED') values.sort = 'applied';
     const nextOpen = next.open === undefined ? openId : next.open;
     if (nextOpen) values.open = nextOpen;
     setParams(values, { replace: true });
@@ -98,8 +94,27 @@ export function ApplicantsPage() {
           })}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
-          <div className={openId ? 'max-lg:hidden' : ''}>
+        <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
+          <div className={`space-y-3 ${openId ? 'max-lg:hidden' : ''}`}>
+            <div
+              role="group"
+              aria-label={t('applications.applicants.sort.label')}
+              className="flex gap-1 rounded-xl border border-line bg-white p-1"
+            >
+              {APPLICANT_SORTS.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={name === sort}
+                  onClick={() => select({ sort: name })}
+                  className={`focus-ring min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                    name === sort ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {t(`applications.applicants.sort.${name}`)}
+                </button>
+              ))}
+            </div>
             {list.isPending ? (
               <Spinner />
             ) : list.isError ? (
@@ -108,60 +123,20 @@ export function ApplicantsPage() {
               <Card className="text-center text-muted">{t(`applications.applicants.empty.${tab}`)}</Card>
             ) : (
               <ul className="space-y-3">
-                {items.map((item) => {
-                  const person = item.applicant;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => select({ open: item.id })}
-                        aria-current={item.id === openId ? 'true' : undefined}
-                        className={`focus-ring w-full rounded-xl border bg-white p-4 text-left hover:border-brand ${
-                          item.id === openId ? 'border-brand ring-2 ring-brand/20' : 'border-line'
-                        }`}
-                      >
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-ink">
-                            {person?.fullName ?? t('applications.applicants.noProfile')}
-                          </span>
-                          {item.status === 'APPLIED' ? (
-                            <Badge>{t('applications.applicants.new')}</Badge>
-                          ) : (
-                            <ApplicationStatusBadge status={item.status} />
-                          )}
-                        </span>
-                        {person && (
-                          <span className="mt-1 block text-sm text-muted">
-                            {[
-                              occupationName(person.primaryOccupation),
-                              person.experienceYears == null ? null : experienceText(person.experienceYears),
-                              person.homeArea,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        )}
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                          {t('applications.applicants.appliedOn', { date: formatDate(item.appliedAt, language) })}
-                          {item.badges.length > 0 && (
-                            <Badge tone="success">
-                              {t('applications.applicants.verifiedCount', {
-                                count: item.badges.length,
-                                number: formatNumber(item.badges.length, language),
-                              })}
-                            </Badge>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+                {items.map((item) => (
+                  <ApplicantRow
+                    key={item.applicationId}
+                    item={item}
+                    selected={item.applicationId === openId}
+                    onOpen={() => select({ open: item.applicationId })}
+                  />
+                ))}
               </ul>
             )}
             {list.hasNextPage && (
               <Button
                 variant="secondary"
-                className="mt-3 w-full"
+                className="w-full"
                 loading={list.isFetchingNextPage}
                 onClick={() => void list.fetchNextPage()}
               >
@@ -184,6 +159,78 @@ export function ApplicantsPage() {
   );
 }
 
+/**
+ * One applicant in the list: the name (a button that opens the application; it covers the card), the status, the
+ * score with the top two reasons, and what they lack as chips.
+ */
+function ApplicantRow({ item, selected, onOpen }: { item: RankedApplicant; selected: boolean; onOpen: () => void }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'bn';
+  const occupationName = useOccupationName();
+  const experienceText = useExperienceText();
+  const person = item.applicant;
+  const name = person?.fullName ?? item.displayName ?? t('applications.applicants.noProfile');
+  return (
+    <li
+      className={`relative rounded-xl border bg-white p-4 hover:border-brand ${
+        selected ? 'border-brand ring-2 ring-brand/20' : 'border-line'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="min-w-0 font-semibold break-words text-ink">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-current={selected ? 'true' : undefined}
+            className="focus-ring rounded text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:text-brand"
+          >
+            {name}
+          </button>
+        </h2>
+        {item.status === 'APPLIED' ? (
+          <Badge>{t('applications.applicants.new')}</Badge>
+        ) : (
+          <ApplicationStatusBadge status={item.status} />
+        )}
+      </div>
+      {person && (
+        <p className="mt-1 text-sm text-muted">
+          {[
+            occupationName(person.primaryOccupation),
+            person.experienceYears == null ? null : experienceText(person.experienceYears),
+            person.homeArea,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
+      {item.match && (
+        <div className="mt-3 space-y-2">
+          <ScoreBar score={item.match.score} />
+          <ReasonList
+            reasons={item.match.reasons}
+            reader="employer"
+            limit={2}
+            label={t('applications.applicants.reasons')}
+          />
+          <GapChips gaps={item.match.gaps} limit={2} label={t('applications.applicants.gaps')} />
+        </div>
+      )}
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        {t('applications.applicants.appliedOn', { date: formatDate(item.appliedAt, language) })}
+        {item.badges.length > 0 && (
+          <Badge tone="success">
+            {t('applications.applicants.verifiedCount', {
+              count: item.badges.length,
+              number: formatNumber(item.badges.length, language),
+            })}
+          </Badge>
+        )}
+      </p>
+    </li>
+  );
+}
+
 function ApplicantPanel({ applicationId, onClose }: { applicationId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const detail = useApplicant(applicationId);
@@ -203,8 +250,6 @@ function ApplicantDetailCard({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
-  const decide = useDecide(detail.id);
-  const [note, setNote] = useState('');
   const person = detail.applicant;
 
   return (
@@ -239,6 +284,7 @@ function ApplicantDetailCard({
         detail.status === 'WITHDRAWN' && <Alert tone="info">{t('applications.applicants.withdrawnNote')}</Alert>
       )}
 
+      {detail.status !== 'WITHDRAWN' && <ApplicantMatchSection applicationId={detail.id} />}
       {person && <ApplicantFacts person={person} />}
       {detail.badges.length > 0 && (
         <section>
@@ -247,34 +293,7 @@ function ApplicantDetailCard({
         </section>
       )}
 
-      {detail.allowedDecisions.length > 0 && (
-        <section className="space-y-3 border-t border-line pt-4">
-          <h3 className="font-bold text-ink">{t('applications.applicants.decide')}</h3>
-          <TextAreaField
-            label={t('applications.applicants.note')}
-            optional={t('common.optional')}
-            hint={t('applications.applicants.noteHint')}
-            rows={2}
-            maxLength={300}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <div className="flex flex-wrap gap-2">
-            {detail.allowedDecisions.map((decision: Decision) => (
-              <Button
-                key={decision}
-                variant={decision === 'NOT_SELECTED' ? 'danger' : decision === 'HIRED' ? 'primary' : 'secondary'}
-                loading={decide.isPending && decide.variables?.status === decision}
-                disabled={decide.isPending}
-                onClick={() => decide.mutate({ status: decision, note }, { onSuccess: () => setNote('') })}
-              >
-                {t(`applications.applicants.decisions.${decision}`)}
-              </Button>
-            ))}
-          </div>
-          <ErrorAlert error={decide.error} />
-        </section>
-      )}
+      <DecisionPanel detail={detail} />
 
       <section className="border-t border-line pt-4">
         <h3 className="mb-3 font-bold text-ink">{t('applications.applicants.history')}</h3>
