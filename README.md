@@ -1,5 +1,56 @@
 # Kaaj
 
+## Start Kaaj locally
+
+From the project folder, run the command for your machine.
+
+| System | Command |
+| --- | --- |
+| Windows PowerShell | `.\start.cmd` |
+| Windows Command Prompt | `start.cmd` |
+| macOS or Linux | `sh start.sh` |
+
+Open the **Frontend ready** URL printed by the launcher. It starts Docker, waits for PostgreSQL,
+starts the Spring Boot API with the `dev` profile, then checks the Vite page and its connection to the API.
+Rerunning the command reuses healthy services. The launcher creates an empty development database on
+first use. Run the job generator separately if you want sample posts.
+
+The first run needs internet access for any missing dependencies.
+
+- The launcher uses Node.js 24+ with npm and a JDK 25+. If either is missing, it downloads and checks
+  the corresponding runtime under `target/tools` on x64 and ARM64. The Maven wrapper fetches Maven
+  and the Java dependencies.
+- Windows uses WinGet to install Docker Desktop. macOS uses Homebrew. On Ubuntu, Debian and Fedora,
+  the launcher can install Docker Engine and Compose using APT or DNF. It can also use an existing
+  Docker Desktop or Engine installation. Other distributions need Docker with Compose on PATH.
+- Complete any administrator or Docker Desktop first-run prompts. If the installer requires a reboot,
+  run the same command after restarting. On Linux the launcher may ask for `sudo` for package installation,
+  starting Docker, or access to the local Docker socket.
+
+### Automatic dependency repair
+
+Run the same startup command after a failed install. The launcher checks npm, Java and the Java
+compiler, and replaces damaged local runtimes with verified downloads. Before starting Vite it
+checks the dependency tree, package entry files and native bindings. If a check fails, it restores
+packages from `web/package-lock.json` with `npm ci`. If the installation or validation fails,
+the launcher restores the previous packages.
+
+For Maven download failures the launcher retries once with forced updates. For a damaged Maven
+distribution or archive it downloads fresh copies into `target/kaaj-maven` and reuses that cache
+on later launches. The original startup log is saved with a `.failed` suffix before the retry.
+
+### Local settings
+
+The launcher keeps your existing `.env`. On a fresh checkout it generates random values for missing
+`DB_PASSWORD` and `KAAJ_CODE_SECRET`. Restore your original settings before reconnecting to an existing
+database. Optional mail, Google, AI and initial admin settings are in `.env.example`.
+
+The default ports are 5433 for PostgreSQL, 8080 or 8081 for the API and 5173 for the frontend.
+The launcher remembers available ports in `target/generator-ports.json`. To pin ports, set
+`KAAJ_DB_PORT`, `KAAJ_BACKEND_PORT` or `KAAJ_FRONTEND_PORT` in the shell or `.env`.
+Shell values take precedence. See `target/generator-backend.log` and `target/generator-frontend.log`
+for startup details.
+
 ## Employer approval and training certificates
 
 Employers save their business and contact details, then submit the profile for admin review. Seekers can upload private vocational or training certificates. Job requirements and badges use the trade covered by the certificate. Kaaj excludes government-issued documents from these workflows.
@@ -8,29 +59,15 @@ When upgrading a database that already ran migrations above V131, enable Flyway 
 
 ## Submit 20 bilingual jobs as an employer
 
-Use the same command on Windows, macOS and Linux. Install a JDK 25, Node.js 24 or later with npm,
-and Docker Desktop or Docker Engine with Compose. From the `Kaaj` folder, run this once per batch.
+With Node.js 24+ on PATH, run this once per batch from the `Kaaj` folder.
 
 ```sh
 node scripts/generate-jobs.mjs
 ```
 
-The launcher locates the checkout from the script path. It tries to start Docker if necessary,
-starts PostgreSQL, runs Spring Boot with the `dev` profile using the included Maven wrapper, and
-starts Vite. It runs `npm ci` when Vite is missing. On Linux the current user needs permission to
-use Docker. The first run may download dependencies.
-
-On a fresh checkout without a local `.env`, the launcher creates one with random values for missing
-`DB_PASSWORD` and `KAAJ_CODE_SECRET`. It preserves existing files. If you are reconnecting to an existing
-database, restore its original secrets first. Each new local database needs its own employer account.
-Optional mail, Google, AI and initial admin settings are in `.env.example`.
-
-Use the addresses printed in the terminal. The launcher prefers database port 5433, backend ports
-8080 or 8081, and frontend port 5173. If occupied, it chooses free ports and remembers them in
-`target/generator-ports.json`. Services stay running and later runs reuse them. To require particular
-ports, set `KAAJ_DB_PORT`, `KAAJ_BACKEND_PORT` or `KAAJ_FRONTEND_PORT` in your shell or local `.env`.
-Shell values override the same keys in the file. Startup logs are in `target/generator-backend.log`
-and `target/generator-frontend.log`.
+The generator uses the same services, settings and ports as [the local launcher](#start-kaaj-locally).
+It can also start the services directly if a JDK 25+, npm and Docker with Compose are installed and
+accessible to your user. Each database needs its own employer account.
 
 1. Enter the email for the local employer account that should own the jobs.
 2. Enter its password at the hidden prompt. A successful sign-in immediately submits the batch.

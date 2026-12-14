@@ -1,5 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
+import {
+  closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,19 +10,21 @@ import { freePort, localConfig, portNumber, readPorts } from './local-config.mjs
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const web = join(root, 'web');
 const cache = join(root, 'target', 'generator-ports.json');
+const mavenCache = join(root, 'target', 'kaaj-maven');
 const windows = process.platform === 'win32';
 
-export function mavenCommand(platform) {
+export function mavenCommand(platform, useLocalCache = false) {
   // The Git checkout need not have the executable bit set on mvnw.
   const wrapper = platform === 'win32' ? '.\\mvnw.cmd' : 'sh ./mvnw';
-  return `${wrapper} spring-boot:run "-Dspring-boot.run.profiles=dev"`;
+  const recovery = useLocalCache ? ' "-Dmaven.repo.local=target/kaaj-maven/repository"' : '';
+  return `${wrapper}${recovery} spring-boot:run "-Dspring-boot.run.profiles=dev"`;
 }
 
-function probe(command, timeout = 5000) {
-  return spawnSync(command, { cwd: root, shell: true, windowsHide: true, encoding: 'utf8', timeout });
+export function probe(command, timeout = 5000, cwd = root) {
+  return spawnSync(command, { cwd, shell: true, windowsHide: true, encoding: 'utf8', timeout });
 }
 
-function run(command, cwd = root, env = {}) {
+export function run(command, cwd = root, env = {}) {
   console.log(`> ${command}`);
   const result = spawnSync(command, {
     cwd, env: { ...process.env, ...env }, shell: true, windowsHide: true, stdio: 'inherit',
@@ -28,13 +32,24 @@ function run(command, cwd = root, env = {}) {
   if (result.status !== 0) throw new Error(`Could not run ${command}`);
 }
 
-function checkJdk() {
-  const compiler = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'javac') : 'javac';
-  const result = spawnSync(compiler, ['-version'], { windowsHide: true, encoding: 'utf8' });
+// Ask javac for its actual JDK so Maven also uses it if PATH points java at an older runtime.
+export function jdkHome(compiler) {
+  const result = spawnSync(compiler, ['-J-XshowSettings:properties', '-version'], {
+    windowsHide: true, encoding: 'utf8', timeout: 15000,
+  });
   const major = /javac (\d+)/.exec(`${result.stdout} ${result.stderr}`)?.[1];
-  if (!major || Number(major) < 25) {
-    throw new Error('Kaaj needs JDK 25. Set JAVA_HOME to your JDK or put javac on PATH.');
-  }
+  if (result.status !== 0 || !major || Number(major) < 25) return;
+  const home = /java\.home = (.+)/.exec(result.stderr)?.[1].trim();
+  if (!home) return;
+  const runtime = spawnSync(join(home, 'bin', 'java'), ['-version'], {
+    windowsHide: true, encoding: 'utf8', timeout: 15000,
+  });
+  if (runtime.status === 0 && Number(/version "(\d+)/.exec(runtime.stderr)?.[1]) >= 25) return home;
+}
+
+export function findJdk() {
+  const configured = process.env.JAVA_HOME;
+  return (configured && jdkHome(join(configured, 'bin', 'javac'))) || jdkHome('javac');
 }
 
 async function waitFor(check, message, seconds) {
@@ -46,7 +61,7 @@ async function waitFor(check, message, seconds) {
   throw new Error(message);
 }
 
-async function start(name, command, cwd, env, ready) {
+async function start(name, command, cwd, env, ready, repair) {
   const log = join(root, 'target', `generator-${name}.log`);
   mkdirSync(join(root, 'target'), { recursive: true });
   const output = openSync(log, 'w');
@@ -61,10 +76,66 @@ async function start(name, command, cwd, env, ready) {
   let failed = false;
   child.once('error', () => { failed = true; });
   const failure = `Could not start the ${name}. See ${log}`;
-  await waitFor(() => {
-    if (failed || child.exitCode !== null) throw new Error(failure);
-    return ready();
-  }, failure, 300);
+  const stopped = () => failed || child.exitCode !== null || child.signalCode !== null;
+  await waitFor(() => stopped() || ready(), failure, 300);
+  if (!stopped()) return;
+
+  // Only retry after the first process has exited. A slow, still-running server may own the port.
+  const retry = repair?.(readFileSync(log, 'utf8'));
+  if (!retry) throw new Error(failure);
+  copyFileSync(log, log + '.failed');
+  await start(name, retry.command, cwd, { ...env, ...retry.env }, ready);
+}
+
+export function mavenFailure(log) {
+  const damagedArchive = /zip END header|zip file is empty|ZipException|invalid (?:CEN|LOC) header|error in opening zip file|(?:invalid|corrupt) (?:jar|archive)/i;
+  const damagedPom = /non-parseable .*POM.*(?:\.m2|kaaj-maven)[\\/]repository[\\/]/i;
+  const missingWrapper = /wrapper[\\/]dists.*(?:not recognized|not found|cannot find|No such file)|Cannot start maven from wrapper|org\.codehaus\.plexus\.classworlds\.launcher\.Launcher/i;
+  if (damagedArchive.test(log) || damagedPom.test(log) || missingWrapper.test(log)) return 'corrupt';
+  const cachedFailure = /was cached in the local repository|resolution (?:is|will) not be reattempted/i;
+  const failedDownload = /Could not transfer artifact|Could not resolve dependencies for project|PluginResolutionException|DependencyResolutionException/i;
+  if (cachedFailure.test(log) || failedDownload.test(log)) return 'resolution';
+}
+
+function repairMaven(log) {
+  const problem = mavenFailure(log);
+  if (!problem) return;
+  if (problem === 'resolution') {
+    console.log('Retrying Maven dependency resolution with forced updates...');
+    return { command: mavenCommand(process.platform, existsSync(mavenCache)) + ' -U' };
+  }
+  // Keep the user's shared .m2 intact. The wrapper and artifacts both need a fresh cache.
+  console.log('Damaged Maven files detected. Downloading fresh copies under target/kaaj-maven...');
+  if (existsSync(mavenCache)) renameSync(mavenCache, mavenCache + '.broken-' + Date.now());
+  mkdirSync(mavenCache, { recursive: true });
+  return { command: mavenCommand(process.platform, true), env: { MAVEN_USER_HOME: mavenCache } };
+}
+
+function installFrontend() {
+  console.log('Restoring frontend dependencies from web/package-lock.json...');
+  // npm ci clears node_modules before fetching packages. Keep the old tree until the new one works.
+  const modules = join(web, 'node_modules');
+  const previous = join(root, 'target', `kaaj-npm-backup-${process.pid}-${Date.now()}`);
+  const hasBackup = existsSync(modules);
+  if (hasBackup) renameSync(modules, previous);
+  try {
+    run('npm ci --include=dev --include=optional --no-audit --no-fund', web);
+    run('node check-dependencies.mjs', web);
+  } catch (error) {
+    if (hasBackup) {
+      rmSync(modules, { recursive: true, force: true });
+      renameSync(previous, modules);
+      console.warn('Frontend repair failed. Restored the previous packages.');
+    }
+    throw error;
+  }
+  if (hasBackup) rmSync(previous, { recursive: true, force: true });
+}
+
+function frontendHealthy() {
+  return existsSync(join(web, 'node_modules', '.bin', windows ? 'vite.cmd' : 'vite')) &&
+    probe('npm ls --all --include=dev --silent', 60000, web).status === 0 &&
+    probe('node check-dependencies.mjs', 30000, web).status === 0;
 }
 
 function desktopFallback() {
@@ -85,18 +156,41 @@ function desktopFallback() {
   return true;
 }
 
-async function docker() {
-  if (probe('docker --version').status !== 0) throw new Error('Install Docker with Compose and put docker on PATH.');
-  const ready = () => probe('docker info').status === 0;
-  if (!ready()) {
-    console.log('Starting Docker…');
-    const message = 'Start Docker Desktop or Docker Engine and check that this user can run docker info.';
-    if (probe('docker desktop start --detach', 15000).status !== 0 && !desktopFallback()) throw new Error(message);
-    await waitFor(ready, message, 180);
-  }
+export function composeCommand() {
   if (probe('docker compose version').status === 0) return 'docker compose';
   if (probe('docker-compose version').status === 0) return 'docker-compose';
-  throw new Error('Install Docker Compose to start the Kaaj database.');
+}
+
+async function docker(allowSudo) {
+  if (probe('docker --version').status !== 0) throw new Error('Install Docker with Compose and put docker on PATH.');
+  const canElevate = allowSudo && process.platform === 'linux' && process.getuid() !== 0;
+  let prefix = '';
+  const ready = () => {
+    const result = probe(`${prefix}docker info`, 10000);
+    if (result.status === 0) return true;
+    if (/WSL integration/i.test(result.stderr)) {
+      throw new Error('Enable this distribution in Docker Desktop > Settings > Resources > WSL integration, or use start.cmd on Windows.');
+    }
+    if (canElevate && !prefix && /permission denied/i.test(result.stderr) && /\/run\/docker\.sock/.test(result.stderr)) {
+      console.log('The local Docker socket requires administrator access. Using sudo for Docker only.');
+      run('sudo -v');
+      prefix = 'sudo -n --preserve-env=KAAJ_DB_PORT,DB_PASSWORD,COMPOSE_PROJECT_NAME ';
+      return probe(`${prefix}docker info`, 10000).status === 0;
+    }
+    return false;
+  };
+  if (!ready()) {
+    console.log('Starting Docker…');
+    const message = 'Complete Docker Desktop setup or start Docker Engine, then check docker info and retry.';
+    if (probe('docker desktop start --detach', 15000).status !== 0 && !desktopFallback()) {
+      if (!canElevate || probe('systemctl cat docker.service').status !== 0) throw new Error(message);
+      run('sudo systemctl start docker');
+    }
+    await waitFor(ready, message, 180);
+  }
+  const compose = composeCommand();
+  if (!compose) throw new Error('Install Docker Compose to start the Kaaj database.');
+  return prefix + compose;
 }
 
 async function database(compose, config, previous) {
@@ -151,9 +245,9 @@ export async function servicePort(name, requested, saved, defaults, host, check)
   return { port, running: false };
 }
 
-export async function startServices() {
+export async function startServices({ allowSudo = false, javaHome } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Kaaj needs Node.js 24 or later.');
-  const compose = await docker();
+  const compose = await docker(allowSudo);
   const existingDb = !existsSync(join(root, '.env')) && Boolean(probe(`${compose} ps -a -q db`).stdout?.trim());
   const config = localConfig(root, process.env, existingDb);
   const previous = readPorts(cache);
@@ -164,11 +258,15 @@ export async function startServices() {
     '127.0.0.1', url => (sameDatabase || config.backend) && kaajReady(url));
   const api = `http://127.0.0.1:${backend.port}`;
   if (!backend.running) {
-    checkJdk();
-    await start('backend', mavenCommand(process.platform), root, {
+    javaHome ??= findJdk();
+    if (!javaHome) throw new Error('Kaaj needs JDK 25. Run start.cmd or sh start.sh to install it.');
+    const localCache = existsSync(mavenCache);
+    await start('backend', mavenCommand(process.platform, localCache), root, {
+      JAVA_HOME: javaHome,
+      ...(localCache && { MAVEN_USER_HOME: mavenCache }),
       SERVER_ADDRESS: '127.0.0.1', SERVER_PORT: String(backend.port), SPRING_DOCKER_COMPOSE_ENABLED: 'false',
       KAAJ_DB_PORT: String(db),
-    }, () => kaajReady(api));
+    }, () => kaajReady(api), repairMaven);
   }
   console.log(`Backend ready at ${api}`);
   const sameBackend = previous.backend
@@ -182,8 +280,14 @@ export async function startServices() {
   const frontend = `http://localhost:${ui.port}`;
   if (!ui.running) {
     if (probe('npm --version').status !== 0) throw new Error('Install npm with Node.js and put npm on PATH.');
-    if (!existsSync(join(web, 'node_modules', 'vite', 'bin', 'vite.js'))) run('npm ci', web);
-    await start('frontend', `npm run dev -- --port ${ui.port}`, web, { KAAJ_BACKEND: api }, () => webReady(frontend));
+    const healthy = frontendHealthy();
+    if (!healthy) installFrontend();
+    const command = `npm run dev -- --port ${ui.port}`;
+    await start('frontend', command, web, { KAAJ_BACKEND: api }, () => webReady(frontend), log => {
+      if (!healthy || !/MODULE_NOT_FOUND|ERR_DLOPEN_FAILED|Cannot find native binding|Cannot find package|Cannot find module/i.test(log)) return;
+      installFrontend();
+      return { command };
+    });
   }
   console.log(`Frontend ready at ${frontend}`);
   writeFileSync(cache, JSON.stringify({ db, backend: backend.port, frontend: ui.port }));
