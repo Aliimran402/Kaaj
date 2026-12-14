@@ -6,11 +6,9 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.lessThan;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -147,7 +145,7 @@ class MatchingFlowTests {
                 .andExpect(jsonPath("$.items[0].job.distanceKm").value(4.0))
                 .andExpect(jsonPath("$.items[0].job.employer.verified").value(true))
                 .andExpect(jsonPath("$.items[2].score", lessThan(0.6)))
-                // The truck driver's post asks for a heavy licence Rahim hasn't verified
+                // Rahim has a pickup driving certificate. The truck post requires truck training.
                 .andExpect(jsonPath("$.needDocuments").value(1))
                 .andExpect(jsonPath("$.nextCursor").doesNotExist());
     }
@@ -496,7 +494,7 @@ class MatchingFlowTests {
                 .andExpect(status().isOk());
     }
 
-    /** A verified licence or certificate (M1-1), written straight into the database. */
+    /** A verified private training certificate (M1-1), written straight into the database. */
     private void verifiedDocument(Account seeker, String code) {
         jdbc.sql("""
                         INSERT INTO seeker_document (user_id, doc_type, codes, status, checked_at, expires_on)

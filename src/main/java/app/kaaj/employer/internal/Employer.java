@@ -11,6 +11,7 @@ import app.kaaj.employer.EmployerSummary;
 import app.kaaj.employer.VerificationStatus;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.UuidV7;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -53,7 +54,7 @@ class Employer implements Persistable<UUID> {
     private Instant verifiedAt;
     private float trustScore;
     private Instant createdAt;
-    private Instant updatedAt;
+    @Column(name = "updated_at", nullable = false) private Instant updatedAt;
 
     // The id is set here, not by the database, so tell Spring Data whether the row exists yet (insert vs update).
     @Transient private boolean isNew = true;

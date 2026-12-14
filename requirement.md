@@ -623,8 +623,7 @@ Kaaj accepts private vocational and training certificates. Employers submit thei
     notification leads to the chat; Karim's message with a phone number arrives live with the number hidden; Rakib
     answers in Bangla with a number in Bangla digits (hidden too) and Karim sees it live; phone width; Rakib withdraws,
     and the chat closes for Karim at once and he is told. No errors in the console.
-- Remaining work to finish the project (all members' features; branch `fix/remaining-work` from main 2315678, built
-  2026-12-13/14, not committed yet). Each item closes an open point below:
+- Project audit fixes for all members' features on `Important-fixes`, integrated with PR #13 on 14 December 2026.
   - Closed-post page (M2-3, M2-1, M2-2): `GET /api/v1/jobs/{id}` now answers for a closed or paused post too, with
     `state` (OPEN, PAUSED, CLOSED) and `closedAt`. It still answers 404 for a post that was never live, or that is held
     or blocked. `/jobs/:id` shows a notice instead of the apply button. "My applications" and "Saved jobs" link to

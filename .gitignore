@@ -40,8 +40,7 @@ data/
 ### Local notes (never committed) ###
 /docs/
 CLAUDE.md
+REMAINING_WORK_REPORT.md
 
 # Downloaded Google OAuth client credentials
 client_secret_*.json
-
-REMAINING_WORK_REPORT.md

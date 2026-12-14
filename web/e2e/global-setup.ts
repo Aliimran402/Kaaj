@@ -19,6 +19,9 @@ export default async function globalSetup() {
   const jar = findJar();
   if (await reply(`${BASE}/`)) throw new Error(`Port ${E2E_PORT} is in use. Stop what runs there or set KAAJ_E2E_PORT.`);
 
+  const dbAddress = execFileSync('docker', ['compose', 'port', 'db', '5432'], { cwd: REPO, encoding: 'utf8' });
+  const dbPort = dbAddress.trim().match(/:(\d+)$/)?.[1];
+  if (!dbPort) throw new Error('Cannot determine the published port of the Compose database.');
   recreateDatabase();
   rmSync(OUTPUT, { recursive: true, force: true });
   mkdirSync(OUTPUT, { recursive: true });
@@ -30,7 +33,7 @@ export default async function globalSetup() {
       '-jar',
       jar,
       `--server.port=${E2E_PORT}`,
-      `--spring.datasource.url=jdbc:postgresql://localhost:5433/${E2E_DATABASE}`,
+      `--spring.datasource.url=jdbc:postgresql://localhost:${dbPort}/${E2E_DATABASE}`,
       '--spring.docker.compose.enabled=false',
       // Never e-mail the made-up addresses: the codes are read from the log
       '--kaaj.mail.log-only=true',

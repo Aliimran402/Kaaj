@@ -6,6 +6,88 @@ Employers save their business and contact details, then submit the profile for a
 
 When upgrading a database that already ran migrations above V131, enable Flyway out-of-order migration for the upgrade (the dev profile does this locally). V131 enables profile-only review. V370 retires older document types, removes licence requirements from existing posts, and clears affected reminders and matching data. Historical attachments remain inaccessible through the app. The [demo script](DEMO.md) includes a fictional private certificate.
 
+## Submit 20 bilingual jobs as an employer
+
+Use the same command on Windows, macOS and Linux. Install a JDK 25, Node.js 24 or later with npm,
+and Docker Desktop or Docker Engine with Compose. From the `Kaaj` folder, run this once per batch.
+
+```sh
+node scripts/generate-jobs.mjs
+```
+
+The launcher locates the checkout from the script path. It tries to start Docker if necessary,
+starts PostgreSQL, runs Spring Boot with the `dev` profile using the included Maven wrapper, and
+starts Vite. It runs `npm ci` when Vite is missing. On Linux the current user needs permission to
+use Docker. The first run may download dependencies.
+
+On a fresh checkout without a local `.env`, the launcher creates one with random values for missing
+`DB_PASSWORD` and `KAAJ_CODE_SECRET`. It preserves existing files. If you are reconnecting to an existing
+database, restore its original secrets first. Each new local database needs its own employer account.
+Optional mail, Google, AI and initial admin settings are in `.env.example`.
+
+Use the addresses printed in the terminal. The launcher prefers database port 5433, backend ports
+8080 or 8081, and frontend port 5173. If occupied, it chooses free ports and remembers them in
+`target/generator-ports.json`. Services stay running and later runs reuse them. To require particular
+ports, set `KAAJ_DB_PORT`, `KAAJ_BACKEND_PORT` or `KAAJ_FRONTEND_PORT` in your shell or local `.env`.
+Shell values override the same keys in the file. Startup logs are in `target/generator-backend.log`
+and `target/generator-frontend.log`.
+
+1. Enter the email for the local employer account that should own the jobs.
+2. Enter its password at the hidden prompt. A successful sign-in immediately submits the batch.
+   Invalid credentials and non-employer accounts receive `Email doesn't exist.` and create no posts.
+3. Check the status summary or open the **My jobs** link printed by the generator.
+   The generator signs its own session out. Your browser session is separate.
+
+The account needs a business profile. Kaaj holds posts as drafts until the employer is verified.
+Normal screening applies, so some posts may be under review. Published posts appear in job search
+at `/jobs` on the frontend. The batch endpoint is available only in the `dev` profile.
+
+Each successful run adds 20 posts with different occupations and locations, drawn from 30 occupations
+and 24 neighbourhoods. Each has Bangla and English titles and duties, skills, a map pin, openings,
+working hours, a daily or monthly wage range and a deadline 7–30 days away. The mix includes
+full-time, part-time and temporary work. A repeated role and location gets a bilingual team number
+if either title already exists. The whole batch commits together. Earlier posts are preserved.
+
+Pay and coordinates are illustrative. Edit `scripts/jobs/catalog.mjs` to customize the examples.
+
+### Manual startup
+
+The launcher normally handles startup. To start the services manually, first configure your
+`.env`, start Docker and run `docker compose up -d db` in `Kaaj`. Then use the commands for your
+shell in separate terminals. These examples assume ports 8081 and 5173 are free.
+
+**Windows PowerShell**
+
+```powershell
+$env:SERVER_PORT = '8081'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+```powershell
+cd web
+if (!(Test-Path node_modules\vite)) { npm ci }
+$env:KAAJ_BACKEND = 'http://127.0.0.1:8081'
+npm run dev
+```
+
+**macOS or Linux**
+
+```sh
+SERVER_PORT=8081 sh ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+```sh
+cd web
+test -d node_modules/vite || npm ci
+KAAJ_BACKEND=http://127.0.0.1:8081 npm run dev
+```
+
+Run the generator in a third terminal from `Kaaj`. For different manual ports, set the matching
+port preferences in that terminal.
+
+Run the generator checks without writing to the database with
+`node --test scripts/jobs/generate.test.mjs scripts/jobs/startup.test.mjs`.
+
 ## Email verification with Gmail
 
 New job seekers and employers register with their email and password, then enter the six-digit code sent by Kaaj. A correct code signs them in. Returning users sign in with their password. Codes expire after ten minutes. Resending requires a one-minute wait, and only the newest code is valid.

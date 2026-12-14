@@ -18,7 +18,7 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 
 | ID | Feature | Member | Status |
 |---|---|---|---|
-| – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend, reactivate and role change on the users page (branch `fix/remaining-work`) |
+| – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend, reactivate and role change on the users page (branch `Important-fixes`) |
 | M1-1 | Skill certification and document verification | Member-1: Imran | Merged (PR #4) |
 | M1-2 | Job seeker profile | Member-2: Shafin | Merged (PR #3) |
 | M1-3 | Employer profile and verification | Member-3: Ahsan | Merged (PR #2) |
@@ -34,8 +34,8 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 
 **All 12 features are on main** (M3-3 and M3-4 came with PR #12).
 
-The work still missing after the project audit is built on branch `fix/remaining-work`, which is not committed yet. See
-[Remaining work](#remaining-work-branch-fixremaining-work).
+The audit fixes and the job generator from PR #13 are together on `Important-fixes`. See
+[Audit fixes](#audit-fixes).
 
 What only people can do now:
 - review that branch;
@@ -56,7 +56,7 @@ What only people can do now:
   migrations: `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
   `V231__job_deadline`, `V240__saved_job_and_search` (M2-1: a PostGIS point on `job`, and `saved_job`),
   `V250__job_application` (M2-2), `V310__matching` (M3-1: the pgvector embeddings), `V320__application_interview`
-  (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). On `fix/remaining-work`:
+  (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). On `Important-fixes`:
   `V111__seeker_document_upload_key`, `V361__message_moderation` and `V362__message_case_decisions`. Events for
   listeners that run after the commit are also stored, in Spring Modulith's own `event_publication` table (not a
   Flyway migration).
@@ -92,7 +92,7 @@ Done:
 - Occupation and skill lists (`Taxonomy`, added with M1-2): 37 occupations and 50 skills, searchable in Bangla, Banglish
   and English. M2-1 adds matching for misspelt words ("draiver", "plambar") for job search.
 
-Built on `fix/remaining-work`:
+Built on `Important-fixes`:
 - **The rest of admin user management:** `/admin/users` suspends and reactivates accounts, and changes a role
   (job seeker ↔ employer, refused while the account holds data of its role), each with a reason and an audit entry.
 - **Deployment:** `.\mvnw.cmd -Pweb -DskipTests package` builds one jar with the web app in it (README, "Run as one
@@ -213,7 +213,7 @@ Done:
   raises a reminder event 30 days before.
 - Job requirements and matching use exact trade certificate codes such as `CERT:welder`.
 
-Built on `fix/remaining-work`: the spec's evaluation set (`CredentialReadingEvalTests`, 30 drawn sample documents);
+Built on `Important-fixes`: the spec's evaluation set (`CredentialReadingEvalTests`, 30 drawn sample documents);
 uploads and retakes take an `Idempotency-Key`, so a retried upload makes one document.
 
 Pending:
@@ -303,7 +303,7 @@ Done:
 - M2-2 has since put Shafin's `ApplyButton` in the place marked on the job page.
 
 Pending:
-- (Done on `fix/remaining-work`: `/jobs/{id}` shows closed and paused posts with a notice, and saved jobs link to every
+- (Done on `Important-fixes`: `/jobs/{id}` shows closed and paused posts with a notice, and saved jobs link to every
   post that has a page.)
 - Paths differ from the spec: `/api/v1/seeker/saved-jobs` (this repo's prefix, like `/seeker/documents`) instead of
   `/me/saved-jobs`, and the page `/seeker/saved-jobs` instead of `/saved`.
@@ -364,7 +364,7 @@ Changed by M2-1 (Imran, merged with PR #6):
 - `features/jobs/api.ts` has the search hooks.
 
 Pending:
-- (Done on `fix/remaining-work`: `/api/v1/jobs/{id}` answers for closed and paused posts with `state` and `closedAt`.)
+- (Done on `Important-fixes`: `/api/v1/jobs/{id}` answers for closed and paused posts with `state` and `closedAt`.)
 - The hooks for M3-5 and M3-6 are used now: screening listens to `JobSubmitted` (`kaaj.jobs.auto-publish` is
   false), and the assistant fills both languages for new posts.
 
@@ -445,7 +445,7 @@ Done:
   down). The recording is never stored, which is stronger than "deleted after 30 days".
 
 Pending:
-- Not tried with a real Gemini key yet. `VoiceReadEvalTests` (10 made-up transcripts, on `fix/remaining-work`) is
+- Not tried with a real Gemini key yet. `VoiceReadEvalTests` (10 made-up transcripts, on `Important-fixes`) is
   ready for one; use only made-up voice notes.
 - The words appear as you speak only in Chrome and Edge; in Firefox and Safari people type them.
 
@@ -478,7 +478,7 @@ Done:
   notification rows); the shared header (`AppLayout`, `UserMenu`) and routes.
 
 Pending:
-- (Done on `fix/remaining-work`: messages can be reported to M3-6's queue, and read notifications are deleted after
+- (Done on `Important-fixes`: messages can be reported to M3-6's queue, and read notifications are deleted after
   90 days.)
 - The chat limit and the live streams are kept in one server's memory. With more than one server, the live updates
   need a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
@@ -495,7 +495,7 @@ Done:
   flag fee requests, contacts, unfair requirements and very long days.
 - "Use this draft" fills the M2-3 form for the employer to check. 20 drafts a day per employer.
 
-Pending: run the evaluation set (`JobDraftEvalTests`, on `fix/remaining-work`) with a key. The assistant now also helps
+Pending: run the evaluation set (`JobDraftEvalTests`, on `Important-fixes`) with a key. The assistant now also helps
 finish a saved draft.
 
 ### M3-6 Scam screening and moderation
@@ -511,7 +511,7 @@ Done:
   entry.
 - New module `trust` (event `JobRemovedAsScam`); migration V360.
 
-On `fix/remaining-work`:
+On `Important-fixes`:
 - Suspending an employer takes all their posts offline; reactivating brings them back paused.
 - Chat messages can be reported, and an admin removes the message, or removes it and suspends the sender.
 - The evaluation set `ScamReviewEvalTests`.
@@ -523,9 +523,9 @@ Pending: run the evaluation set with a key.
 Deleting an account handles this feature's rows: the `trust` module's `AccountDeleted` listener removes the cases about
 an employer's posts and the reports an account sent (see [Admin account deletion](#admin-account-deletion)).
 
-## Remaining work (branch `fix/remaining-work`)
+## Audit fixes
 
-Built on 13–14 December 2026 from main 2315678, not committed yet. Details, API and codes are in
+Branch `Important-fixes` includes the changes from `main` through PR #13. Details, API and codes are in
 [requirement.md](requirement.md).
 
 - **Pages and posts:**
@@ -562,7 +562,7 @@ Changes in teammates' code (for the pull request):
 
 ## Suggested order from here
 
-1. Review `fix/remaining-work` and merge it (each member checks the changes in their own code, above).
+1. Review `Important-fixes` and merge it (each member checks the changes in their own code, above).
 2. Run the AI evaluation sets with a key (`.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`), and note the scores.
 3. Rehearse the demo ([DEMO.md](DEMO.md)), then `FINAL`.
 

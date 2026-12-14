@@ -9,8 +9,8 @@ import jakarta.persistence.*;
 @Table(name = "email_code")
 class EmailCode {
     @Id private UUID id;
-    private String email;
-    private String purpose;
+    @Column(nullable = false) private String email;
+    @Column(nullable = false) private String purpose;
     private String codeHash;
     private Instant expiresAt;
     private int attempts;
