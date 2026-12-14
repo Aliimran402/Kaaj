@@ -1,6 +1,8 @@
 # End-to-end tests (Playwright)
 
-**5 of 5 tests passed in Microsoft Edge** on the packaged `Important-fixes` app in the 14 December 2026 status check.
+**5 of 5 tests passed in Microsoft Edge** on 14 December 2026 using the packaged app at `a11c5b2`.
+Only Markdown files changed between that [recorded run](../../PROJECT_CONTEXT.md#verification-results)
+and the merge into `main` at `1579bf4`.
 
 | Browser scenario | What the test checks |
 | --- | --- |
@@ -16,7 +18,7 @@ browser sessions. These interactions are outside the five automated scenarios.
 
 ## Run the tests
 
-Start Docker and configure the root `.env` using the [local setup instructions](../../README.md#start-kaaj-locally).
+Start Docker and configure the root `.env` using the [manual setup instructions](../../README.md#manual-startup).
 Use a PowerShell session with Java 25, Node.js 24 or later and npm available. Run these commands from the repository root.
 If the launcher has already started PostgreSQL, skip the `docker compose up -d` command.
 

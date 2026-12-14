@@ -3,9 +3,9 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-**14 December 2026 · `Important-fixes` · tested revision `a11c5b2`.** All 12 web features are implemented.
-[PR #14](https://github.com/Aliimran402/Kaaj/pull/14) is open and mergeable. It includes the job generator
-from `main` through PR #13. The audit fixes, revised certificate scope and startup scripts await review and merge.
+**14 December 2026 · `main` · merge commit `1579bf4`.** All 12 web features are implemented.
+PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
+merged the audit fixes, private certificate workflow, employer profile review and startup scripts into `main`.
 
 See [verification results](#verification-results) for the test counts and live Gemini scores,
 [remaining work](#remaining-work) for submission tasks, and [requirement.md](requirement.md) for the detailed rules and APIs.
@@ -21,7 +21,7 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 
 | ID | Feature | Member | Integration history |
 |---|---|---|---|
-| – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend, reactivate and role change on the users page (branch `Important-fixes`) |
+| – | Shared setup and account management | All | Sign-up, login and roles (PR #1), file storage (PR #2), Gmail verification and Google sign-in (PR #8), account deletion with an email notice and ban (PR #11), suspension, reactivation and role changes (PR #14) |
 | M1-1 | Private vocational and training certificates | Member-1: Imran | PR #4, revised in PR #14 |
 | M1-2 | Job seeker profile | Member-2: Shafin | Merged (PR #3) |
 | M1-3 | Employer profile and admin approval | Member-3: Ahsan | PR #2, revised in PR #14 |
@@ -36,7 +36,7 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M3-6 | Scam screening and moderation | Member-3: Ahsan | Merged (PR #11; web only) |
 
 The original 12 features reached `main` by PR #12. The descriptions below include the
-[audit fixes](#audit-fixes) in PR #14. On this branch, admins review employer business and contact details.
+[audit fixes](#audit-fixes) from PR #14. Admins review employer business and contact details.
 Job seekers can submit private vocational or training certificates. Government document retrieval and verification,
 including BRTA driving licence checks, are outside the project scope.
 
@@ -53,7 +53,7 @@ including BRTA driving licence checks, are outside the project scope.
   migrations include `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
   `V231__job_deadline`, `V240__saved_job_and_search` (M2-1: a PostGIS point on `job`, and `saved_job`),
   `V250__job_application` (M2-2), `V310__matching` (M3-1: the pgvector embeddings), `V320__application_interview`
-  (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). On `Important-fixes`:
+  (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). PR #14 added
   `V111__seeker_document_upload_key`, `V131__employer_profile_review`, `V361__message_moderation`,
   `V362__message_case_decisions` and `V370__private_certificates_and_profile_review`. Spring Modulith stores
   events for listeners that run after commit in its own `event_publication` table.
@@ -89,13 +89,13 @@ Done:
 - Occupation and skill lists (`Taxonomy`, added with M1-2): 37 occupations and 50 skills, searchable in Bangla, Banglish
   and English. M2-1 adds matching for misspelt words ("draiver", "plambar") for job search.
 
-Built on `Important-fixes`:
-- **The rest of admin user management:** `/admin/users` suspends and reactivates accounts, and changes a role
-  (job seeker ↔ employer, refused while the account holds data of its role), each with a reason and an audit entry.
-- **Deployment:** `.\mvnw.cmd -Pweb -DskipTests package` builds one jar with the web app in it (README, "Run as one
-  app").
-- **Events:** kept in the database (`event_publication`), so none is lost if the app stops.
-- **End-to-end browser tests (Playwright):** `web/e2e`.
+PR #14 also added these capabilities.
+
+- Admins can suspend or reactivate accounts and change roles at `/admin/users`. Each action needs a reason
+  and creates an audit entry. A job seeker or employer can switch roles only after clearing data tied to the current role.
+- The [bundled build](README.md#run-as-one-app) packages the web app and backend in one jar.
+- Spring Modulith stores pending events in `event_publication` and retries unfinished deliveries on restart.
+- [Playwright tests](web/e2e/README.md) exercise the packaged app.
 
 Google sign-in is optional. Configure the web client and register the exact callback for each origin where it is used.
 See [Google sign-in setup](README.md#sign-in-with-google).
@@ -487,7 +487,8 @@ Done:
   entry.
 - New module `trust` (event `JobRemovedAsScam`); migration V360.
 
-On `Important-fixes`:
+PR #14 extended moderation to cover account suspension and reported messages.
+
 - Suspension takes the employer's live and paused posts offline. Reactivation restores those posts as paused.
   Posts removed by an admin stay removed.
 - Chat messages can be reported, and an admin removes the message, or removes it and suspends the sender.
@@ -501,8 +502,8 @@ an employer's posts and the reports an account sent (see [Admin account deletion
 
 ## Audit fixes
 
-Branch `Important-fixes` includes the changes from `main` through PR #13. Details, API and codes are in
-[requirement.md](requirement.md).
+[PR #14](https://github.com/Aliimran402/Kaaj/pull/14) merged into `main` on 14 December 2026.
+See [requirement.md](requirement.md) for the API changes, error codes and review rules.
 
 - **Review scope**
   - Admins review employer profiles directly. Private certificate badges use the trade code, such as `CERT:welder`.
@@ -543,8 +544,10 @@ Changes by member in PR #14
 
 ## Verification results
 
-These are the latest recorded checks for `Important-fixes` as of 14 December 2026. The standard Maven run
-discovered 335 tests. It ran 330 and skipped the five opt-in evaluations, which all passed in a separate run.
+The team recorded these results on 14 December 2026 at `a11c5b2`, before the PR #14 merge.
+Only Markdown files differ between that revision and merge commit `1579bf4`.
+The standard Maven run discovered 335 tests. It ran 330 and skipped the five opt-in evaluations,
+which all passed in a separate run. See [setup and test commands](requirement.md#local-setup-and-tests).
 
 | Check | Result | Coverage |
 | --- | --- | --- |
@@ -586,10 +589,9 @@ from the repository root in PowerShell. It sends the sample inputs to Gemini and
 
 ### Before submission
 
-1. Review [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) and merge it into `main` so the default branch includes the tested changes.
-2. Rehearse the [15-minute demo](DEMO.md) with separate employer, seeker and admin sessions. Check live microphone
+1. Rehearse the [15-minute demo](DEMO.md) from `main` with separate employer, seeker and admin sessions. Check live microphone
    input in Chrome or Edge, chat delivery, reporting, moderation and the fictional certificate.
-3. Finish the course report and slides. Use the results above and check the final materials against the course rubric.
+2. Finish the course report and slides. Use the results above and check the final materials against the course rubric.
 
 ### Optional follow-up
 
