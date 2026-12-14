@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
-import type { DocumentType, EmployerProfile, EmployerProfileInput } from './types';
+import type { EmployerProfile, EmployerProfileInput } from './types';
 
 // Controller (browser): the employer's own profile, through EmployerProfileController.
 // Pages call these hooks; they never call the server themselves.
@@ -32,20 +32,6 @@ export function useSaveProfile() {
   const keep = useKeepProfile();
   return useMutation({
     mutationFn: (input: EmployerProfileInput) => apiFetch<EmployerProfile>(PATH, { method: 'PUT', body: input }),
-    onSuccess: keep,
-  });
-}
-
-/** Uploads the trade licence or NID; the profile goes to the admin's queue. */
-export function useUploadDocument() {
-  const keep = useKeepProfile();
-  return useMutation({
-    mutationFn: ({ file, documentType }: { file: File; documentType: DocumentType }) => {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('documentType', documentType);
-      return apiFetch<EmployerProfile>(`${PATH}/document`, { method: 'POST', body: form });
-    },
     onSuccess: keep,
   });
 }

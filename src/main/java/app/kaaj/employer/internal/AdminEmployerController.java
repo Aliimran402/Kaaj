@@ -1,6 +1,5 @@
 package app.kaaj.employer.internal;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
@@ -11,10 +10,6 @@ import app.kaaj.shared.CursorPage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /** Controller: the admin's verification queue and decisions. Only ADMIN accounts reach /api/v1/admin/**. */
@@ -52,18 +47,6 @@ class AdminEmployerController {
     @GetMapping("/{id}")
     AdminEmployerView one(@PathVariable UUID id) {
         return AdminEmployerView.of(verification.get(id));
-    }
-
-    /** The uploaded trade licence or NID, shown inline in the browser (admins only). */
-    @GetMapping("/{id}/document")
-    ResponseEntity<byte[]> document(@PathVariable UUID id) {
-        EmployerVerificationService.Document document = verification.document(id);
-        String name = document.name() == null ? "document" : document.name();
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(document.mediaType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename(name, StandardCharsets.UTF_8).build().toString())
-                .body(document.bytes());
     }
 
     @PostMapping("/{id}/verification")

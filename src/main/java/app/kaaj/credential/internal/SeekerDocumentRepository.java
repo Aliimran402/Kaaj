@@ -18,10 +18,24 @@ import org.springframework.data.repository.query.Param;
 /** Model (data access) for the {@code seeker_document} table. */
 interface SeekerDocumentRepository extends JpaRepository<SeekerDocument, UUID> {
 
+    // Account erasure includes historical rows hidden by the entity's scope restriction.
+    interface StoredUpload {
+        UUID getId();
+        String getFileKey();
+    }
+
+    @Query(value = "select id, file_key as \"fileKey\" from seeker_document where user_id = :userId", nativeQuery = true)
+    List<StoredUpload> storedUploads(@Param("userId") UUID userId);
+
     /** One job seeker's documents, newest first. */
     List<SeekerDocument> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
+    boolean existsByUserId(UUID userId);
+
     Optional<SeekerDocument> findByIdAndUserId(UUID id, UUID userId);
+
+    /** The document whose current photo came with this Idempotency-Key (M1-1: uploads safe to retry). */
+    Optional<SeekerDocument> findByUploadKey(UUID uploadKey);
 
     List<SeekerDocument> findByUserIdInAndStatus(Collection<UUID> userIds, DocumentStatus status);
 

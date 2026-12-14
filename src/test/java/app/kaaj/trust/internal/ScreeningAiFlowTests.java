@@ -185,9 +185,7 @@ class ScreeningAiFlowTests {
                                  "contactPhone": "01712-345678", "contactEmail": "info@example.com"}"""))
                 .andExpect(status().isOk());
         byte[] bytes = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
-        String profile = mvc.perform(multipart("/api/v1/employer/profile/document")
-                        .file(new MockMultipartFile("file", "licence.pdf", "application/pdf", bytes))
-                        .param("documentType", "TRADE_LICENCE").session(employer).with(csrf()))
+        String profile = mvc.perform(post("/api/v1/employer/profile/submit").session(employer).with(csrf()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         mvc.perform(post("/api/v1/admin/employers/" + JsonPath.read(profile, "$.id") + "/verification")
                         .session(signIn("admin@test.kaaj", "Admin@12345")).with(csrf())

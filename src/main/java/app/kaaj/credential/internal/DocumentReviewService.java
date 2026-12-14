@@ -100,8 +100,7 @@ class DocumentReviewService {
         SeekerDocument document = lock(documentId);
         List<DocumentCode> confirmed = codes == null || codes.isEmpty() ? document.getCodes() : parse(codes);
         for (DocumentCode code : confirmed) {
-            boolean knownTrade = code.trade().map(trade -> taxonomy.occupation(trade).isPresent()).orElse(true);
-            if (!knownTrade) throw ApiException.badRequest("credential.code.invalid", code.value());
+            if (taxonomy.occupation(code.trade()).isEmpty()) throw ApiException.badRequest("credential.code.invalid", code.value());
         }
         LocalDate expiry = expiresOn != null ? expiresOn : document.getExpiresOn();
         Instant now = Instant.now();

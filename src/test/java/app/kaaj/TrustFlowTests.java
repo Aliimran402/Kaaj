@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -177,6 +178,12 @@ class TrustFlowTests {
         Account admin = admin();
         String id = idOf(create(employer, job("Warehouse helper", "Loading and packing at our warehouse."))
                 .andExpect(jsonPath("$.status").value("PUBLISHED")));
+        // Two more posts of the same employer: one live, one paused
+        String other = idOf(create(employer, job("Night guard", "Guard the warehouse at night.")));
+        String paused = idOf(create(employer, job("Packer", "Pack orders for delivery.")));
+        mvc.perform(patch(JOBS + "/" + paused).session(employer.session()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"PAUSE\"}"))
+                .andExpect(status().isOk());
 
         report(employer.session(), id, "FAKE_JOB").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("report.own-post"));
@@ -207,6 +214,14 @@ class TrustFlowTests {
                 .andExpect(jsonPath("$.job.status").value("BLOCKED"));
         assertThat(auditCount("USER_SUSPENDED", "user:" + employer.id())).isEqualTo(1);
 
+        // Not only the reported post: every live or paused post of the suspended employer goes offline
+        assertThat(jobStatus(other)).isEqualTo("BLOCKED/EMPLOYER_SUSPENDED");
+        assertThat(jobStatus(paused)).isEqualTo("BLOCKED/EMPLOYER_SUSPENDED");
+        assertThat(jobStatus(id)).isEqualTo("BLOCKED/REMOVED");
+        mvc.perform(get("/api/v1/jobs/" + other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/jobs").param("q", "guard"))
+                .andExpect(jsonPath("$.items[?(@.id == '%s')]".formatted(other)).isEmpty());
+
         // The employer's open session stops working, and they can't sign in again
         mvc.perform(get(JOBS).session(employer.session()))
                 .andExpect(status().isForbidden())
@@ -214,6 +229,26 @@ class TrustFlowTests {
         mvc.perform(post("/api/v1/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(employer.email(), PASSWORD)))
                 .andExpect(status().isForbidden());
+
+        // Reactivated from the users page: the posts the suspension took offline come back paused; the removed one
+        // stays removed
+        mvc.perform(post("/api/v1/admin/users/" + employer.id() + "/reactivate").session(admin.session()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Sent the real trade licence\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+        assertThat(jobStatus(other)).isEqualTo("PAUSED/null");
+        assertThat(jobStatus(paused)).isEqualTo("PAUSED/null");
+        assertThat(jobStatus(id)).isEqualTo("BLOCKED/REMOVED");
+        Account back = signIn(employer.email(), PASSWORD);
+        mvc.perform(patch(JOBS + "/" + other).session(back.session()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"RESUME\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PUBLISHED"));
+    }
+
+    private String jobStatus(String jobId) {
+        return jdbc.sql("SELECT status || '/' || coalesce(status_reason, 'null') FROM job WHERE id = :id")
+                .param("id", java.util.UUID.fromString(jobId)).query(String.class).single();
     }
 
     @Test
@@ -273,8 +308,7 @@ class TrustFlowTests {
                 .andExpect(status().isOk());
         byte[] bytes = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
         MockMultipartFile pdf = new MockMultipartFile("file", "licence.pdf", "application/pdf", bytes);
-        String profile = mvc.perform(multipart("/api/v1/employer/profile/document").file(pdf)
-                        .param("documentType", "TRADE_LICENCE").session(employer.session()).with(csrf()))
+        String profile = mvc.perform(post("/api/v1/employer/profile/submit").session(employer.session()).with(csrf()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         mvc.perform(post("/api/v1/admin/employers/" + JsonPath.read(profile, "$.id") + "/verification")
                         .session(admin().session()).with(csrf())

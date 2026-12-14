@@ -46,8 +46,7 @@ describe('JobFormPage', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     // 4. Requirements, and the preview shows the card job seekers will see
     await user.click(await screen.findByRole('button', { name: 'Light vehicle driving' }));
-    await user.selectOptions(screen.getByLabelText('Driving licence'), 'LIGHT');
-    await user.click(screen.getByLabelText('Must be a professional licence'));
+    await user.click(screen.getByRole('checkbox', { name: /Ask for a certificate/ }));
     expect(screen.getByText('৳15,000–20,000 / month')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Publish' }));
 
@@ -74,7 +73,7 @@ describe('JobFormPage', () => {
       remote: false,
       minExperienceYears: null,
       skills: ['Light vehicle driving'],
-      requiredDocuments: ['DRIVING_PRO_LIGHT'],
+      requiredDocuments: ['CERT:pickup-driver'],
       deadline: null,
     });
   }, 15_000); // four steps of typing: slow when every test file runs at once

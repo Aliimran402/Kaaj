@@ -11,6 +11,7 @@ import {
   Search,
   ShieldCheck,
   UserRound,
+  UsersRound,
 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,26 +71,28 @@ function GuestHome() {
   );
 }
 
-// `to`: the step is built, so it links to its page instead of saying "Coming soon".
-const NEXT_STEPS: Record<Role, readonly { key: 'one' | 'two' | 'three'; icon: typeof Search; to?: string }[]> = {
+// `to`: the step is built, so it links to its page instead of saying "Coming soon". `text`: its sentence (home.next.*).
+const NEXT_STEPS = {
   SEEKER: [
-    { key: 'one', icon: UserRound, to: '/seeker/profile' },
-    { key: 'two', icon: BadgeCheck, to: '/seeker/documents' },
-    { key: 'three', icon: Search, to: '/jobs' },
+    { text: 'home.next.SEEKER.one', icon: UserRound, to: '/seeker/profile' },
+    { text: 'home.next.SEEKER.two', icon: BadgeCheck, to: '/seeker/documents' },
+    { text: 'home.next.SEEKER.three', icon: Search, to: '/jobs' },
   ],
   EMPLOYER: [
-    { key: 'one', icon: Building, to: '/employer/profile' },
-    { key: 'two', icon: BriefcaseBusiness, to: '/employer/jobs' },
+    { text: 'home.next.EMPLOYER.one', icon: Building, to: '/employer/profile' },
+    { text: 'home.next.EMPLOYER.two', icon: BriefcaseBusiness, to: '/employer/jobs' },
     // M3-2: each post's applicants, ranked by fit, open from "My jobs"
-    { key: 'three', icon: ListOrdered, to: '/employer/jobs' },
+    { text: 'home.next.EMPLOYER.three', icon: ListOrdered, to: '/employer/jobs' },
   ],
-  // Two separate review queues: employers (M1-3) and job seekers' documents (M1-1)
+  // The review queues: employers (M1-3), job seekers' documents (M1-1), reported posts and messages (M3-6), and the
+  // accounts (M3-6)
   ADMIN: [
-    { key: 'one', icon: BadgeCheck, to: '/admin/verification' },
-    { key: 'two', icon: FileBadge, to: '/admin/documents' },
-    { key: 'three', icon: Flag },
+    { text: 'home.next.ADMIN.one', icon: BadgeCheck, to: '/admin/verification' },
+    { text: 'home.next.ADMIN.two', icon: FileBadge, to: '/admin/documents' },
+    { text: 'home.next.ADMIN.three', icon: Flag, to: '/admin/cases' },
+    { text: 'home.next.ADMIN.four', icon: UsersRound, to: '/admin/users' },
   ],
-};
+} as const satisfies Record<Role, readonly { text: string; icon: typeof Search; to?: string }[]>;
 
 function SignedInHome({ user }: { user: Me }) {
   const { t } = useTranslation();
@@ -154,14 +157,14 @@ function NextSteps({ role }: { role: Role }) {
     <Card>
       <h2 className="font-bold text-ink">{t('home.next.title')}</h2>
       <ul className="mt-4 divide-y divide-line">
-        {NEXT_STEPS[role].map(({ key, icon: Icon, to }) => (
-          <li key={key} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 sm:items-center">
+        {NEXT_STEPS[role].map(({ text, icon: Icon, to }) => (
+          <li key={text} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 sm:items-center">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
               <Icon aria-hidden className="size-5" />
             </span>
             {/* On phones the badge goes under the text, so the text keeps the full width. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <span className="text-sm text-ink">{t(`home.next.${role}.${key}`)}</span>
+              <span className="text-sm text-ink">{t(text)}</span>
               {to ? (
                 <ButtonLink to={to} variant="secondary" className="shrink-0">
                   {t('home.next.open')}

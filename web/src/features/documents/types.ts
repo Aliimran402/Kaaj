@@ -1,6 +1,6 @@
 // Model: the shapes of the credential module's data (M1-1), matching the server's view records (DocumentViews.java).
 
-export const DOCUMENT_TYPES = ['DRIVING_LICENCE', 'VOCATIONAL_CERT', 'TRAINING_CERT'] as const;
+export const DOCUMENT_TYPES = ['PRIVATE_VOCATIONAL_CERT', 'PRIVATE_TRAINING_CERT'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export type DocumentStatus = 'PENDING' | 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED' | 'EXPIRED';
@@ -15,15 +15,10 @@ export const REASON_CODES = [
   'LOW_CONFIDENCE',
   'NUMBER_FORMAT',
   'CATEGORY_UNKNOWN',
-  'EXPIRY_MISSING',
   'EXPIRED',
   'DUPLICATE',
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
-
-/** BRTA vehicle classes, lightest first (DocumentCode.LicenceClass). */
-export const LICENCE_CLASSES = ['MOTORCYCLE', 'THREE_WHEELER', 'LIGHT', 'MEDIUM', 'HEAVY'] as const;
-export type LicenceClass = (typeof LICENCE_CLASSES)[number];
 
 /** DocumentViews.DocumentView: one of the job seeker's own documents (GET /api/v1/seeker/documents). */
 export type SeekerDocument = {
@@ -67,7 +62,6 @@ export type CredentialReading = {
   holderNameLatin: string;
   number: string;
   category: string;
-  licenceType: 'PROFESSIONAL' | 'NON_PROFESSIONAL' | 'NOT_SHOWN';
   issueDate: string;
   expiryDate: string;
   confidence: {

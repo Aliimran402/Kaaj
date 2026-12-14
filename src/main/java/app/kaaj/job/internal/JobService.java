@@ -184,6 +184,31 @@ class JobService implements JobDirectory, JobModeration {
         return employers.findByOwner(ownerUserId).map(employer -> jobs.deleteAllByEmployerId(employer.id())).orElse(0);
     }
 
+    /**
+     * An admin suspended the employer ({@link app.kaaj.identity.AccountSuspended}): every live or paused post goes
+     * offline (BLOCKED, reason {@code EMPLOYER_SUSPENDED}), out of search, "Jobs for you" and applying, in the same
+     * transaction. Posts in review keep waiting for their own decision. Returns how many posts went offline.
+     */
+    int suspendAllOf(UUID ownerUserId) {
+        Instant now = now();
+        return employers.findByOwner(ownerUserId).map(employer -> (int) jobs
+                .lockByEmployer(employer.id(), EnumSet.of(JobStatus.PUBLISHED, JobStatus.PAUSED)).stream()
+                .filter(job -> job.suspendWithEmployer(now))
+                .count()).orElse(0);
+    }
+
+    /**
+     * An admin reactivated the employer ({@link app.kaaj.identity.AccountReactivated}): the posts the suspension took
+     * offline come back PAUSED, for the employer to resume (or close, if their time ran out). Returns how many.
+     */
+    int reactivateAllOf(UUID ownerUserId) {
+        Instant now = now();
+        return employers.findByOwner(ownerUserId).map(employer -> (int) jobs
+                .lockByEmployer(employer.id(), EnumSet.of(JobStatus.BLOCKED)).stream()
+                .filter(job -> job.reactivateWithEmployer(now))
+                .count()).orElse(0);
+    }
+
     /** "My jobs": newest first, optionally one status and a search in the titles (both languages). */
     @Transactional(readOnly = true)
     CursorPage<Job> list(UUID ownerUserId, JobStatus status, String query, String cursor, int size) {
@@ -216,12 +241,20 @@ class JobService implements JobDirectory, JobModeration {
         return counts;
     }
 
-    /** A published post whose 30 days aren't over, for the public job page; 404 for anything else. */
+    /**
+     * A post for the public job page with its state ({@link Job#publicState}): live, paused, or closed (closed or its
+     * time over). 404 for a post that was never public, is held for review or was blocked.
+     */
     @Transactional(readOnly = true)
-    Job getLive(UUID jobId) {
+    PublicPost getPublic(UUID jobId) {
         Instant now = now();
-        return jobs.findById(jobId).filter(job -> job.isLive(now)).orElseThrow(() -> ApiException.notFound("job.not-found"));
+        return jobs.findById(jobId)
+                .flatMap(job -> Optional.ofNullable(job.publicState(now)).map(state -> new PublicPost(job, state)))
+                .orElseThrow(() -> ApiException.notFound("job.not-found"));
     }
+
+    /** A post and how the public page shows it. */
+    record PublicPost(Job job, Job.PublicState state) {}
 
     @Transactional(readOnly = true)
     Optional<EmployerSummary> employer(UUID employerId) {
@@ -386,7 +419,7 @@ class JobService implements JobDirectory, JobModeration {
             throw ApiException.badRequest("job.category.unknown", occupation);
         }
         for (String code : details.requiredDocuments()) {
-            Optional<String> trade = DocumentCode.parse(code).flatMap(DocumentCode::trade);
+            Optional<String> trade = DocumentCode.parse(code).map(DocumentCode::trade);
             if (trade.isPresent() && taxonomy.occupation(trade.get()).isEmpty()) {
                 throw ApiException.badRequest("job.document.unknown");
             }

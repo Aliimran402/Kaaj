@@ -30,7 +30,7 @@ class JobTest {
     static Job.Details details(String title, LocalDate deadline) {
         return new Job.Details(title, null, "দিনে ১০ ঘণ্টা গাড়ি চালাতে হবে", null, "driver", JobType.FULL_TIME,
                 WorkShift.DAY, "08:00-18:00", 2, 15000, 20000, WagePeriod.MONTHLY, 23.89, 90.40, "Tongi, Gazipur",
-                false, 2, List.of("Light vehicle driving"), List.of("DRIVING_LIGHT"), deadline);
+                false, 2, List.of("Light vehicle driving"), List.of("CERT:cook"), deadline);
     }
 
     static Job draft() {
@@ -98,6 +98,29 @@ class JobTest {
         job.publish(NOW.plus(Duration.ofDays(6)), DAYS);
         assertThat(job.getPublishedAt()).isEqualTo(NOW);
         assertThat(job.getExpiresAt()).isEqualTo(expires);
+    }
+
+    @Test
+    void thePublicPageShowsLivePausedAndClosedPostsButNeverOnesInReviewOrBlocked() {
+        assertThat(draft().publicState(NOW)).isNull();                            // never public
+
+        Job job = published();
+        assertThat(job.publicState(NOW)).isEqualTo(Job.PublicState.OPEN);
+        assertThat(job.publicState(NOW.plus(Duration.ofDays(DAYS)))).isEqualTo(Job.PublicState.CLOSED);   // time over
+
+        job.pause(NOW);
+        assertThat(job.publicState(NOW)).isEqualTo(Job.PublicState.PAUSED);
+        assertThat(job.publicState(NOW.plus(Duration.ofDays(DAYS)))).isEqualTo(Job.PublicState.CLOSED);
+        job.resume(NOW);
+
+        assertThat(job.hold("REPORTED", NOW)).isTrue();                           // a possible scam stays hidden
+        assertThat(job.publicState(NOW)).isNull();
+        assertThat(job.block("REMOVED", NOW)).isTrue();
+        assertThat(job.publicState(NOW)).isNull();
+
+        Job closed = published();
+        closed.close(Job.CLOSED_BY_EMPLOYER, NOW);
+        assertThat(closed.publicState(NOW)).isEqualTo(Job.PublicState.CLOSED);
     }
 
     @Test

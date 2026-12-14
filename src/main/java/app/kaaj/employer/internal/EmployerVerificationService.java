@@ -15,7 +15,6 @@ import app.kaaj.identity.UserDirectory;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.Cursor;
 import app.kaaj.shared.CursorPage;
-import app.kaaj.shared.FileStore;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -34,20 +33,15 @@ class EmployerVerificationService {
     /** An employer as the admin reviews it: the profile and the email of the account that owns it. */
     record Review(Employer employer, String ownerEmail) {}
 
-    /** The uploaded document, for the admin to look at. */
-    record Document(String name, String mediaType, byte[] bytes) {}
-
     private final EmployerRepository employers;
     private final UserDirectory users;
-    private final FileStore files;
     private final AuditLog auditLog;
     private final ApplicationEventPublisher events;
 
-    EmployerVerificationService(EmployerRepository employers, UserDirectory users, FileStore files,
+    EmployerVerificationService(EmployerRepository employers, UserDirectory users,
                                 AuditLog auditLog, ApplicationEventPublisher events) {
         this.employers = employers;
         this.users = users;
-        this.files = files;
         this.auditLog = auditLog;
         this.events = events;
     }
@@ -84,15 +78,6 @@ class EmployerVerificationService {
     @Transactional(readOnly = true)
     Review get(UUID employerId) {
         return review(employers.findById(employerId).orElseThrow(() -> ApiException.notFound("employer.not-found")));
-    }
-
-    @Transactional(readOnly = true)
-    Document document(UUID employerId) {
-        Employer employer = employers.findById(employerId)
-                .orElseThrow(() -> ApiException.notFound("employer.not-found"));
-        FileStore.FileContent file = files.open(employer.getDocumentKey())
-                .orElseThrow(() -> ApiException.notFound("employer.document.missing"));
-        return new Document(employer.getDocumentName(), file.mediaType(), file.bytes());
     }
 
     Review approve(UUID adminId, UUID employerId, String note) {

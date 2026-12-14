@@ -99,7 +99,7 @@ class JobDraftsTest {
         assertThat(draft.descriptionBn()).contains("৳১৬,০০০–২০,০০০");
         assertThat(draft.descriptionEn()).contains("Tk 16,000–20,000 a month");
         assertThat(draft.questions()).extracting(JobViews.DraftQuestion::code)
-                .containsExactly("overtime", "holiday", "licence", "duties");
+                .containsExactly("overtime", "holiday", "duties");
         assertThat(draft.findings()).extracting(Finding::code).containsExactly(Finding.LONG_DAY);
         assertThat(draft.blocked()).isFalse();
     }
@@ -157,7 +157,7 @@ class JobDraftsTest {
                 .contains(Finding.CONTACT_DETAILS, Finding.UNFAIR_REQUIREMENT, Finding.LONG_DAY);
         // the AI's holiday question is already a rule question; its own other question is kept
         assertThat(draft.questions()).extracting(JobViews.DraftQuestion::code)
-                .containsExactly("overtime", "holiday", "licence", "ai");
+                .containsExactly("overtime", "holiday", "ai");
         assertThat(draft.questions().getLast().text()).isEqualTo("Do you provide a room?");
     }
 

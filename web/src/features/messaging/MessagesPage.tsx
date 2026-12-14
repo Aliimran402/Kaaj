@@ -1,4 +1,4 @@
-import { ArrowLeft, EyeOff, Lock, MessageCircle, Send, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Ban, EyeOff, Flag, Lock, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -7,6 +7,7 @@ import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { ApplicationStatusBadge } from '../applications/parts';
 import { useCurrentUser } from '../auth/api';
+import { ReportForm } from '../jobs/ReportButton';
 import { useConversation, useConversations, useMessages, useReadConversation, useSendMessage } from './api';
 import { formatWhen, jobTitle } from './notificationText';
 import { MAX_MESSAGE_LENGTH, type Conversation, type Message } from './types';
@@ -138,6 +139,8 @@ function Thread({ id }: { id: string }) {
   const messages = useMessages(id);
   const { mutate: markRead } = useReadConversation();
   const listRef = useRef<HTMLDivElement>(null);
+  // The message whose report form is open, if any.
+  const [reporting, setReporting] = useState<string | null>(null);
 
   // Older pages come later from the server; on screen they go above.
   const items: Message[] = [...(messages.data?.pages ?? [])].reverse().flatMap((page) => page.items);
@@ -200,7 +203,13 @@ function Thread({ id }: { id: string }) {
         ) : (
           <ol aria-label={t('messaging.chat.title')} className="space-y-2 pb-2">
             {items.map((message) => (
-              <Bubble key={message.id} message={message} otherName={name} />
+              <Bubble
+                key={message.id}
+                message={message}
+                otherName={name}
+                reporting={reporting === message.id}
+                onReport={(report) => setReporting(report ? message.id : null)}
+              />
             ))}
           </ol>
         )}
@@ -226,19 +235,45 @@ function Thread({ id }: { id: string }) {
   );
 }
 
-function Bubble({ message, otherName }: { message: Message; otherName: string }) {
+/**
+ * One message. The other person's can be reported (M3-4 with M3-6): the form opens under it, and an admin sees the
+ * message with the few before it. A message an admin removed shows only that it was removed.
+ */
+function Bubble({
+  message,
+  otherName,
+  reporting,
+  onReport,
+}: {
+  message: Message;
+  otherName: string;
+  reporting: boolean;
+  onReport: (open: boolean) => void;
+}) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
+  const reportable = !message.mine && !message.removed;
   return (
-    <li className={`flex ${message.mine ? 'justify-end' : 'justify-start'}`}>
+    <li className={`flex flex-col gap-1 ${message.mine ? 'items-end' : 'items-start'}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-2 ${
-          message.mine ? 'rounded-br-sm bg-brand text-white' : 'rounded-bl-sm bg-page text-ink'
+          message.removed
+            ? 'border border-dashed border-line bg-white text-muted'
+            : message.mine
+              ? 'rounded-br-sm bg-brand text-white'
+              : 'rounded-bl-sm bg-page text-ink'
         }`}
       >
         <span className="sr-only">{message.mine ? t('messaging.chat.mine') : otherName}: </span>
-        <p className="break-words whitespace-pre-wrap">{message.body}</p>
-        {message.masked && (
+        {message.removed ? (
+          <p className="flex items-center gap-1.5 italic">
+            <Ban aria-hidden className="size-4 shrink-0" />
+            {t('messaging.chat.removed')}
+          </p>
+        ) : (
+          <p className="break-words whitespace-pre-wrap">{message.body}</p>
+        )}
+        {message.masked && !message.removed && (
           <p className="mt-1 flex items-center gap-1 text-xs opacity-90">
             <EyeOff aria-hidden className="size-3.5 shrink-0" />
             {t('messaging.chat.masked')}
@@ -246,6 +281,30 @@ function Bubble({ message, otherName }: { message: Message; otherName: string })
         )}
         <p className="mt-0.5 text-right text-[11px] opacity-75">{formatWhen(message.at, language)}</p>
       </div>
+      {reportable && !reporting && (
+        <button
+          type="button"
+          onClick={() => onReport(true)}
+          aria-label={t('messaging.chat.reportThis', { name: otherName })}
+          className="focus-ring inline-flex min-h-8 items-center gap-1 rounded px-1 text-xs font-semibold text-muted hover:text-danger"
+        >
+          <Flag aria-hidden className="size-3.5" />
+          {t('messaging.chat.report')}
+        </button>
+      )}
+      {reportable && reporting && (
+        <div className="w-full max-w-md">
+          <ReportForm
+            subjectType="MESSAGE"
+            subjectId={message.id}
+            headingLevel={3}
+            title={t('messaging.chat.reportTitle')}
+            thanks={t('messaging.chat.reportThanks')}
+            privacy={t('messaging.chat.reportPrivacy')}
+            onCancel={() => onReport(false)}
+          />
+        </div>
+      )}
     </li>
   );
 }

@@ -94,6 +94,8 @@ final class SearchQuery {
     /**
      * One page of a job seeker's saved jobs, the most recently saved first, whatever the posts' status now: OPEN,
      * PAUSED (paused by the employer or held for review, so it may come back) or CLOSED (closed, expired or blocked).
+     * {@code viewable}: the public job page shows the post (the rule of M2-3's {@code Job.publicState}: published once,
+     * and now live, paused or closed); a post held for review or blocked isn't shown, so its card doesn't link.
      */
     static Sql saved(UUID userId, Cursor after, Instant now, int limit) {
         Map<String, Object> params = new HashMap<>();
@@ -111,7 +113,8 @@ final class SearchQuery {
                        CAST(NULL AS double precision) AS distance_m, s.saved_at,
                        CASE WHEN j.status = 'PUBLISHED' AND j.expires_at > :now THEN 'OPEN'
                             WHEN j.status IN ('PAUSED', 'IN_REVIEW') AND j.expires_at > :now THEN 'PAUSED'
-                            ELSE 'CLOSED' END AS state
+                            ELSE 'CLOSED' END AS state,
+                       (j.published_at IS NOT NULL AND j.status IN ('PUBLISHED', 'PAUSED', 'CLOSED')) AS viewable
                 FROM saved_job s
                 JOIN job j ON j.id = s.job_id
                 JOIN employer e ON e.id = j.employer_id

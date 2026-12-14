@@ -58,7 +58,7 @@ describe('ApplicantsPage', () => {
     const row = within(name.closest('li') as HTMLElement);
     expect(row.getByText('86% match')).toBeInTheDocument();
     expect(texts(row.getByRole('list', { name: 'Why they fit' }))).toEqual([
-      'Has the required licence',
+      'Has the required certificate',
       "6 years' experience; 2 asked for",
     ]);
     expect(texts(row.getByRole('list', { name: 'What they lack' }))).toEqual([

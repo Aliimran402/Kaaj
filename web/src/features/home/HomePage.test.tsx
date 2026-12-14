@@ -4,22 +4,25 @@ import { mockApi, renderApp, seeker } from '../../test/utils';
 import { adminUser, employerUser } from '../employer-profile/testData';
 
 /** The "Open" link of the home page step with this text. */
-async function stepLink(text: string) {
+async function stepLink(text: string | RegExp) {
   const step = (await screen.findByText(text)).closest('li');
   if (!step) throw new Error(`No step "${text}"`);
   return within(step).getByRole('link', { name: 'Open' });
 }
 
 describe('HomePage', () => {
-  it("gives an admin a button for each review queue: employers, and job seekers' documents", async () => {
+  it("gives an admin a button for each queue: employers, job seekers' documents, reports and accounts", async () => {
     mockApi({ 'GET /api/v1/me': { status: 200, body: adminUser } });
     renderApp('/');
 
-    expect(await stepLink("Verify employers' trade licences and national IDs.")).toHaveAttribute(
+    expect(await stepLink("Review employer business profiles.")).toHaveAttribute(
       'href',
       '/admin/verification',
     );
-    expect(await stepLink("Review job seekers' licences and certificates.")).toHaveAttribute('href', '/admin/documents');
+    expect(await stepLink("Review private training certificates.")).toHaveAttribute('href', '/admin/documents');
+    expect(await stepLink('Review reported job posts and chat messages.')).toHaveAttribute('href', '/admin/cases');
+    expect(await stepLink(/^Manage user accounts/)).toHaveAttribute('href', '/admin/users');
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
   });
 
   it('gives a job seeker a button for their profile, their documents and job search', async () => {

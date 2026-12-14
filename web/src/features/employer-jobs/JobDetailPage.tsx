@@ -169,6 +169,7 @@ function StatusText({ job }: { job: Job }) {
       );
     case 'BLOCKED':
       if (job.statusReason === 'REMOVED') return <>{t('employerJobs.detail.explain.REMOVED')}</>;
+      if (job.statusReason === 'EMPLOYER_SUSPENDED') return <>{t('employerJobs.detail.explain.EMPLOYER_SUSPENDED')}</>;
       return <>{t('employerJobs.detail.explain.BLOCKED')}</>;
   }
 }

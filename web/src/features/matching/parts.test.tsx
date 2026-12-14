@@ -11,7 +11,6 @@ import { GAP_CODES, REASON_CODES, type Gap, type Reason } from './types';
 
 /** One reason of each code, with the values the server sends. */
 const REASONS: Reason[] = [
-  { code: 'LICENCE_OK', values: {} },
   { code: 'CERTIFICATE_OK', values: {} },
   { code: 'SKILLS_MATCH', values: { matched: 2, asked: 3 } },
   { code: 'OCCUPATION_MATCH', values: {} },
@@ -25,7 +24,7 @@ const REASONS: Reason[] = [
 
 /** One gap of each code. */
 const GAPS: Gap[] = [
-  { code: 'MISSING_DOCUMENT', values: { document: 'DRIVING_PRO_LIGHT' } },
+  { code: 'MISSING_DOCUMENT', values: { document: 'CERT:pickup-driver' } },
   { code: 'MISSING_SKILL', values: { skill: 'Forklift driving' } },
   { code: 'LESS_EXPERIENCE', values: { years: 1, asked: 3 } },
   { code: 'BEYOND_RADIUS', values: { km: 14, radius: 10 } },
@@ -37,7 +36,6 @@ const GAPS: Gap[] = [
 const EXPECTED = {
   en: {
     seeker: [
-      'Has the required licence',
       'Has the required certificate',
       'Has 2 of the 3 skills asked for',
       'Work in your occupation',
@@ -50,7 +48,6 @@ const EXPECTED = {
     ],
     // An employer isn't told that they are verified
     employer: [
-      'Has the required licence',
       'Has the required certificate',
       'Has 2 of the 3 skills asked for',
       'Works in this occupation',
@@ -61,7 +58,7 @@ const EXPECTED = {
       'Day shift suits them',
     ],
     gaps: [
-      'Not verified: Professional driving licence · Light vehicle',
+      'Not verified: Certificate · pickup-driver',
       'Missing skill: Forklift driving',
       "1 year's experience; 3 asked for",
       'Lives 14 km away; travels up to 10 km',
@@ -72,7 +69,6 @@ const EXPECTED = {
   },
   bn: {
     seeker: [
-      'প্রয়োজনীয় লাইসেন্স আছে',
       'প্রয়োজনীয় সার্টিফিকেট আছে',
       'চাওয়া ৩টি দক্ষতার ২টি আছে',
       'আপনার পেশার কাজ',
@@ -84,7 +80,6 @@ const EXPECTED = {
       'যাচাইকৃত নিয়োগকর্তা',
     ],
     employer: [
-      'প্রয়োজনীয় লাইসেন্স আছে',
       'প্রয়োজনীয় সার্টিফিকেট আছে',
       'চাওয়া ৩টি দক্ষতার ২টি আছে',
       'এই পেশাতেই কাজ করেন',
@@ -95,7 +90,7 @@ const EXPECTED = {
       'দিনের বেলা শিফট তাঁর পছন্দের',
     ],
     gaps: [
-      'যাচাই হয়নি: পেশাদার ড্রাইভিং লাইসেন্স · হালকা যান',
+      'যাচাই হয়নি: সার্টিফিকেট · pickup-driver',
       'দক্ষতা নেই: Forklift driving',
       '১ বছরের অভিজ্ঞতা; চাওয়া হয়েছে ৩ বছর',
       '১৪ কিমি দূরে থাকেন; ১০ কিমি পর্যন্ত যেতে চান',
@@ -155,7 +150,7 @@ describe('match reasons and gaps', () => {
       </>,
     );
     expect(texts('Reasons')).toHaveLength(3);
-    expect(texts('Gaps')).toEqual(['Not verified: Professional driving licence · Light vehicle', 'Missing skill: Forklift driving', '+5 more']);
+    expect(texts('Gaps')).toEqual(['Not verified: Certificate · pickup-driver', 'Missing skill: Forklift driving', '+5 more']);
   });
 
   it('show the score as a percentage, in Bangla digits in Bangla', async () => {

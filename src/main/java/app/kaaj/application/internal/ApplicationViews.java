@@ -57,10 +57,13 @@ final class ApplicationViews {
     /** Whether job seekers can still apply: OPEN, PAUSED (paused or under review) or CLOSED (closed, expired, blocked). */
     enum JobState { OPEN, PAUSED, CLOSED }
 
-    /** The post as "My applications" shows it. Never the employer's contact details. */
+    /**
+     * The post as "My applications" shows it. Never the employer's contact details. {@code viewable}: its public page
+     * can be opened (live, paused or closed; not while held for review or after it was blocked).
+     */
     record JobBrief(UUID id, String titleBn, String titleEn, String employerName, boolean employerVerified,
                     String areaName, boolean remote, Integer wageMin, Integer wageMax, WagePeriod wagePeriod,
-                    JobState state) {
+                    JobState state, boolean viewable) {
 
         static JobBrief of(JobSummary job, Instant now) {
             if (job == null) return null;
@@ -68,7 +71,8 @@ final class ApplicationViews {
                     : job.status() == JobStatus.PAUSED || job.status() == JobStatus.IN_REVIEW ? JobState.PAUSED
                     : JobState.CLOSED;
             return new JobBrief(job.id(), job.titleBn(), job.titleEn(), job.employerName(), job.employerVerified(),
-                    job.areaName(), job.remote(), job.wageMin(), job.wageMax(), job.wagePeriod(), state);
+                    job.areaName(), job.remote(), job.wageMin(), job.wageMax(), job.wagePeriod(), state,
+                    job.publicPage());
         }
     }
 
@@ -101,7 +105,7 @@ final class ApplicationViews {
         }
     }
 
-    /** A "Verified Skill/Licence" badge, the same shape as the credential module's own BadgeView. */
+    /** A "Verified skill" badge, the same shape as the credential module's own BadgeView. */
     record BadgeView(UUID documentId, DocumentType type, List<String> codes, String category, LocalDate expiresOn) {
         static List<BadgeView> of(List<CredentialBadge> badges) {
             return badges.stream().map(b -> new BadgeView(b.documentId(), b.type(),

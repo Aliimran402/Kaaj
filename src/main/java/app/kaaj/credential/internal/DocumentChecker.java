@@ -104,7 +104,7 @@ class DocumentChecker {
     private void save(SeekerDocument document, Claim claim, CredentialReading reading, String profileName) {
         CredentialVerifier.Decision decision = reading == null
                 ? CredentialVerifier.Decision.unreadable()
-                : verifier.decide(reading, new CredentialVerifier.Context(claim.type(), profileName,
+                : verifier.decide(reading, new CredentialVerifier.Context(profileName,
                         DocumentService.today(), number -> documents.existsByStatusAndTypeAndDocNumberAndUserIdNot(
                                 DocumentStatus.VERIFIED, claim.type(), number, claim.userId())));
         Instant now = Instant.now();

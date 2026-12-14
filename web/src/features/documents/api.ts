@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { apiFetch } from '../../lib/api';
 import type { CredentialBadge, DocumentType, SeekerDocument } from './types';
 
@@ -35,30 +36,63 @@ function useRefreshDocuments() {
   return () => queryClient.invalidateQueries({ queryKey: documentsKey });
 }
 
+/**
+ * One Idempotency-Key per upload until it succeeds (and per document type or document): sending again after a lost
+ * answer (a bad connection) gets the document the first try made, never a second one.
+ */
+function useUploadKey() {
+  const key = useRef<{ for: string; value: string } | null>(null);
+  return {
+    for(target: string) {
+      if (key.current?.for !== target) key.current = { for: target, value: crypto.randomUUID() };
+      return key.current.value;
+    },
+    done() {
+      key.current = null;
+    },
+  };
+}
+
 /** Uploads a licence or certificate: 202, then the list polls until the check is done. */
 export function useUploadDocument() {
   const refresh = useRefreshDocuments();
+  const key = useUploadKey();
   return useMutation({
     mutationFn: ({ type, file }: { type: DocumentType; file: File }) => {
       const form = new FormData();
       form.append('type', type);
       form.append('file', file);
-      return apiFetch<SeekerDocument>(PATH, { method: 'POST', body: form });
+      return apiFetch<SeekerDocument>(PATH, {
+        method: 'POST',
+        body: form,
+        headers: { 'Idempotency-Key': key.for(type) },
+      });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      key.done();
+      return refresh();
+    },
   });
 }
 
 /** A new photo for a document that needs a look: it is checked again from the start. */
 export function useRetakeDocument() {
   const refresh = useRefreshDocuments();
+  const key = useUploadKey();
   return useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) => {
       const form = new FormData();
       form.append('file', file);
-      return apiFetch<SeekerDocument>(`${PATH}/${id}/retake`, { method: 'POST', body: form });
+      return apiFetch<SeekerDocument>(`${PATH}/${id}/retake`, {
+        method: 'POST',
+        body: form,
+        headers: { 'Idempotency-Key': key.for(id) },
+      });
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      key.done();
+      return refresh();
+    },
   });
 }
 

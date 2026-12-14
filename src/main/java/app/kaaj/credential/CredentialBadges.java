@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The credential module's public API: job seekers' "Verified Skill/Licence" badges. The profile page shows them,
+ * The credential module's public API: job seekers' "Verified skill" badges. The profile page shows them,
  * applicant lists (M3-2) show them, and matching (M3-1) counts them toward job requirements with
  * {@link app.kaaj.shared.DocumentCode#satisfies} and gives verified people a small boost.
  */

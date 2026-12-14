@@ -19,12 +19,16 @@ export type Conversation = {
   unread: number;
 };
 
-/** masked: a phone number, e-mail address or chat-app name in it was replaced by "…". */
+/**
+ * masked: a phone number, e-mail address or chat-app name in it was replaced by "…". removed: an admin took it down
+ * after a report (body is then empty).
+ */
 export type Message = {
   id: string;
   body: string;
   mine: boolean;
   masked: boolean;
+  removed: boolean;
   at: string;
 };
 

@@ -47,7 +47,7 @@ class DocumentCheckerTest {
     void setUp() {
         // The mocked transaction manager runs no real transactions: collect the "after commit" work by hand
         TransactionSynchronizationManager.initSynchronization();
-        document = SeekerDocument.upload(UUID.randomUUID(), DocumentType.DRIVING_LICENCE, "document-a.jpg", "a.jpg",
+        document = SeekerDocument.upload(UUID.randomUUID(), DocumentType.PRIVATE_TRAINING_CERT, "document-a.jpg", "a.jpg",
                 Instant.now());
         when(documents.lockById(document.getId())).thenReturn(Optional.of(document));
         when(files.open("document-a.jpg"))
@@ -61,9 +61,9 @@ class DocumentCheckerTest {
     }
 
     @Test
-    void aClearLicenceIsVerifiedItsBadgeAnnouncedAndItsPhotoDeletedAfterTheCommit() {
-        when(reader.read(DocumentType.DRIVING_LICENCE, PHOTO, "image/jpeg"))
-                .thenReturn(Optional.of(Samples.licence(DocumentService.today())));
+    void aClearCertificateIsVerifiedItsBadgeAnnouncedAndItsPhotoDeletedAfterTheCommit() {
+        when(reader.read(DocumentType.PRIVATE_TRAINING_CERT, PHOTO, "image/jpeg"))
+                .thenReturn(Optional.of(Samples.training(DocumentService.today())));
 
         checker.check(document.getId());
 
@@ -94,7 +94,7 @@ class DocumentCheckerTest {
             // While Gemini reads, the person retakes... (here: the document moved on to another photo)
             document.recordCheck(null, CredentialVerifier.Decision.unreadable(), Instant.now());
             document.retake("document-b.jpg", "b.jpg", Instant.now());
-            return Optional.of(Samples.licence(DocumentService.today()));
+            return Optional.of(Samples.training(DocumentService.today()));
         });
 
         checker.check(document.getId());
@@ -115,10 +115,10 @@ class DocumentCheckerTest {
     }
 
     @Test
-    void theSameLicenceVerifiedOnAnotherAccountNeedsALook() {
-        when(reader.read(any(), any(), any())).thenReturn(Optional.of(Samples.licence(DocumentService.today())));
+    void theSameCertificateVerifiedOnAnotherAccountNeedsALook() {
+        when(reader.read(any(), any(), any())).thenReturn(Optional.of(Samples.training(DocumentService.today())));
         when(documents.existsByStatusAndTypeAndDocNumberAndUserIdNot(eq(DocumentStatus.VERIFIED),
-                eq(DocumentType.DRIVING_LICENCE), eq(Samples.LICENCE_NUMBER), eq(document.getUserId()))).thenReturn(true);
+                eq(DocumentType.PRIVATE_TRAINING_CERT), eq(Samples.CERTIFICATE_NUMBER), eq(document.getUserId()))).thenReturn(true);
 
         checker.check(document.getId());
 

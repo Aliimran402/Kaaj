@@ -36,8 +36,6 @@ describe('AdminVerificationPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Karim Transport' })).toBeInTheDocument();
     expect(screen.getByText('karim@example.com')).toBeInTheDocument();
     expect(screen.getByText('01712345678')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'licence.png' })).toHaveAttribute('src', pendingEmployer.documentUrl);
-    expect(screen.getByRole('link', { name: /Open in a new tab/ })).toHaveAttribute('href', pendingEmployer.documentUrl);
   });
 
   it('rejects only with a reason, and then sends that reason', async () => {
@@ -49,14 +47,14 @@ describe('AdminVerificationPage', () => {
     expect(screen.getByText('Give a reason for the rejection.')).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: 'The document is not readable' }));
-    expect(screen.getByLabelText('Reason or comment')).toHaveValue('The document is not readable');
+    await user.click(screen.getByRole('button', { name: 'Please correct the contact details' }));
+    expect(screen.getByLabelText('Reason or comment')).toHaveValue('Please correct the contact details');
     await user.click(screen.getByRole('button', { name: 'Reject' }));
 
     expect(await screen.findByText('Rejected. The employer will see the reason.')).toBeInTheDocument();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       decision: 'REJECT',
-      reason: 'The document is not readable',
+      reason: 'Please correct the contact details',
     });
   });
 

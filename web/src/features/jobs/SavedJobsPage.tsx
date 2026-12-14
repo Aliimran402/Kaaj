@@ -42,11 +42,11 @@ export function SavedJobsPage() {
 
         {items.length > 0 && (
           <ul aria-label={t('savedJobs.title')} className="space-y-3">
-            {items.map(({ job, savedAt, state }) => (
+            {items.map(({ job, savedAt, state, viewable }) => (
               <li key={job.id}>
                 <JobResultCard
                   job={job}
-                  link={state === 'OPEN'}
+                  link={viewable}
                   action={<SaveJobButton jobId={job.id} title={text.title(job)} />}
                   badges={state !== 'OPEN' && <StateBadge state={state} />}
                   footer={

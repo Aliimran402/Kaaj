@@ -1,4 +1,4 @@
-import { Award, Car, ExternalLink, GraduationCap, LoaderCircle, Trash2, type LucideIcon } from 'lucide-react';
+import { Award, ExternalLink, GraduationCap, LoaderCircle, Trash2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileUpload } from '../../components/FileUpload';
@@ -18,9 +18,8 @@ const TONE: Record<DocumentStatus, BadgeTone> = {
 };
 
 const ICON: Record<DocumentType, LucideIcon> = {
-  DRIVING_LICENCE: Car,
-  VOCATIONAL_CERT: Award,
-  TRAINING_CERT: GraduationCap,
+  PRIVATE_VOCATIONAL_CERT: Award,
+  PRIVATE_TRAINING_CERT: GraduationCap,
 };
 
 /** The status of a document, in its colour (and a spinner while it is being checked). */
@@ -83,7 +82,7 @@ export function DocumentCard({ document }: { document: SeekerDocument }) {
             </p>
           )}
           {document.expiringSoon && <Alert tone="warning">{t('documents.list.expiringSoon')}</Alert>}
-          {document.note && <AdminNote note={document.note} />}
+          {document.note && <AdminNote note={document.note === 'WRONG_TYPE' ? t('credential.reasons.WRONG_TYPE') : document.note} />}
         </div>
       )}
 
@@ -115,7 +114,7 @@ export function DocumentCard({ document }: { document: SeekerDocument }) {
 
       {document.status === 'REJECTED' && (
         <div className="space-y-2">
-          {document.note && <AdminNote note={document.note} tone="danger" />}
+          {document.note && <AdminNote note={document.note === "WRONG_TYPE" ? t("credential.reasons.WRONG_TYPE") : document.note} tone="danger" />}
           <p className="text-sm text-muted">{t('documents.list.rejectedHint')}</p>
         </div>
       )}

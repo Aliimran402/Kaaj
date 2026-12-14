@@ -31,7 +31,14 @@ const STATUS_TONE: Record<JobStatus, BadgeTone> = {
 };
 
 /** Scam screening's reasons (M3-6): the badge says why a post is held back or blocked. */
-const SCREENING_REASONS = ['SCREENING', 'SCREENING_REVIEW', 'REPORTED', 'SCREENING_BLOCKED', 'REMOVED'] as const;
+const SCREENING_REASONS = [
+  'SCREENING',
+  'SCREENING_REVIEW',
+  'REPORTED',
+  'SCREENING_BLOCKED',
+  'REMOVED',
+  'EMPLOYER_SUSPENDED',
+] as const;
 type ScreeningReason = (typeof SCREENING_REASONS)[number];
 
 function isScreeningReason(reason: StatusReason | null | undefined): reason is ScreeningReason {

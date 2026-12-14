@@ -17,7 +17,7 @@ export const rankedApplicant: RankedApplicant = {
   match: {
     score: 0.86,
     reasons: [
-      { code: 'LICENCE_OK', values: {} },
+      { code: 'CERTIFICATE_OK', values: {} },
       { code: 'EXPERIENCE_OK', values: { years: 6, asked: 2 } },
       { code: 'NEAR_HOME', values: { km: 4 } },
       { code: 'VERIFIED_EMPLOYER', values: {} },

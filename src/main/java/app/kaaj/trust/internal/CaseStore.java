@@ -19,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 class CaseStore {
 
     static final String JOB = "JOB";
+    static final String MESSAGE = "MESSAGE";
 
     /** One row of {@code trust_case}. */
     record CaseRow(

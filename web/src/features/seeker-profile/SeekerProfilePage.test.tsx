@@ -26,9 +26,9 @@ describe('SeekerProfilePage', () => {
     });
     renderApp('/seeker/profile');
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Verified licences & certificates' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Verified training certificates' })).toBeInTheDocument();
     // Under the name, and in the card with the last valid day
-    await waitFor(() => expect(screen.getAllByText('Professional driving licence · Light vehicle')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole('list', { name: 'Verified skill' })).toHaveLength(2));
     expect(screen.getByText('· Valid until 30 Nov 2028')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add or manage' })).toHaveAttribute('href', '/seeker/documents');
   });

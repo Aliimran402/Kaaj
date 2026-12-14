@@ -3,8 +3,6 @@
 export const EMPLOYER_KINDS = ['HOUSEHOLD', 'SME', 'COMPANY', 'AGENCY', 'NGO'] as const;
 export type EmployerKind = (typeof EMPLOYER_KINDS)[number];
 
-export const DOCUMENT_TYPES = ['TRADE_LICENCE', 'NATIONAL_ID'] as const;
-export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export type VerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 
@@ -12,7 +10,7 @@ export type VerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECT
 export const QUEUE_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED'] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
-export type MissingField = 'name' | 'kind' | 'address' | 'contactPerson' | 'contactPhone' | 'document';
+export type MissingField = 'name' | 'kind' | 'address' | 'contactPerson' | 'contactPhone';
 
 /** EmployerViews.ProfileView: the employer's own profile (GET/PUT /api/v1/employer/profile). */
 export type EmployerProfile = {
@@ -25,9 +23,6 @@ export type EmployerProfile = {
   contactPerson: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
-  hasDocument: boolean;
-  documentName: string | null;
-  documentType: DocumentType | null;
   status: VerificationStatus;
   verificationNote: string | null;
   submittedAt: string | null;
@@ -62,12 +57,6 @@ export type AdminEmployer = {
   contactPhone: string | null;
   contactEmail: string | null;
   ownerEmail: string | null;
-  documentName: string | null;
-  documentType: DocumentType | null;
-  /** Admins only: /api/v1/admin/employers/{id}/document */
-  documentUrl: string | null;
-  /** From the stored file's real type: show it in a frame (PDF) or as an image. */
-  documentIsPdf: boolean;
   status: VerificationStatus;
   verificationNote: string | null;
   submittedAt: string | null;

@@ -31,9 +31,6 @@ class Employer implements Persistable<UUID> {
     static final float TRUST_UNVERIFIED = 0.5f;
     static final float TRUST_VERIFIED = 0.8f;
 
-    /** Which document the employer uploaded. */
-    enum DocumentType { TRADE_LICENCE, NATIONAL_ID }
-
     /** The business details the employer fills in. */
     record Details(String name, EmployerKind kind, String address, Double latitude, Double longitude,
                    String contactPerson, String contactPhone, String contactEmail) {}
@@ -49,8 +46,6 @@ class Employer implements Persistable<UUID> {
     private String contactPhone;
     private String contactEmail;
     private String documentKey;
-    private String documentName;
-    @Enumerated(EnumType.STRING) private DocumentType documentType;
     @Enumerated(EnumType.STRING) private VerificationStatus verificationStatus;
     private String verificationNote;
     private Instant submittedAt;
@@ -78,34 +73,19 @@ class Employer implements Persistable<UUID> {
 
     /**
      * Saves new business details. A verified employer who changes the business name goes back to PENDING (the
-     * document must match the name); a rejected employer who has a document is sent for review again.
+     * approved name has changed); a rejected employer is sent for review again.
      */
     void updateDetails(Details details, Instant now) {
         boolean nameChanged = !Objects.equals(clean(details.name()), name);
         apply(details, now);
         if (verificationStatus == VerificationStatus.VERIFIED && nameChanged) {
             sendForReview(now);
-        } else if (verificationStatus == VerificationStatus.REJECTED && documentKey != null) {
+        } else if (verificationStatus == VerificationStatus.REJECTED) {
             sendForReview(now);
         }
     }
 
-    /**
-     * Attaches the trade licence or NID and sends the profile for review.
-     *
-     * @return the key of the document it replaces (so the caller can delete that file), or null
-     */
-    String attachDocument(String key, String originalName, DocumentType type, Instant now) {
-        String previous = documentKey;
-        documentKey = key;
-        documentName = originalName;
-        documentType = type;
-        updatedAt = now;
-        if (verificationStatus != VerificationStatus.PENDING) sendForReview(now);
-        return previous;
-    }
-
-    /** Sends the profile for review again without a new document, for example after fixing the address. */
+    /** Submits the business and contact details for review, for example after fixing the address. */
     void submit(Instant now) {
         if (verificationStatus == VerificationStatus.PENDING) throw ApiException.conflict("employer.already-pending");
         if (verificationStatus == VerificationStatus.VERIFIED) throw ApiException.conflict("employer.already-verified");
@@ -138,7 +118,6 @@ class Employer implements Persistable<UUID> {
         if (address == null) missing.add("address");
         if (contactPerson == null) missing.add("contactPerson");
         if (contactPhone == null) missing.add("contactPhone");
-        if (documentKey == null) missing.add("document");
         return missing;
     }
 
@@ -205,8 +184,6 @@ class Employer implements Persistable<UUID> {
     String getContactPhone() { return contactPhone; }
     String getContactEmail() { return contactEmail; }
     String getDocumentKey() { return documentKey; }
-    String getDocumentName() { return documentName; }
-    DocumentType getDocumentType() { return documentType; }
     VerificationStatus getVerificationStatus() { return verificationStatus; }
     String getVerificationNote() { return verificationNote; }
     Instant getSubmittedAt() { return submittedAt; }

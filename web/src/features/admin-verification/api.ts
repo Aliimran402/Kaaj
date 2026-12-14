@@ -30,11 +30,14 @@ export function useVerificationCounts() {
 }
 
 /** APPROVE (with an optional note) or REJECT (with the reason the employer will see). */
-export function useDecision() {
+export function useDecision(onDecision: (result: AdminEmployer) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, decision, reason }: { id: string; decision: Decision; reason: string | null }) =>
       apiFetch<AdminEmployer>(`${PATH}/${id}/verification`, { method: 'POST', body: { decision, reason } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminEmployersKey }),
+    onSuccess: (result) => {
+      onDecision(result);
+      return queryClient.invalidateQueries({ queryKey: adminEmployersKey });
+    },
   });
 }

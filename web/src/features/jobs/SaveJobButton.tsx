@@ -7,11 +7,22 @@ import { useSavedJob } from './api';
  * View: the bookmark that saves a post for later, or removes it again. Only job seekers see it. The button keeps one
  * name ("Save …") and says whether the post is saved with aria-pressed; the visible text says "Saved".
  * `wide`: the full-width button of the job page; otherwise the small one of a card.
+ * `onlyIfSaved`: a paused or closed post can't be saved (the server refuses), but a saved one can still be removed.
  */
-export function SaveJobButton({ jobId, title, wide = false }: { jobId: string; title: string; wide?: boolean }) {
+export function SaveJobButton({
+  jobId,
+  title,
+  wide = false,
+  onlyIfSaved = false,
+}: {
+  jobId: string;
+  title: string;
+  wide?: boolean;
+  onlyIfSaved?: boolean;
+}) {
   const { t } = useTranslation();
   const save = useSavedJob(jobId);
-  if (!save.canSave) return null;
+  if (!save.canSave || (onlyIfSaved && !save.saved)) return null;
   const Icon = save.saved ? BookmarkCheck : Bookmark;
   const error = save.error ? (save.error instanceof ApiError ? save.error.message : t('errors.unknown')) : null;
   return (

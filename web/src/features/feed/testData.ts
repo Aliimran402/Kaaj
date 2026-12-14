@@ -11,7 +11,7 @@ export function feedPage(extra: Partial<FeedPage> = {}): FeedPage {
         job: pickupJob,
         score: 0.91,
         reasons: [
-          { code: 'LICENCE_OK', values: {} },
+          { code: 'CERTIFICATE_OK', values: {} },
           { code: 'SKILLS_MATCH', values: { matched: 2, asked: 3 } },
           { code: 'NEAR_HOME', values: { km: 3.2 } },
           { code: 'WAGE_OK', values: {} },

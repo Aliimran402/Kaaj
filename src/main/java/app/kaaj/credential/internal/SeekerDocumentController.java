@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Controller: a job seeker's licences and certificates. Only SEEKER accounts reach /api/v1/seeker/** (SecurityConfig),
+ * Controller: a job seeker's private training certificates. Only SEEKER accounts reach /api/v1/seeker/** (SecurityConfig),
  * and every call works on the signed-in user's own documents.
  */
 @RestController
@@ -42,23 +42,33 @@ class SeekerDocumentController {
         return documents.list(currentUser.id()).stream().map(document -> DocumentView.of(document, today)).toList();
     }
 
-    /** The "Verified Skill/Licence" badges: verified documents that haven't expired. */
+    /** The "Verified skill" badges: verified documents that haven't expired. */
     @GetMapping("/badges")
     List<BadgeView> badges() {
         return documents.of(currentUser.id()).stream().map(BadgeView::of).toList();
     }
 
-    /** A photo (JPEG or PNG) or a PDF of up to 3 MB. 202: it is checked in the background. */
+    /**
+     * A photo (JPEG or PNG) or a PDF of up to 3 MB. 202: it is checked in the background. Send an
+     * {@code Idempotency-Key} header (a UUID) so that a retry never makes a second document.
+     */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<DocumentView> upload(@RequestParam DocumentType type, @RequestParam("file") MultipartFile file) {
-        SeekerDocument document = documents.upload(currentUser.id(), type, bytes(file), file.getOriginalFilename());
+    ResponseEntity<DocumentView> upload(@RequestParam DocumentType type, @RequestParam("file") MultipartFile file,
+                                        @RequestHeader(name = "Idempotency-Key", required = false) UUID uploadKey) {
+        SeekerDocument document = documents.upload(currentUser.id(), type, bytes(file), file.getOriginalFilename(),
+                uploadKey);
         return ResponseEntity.accepted().body(DocumentView.of(document, DocumentService.today()));
     }
 
-    /** A new photo for a document that needs a look (NEEDS_REVIEW). 202: it is checked again from the start. */
+    /**
+     * A new photo for a document that needs a look (NEEDS_REVIEW). 202: it is checked again from the start. The same
+     * {@code Idempotency-Key} again answers with the document instead of 409.
+     */
     @PostMapping(path = "/{id}/retake", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<DocumentView> retake(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
-        SeekerDocument document = documents.retake(currentUser.id(), id, bytes(file), file.getOriginalFilename());
+    ResponseEntity<DocumentView> retake(@PathVariable UUID id, @RequestParam("file") MultipartFile file,
+                                        @RequestHeader(name = "Idempotency-Key", required = false) UUID uploadKey) {
+        SeekerDocument document = documents.retake(currentUser.id(), id, bytes(file), file.getOriginalFilename(),
+                uploadKey);
         return ResponseEntity.accepted().body(DocumentView.of(document, DocumentService.today()));
     }
 

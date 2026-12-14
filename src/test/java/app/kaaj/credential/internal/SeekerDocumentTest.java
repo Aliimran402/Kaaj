@@ -19,16 +19,16 @@ class SeekerDocumentTest {
     static final Instant NOW = Instant.parse("2026-11-30T06:00:00Z");
     static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
     static final UUID ADMIN = UUID.randomUUID();
-    static final DocumentCode PRO_LIGHT = DocumentCode.parse("DRIVING_PRO_LIGHT").orElseThrow();
+    static final DocumentCode WELDING = DocumentCode.parse("CERT:welder").orElseThrow();
 
     final CredentialVerifier verifier = new CredentialVerifier(new TradeMatcher(Samples.taxonomy()));
 
     static SeekerDocument uploaded() {
-        return SeekerDocument.upload(UUID.randomUUID(), DocumentType.DRIVING_LICENCE, "document-a.jpg", "licence.jpg", NOW);
+        return SeekerDocument.upload(UUID.randomUUID(), DocumentType.PRIVATE_TRAINING_CERT, "document-a.jpg", "course.jpg", NOW);
     }
 
     CredentialVerifier.Decision decide(CredentialReading reading, String profileName) {
-        return verifier.decide(reading, new CredentialVerifier.Context(DocumentType.DRIVING_LICENCE, profileName, TODAY,
+        return verifier.decide(reading, new CredentialVerifier.Context(profileName, TODAY,
                 number -> false));
     }
 
@@ -36,7 +36,7 @@ class SeekerDocumentTest {
     SeekerDocument inReview() {
         SeekerDocument document = uploaded();
         document.claim(NOW, DocumentChecker.STALE);
-        document.recordCheck(Samples.licence(TODAY), decide(Samples.licence(TODAY), "Karim Uddin"), NOW);
+        document.recordCheck(Samples.training(TODAY), decide(Samples.training(TODAY), "Karim Uddin"), NOW);
         return document;
     }
 
@@ -54,16 +54,16 @@ class SeekerDocumentTest {
     @Test
     void aVerifiedDocumentLetsGoOfItsPhotoAndKeepsWhatWasRead() {
         SeekerDocument document = uploaded();
-        String toDelete = document.recordCheck(Samples.licence(TODAY), decide(Samples.licence(TODAY), Samples.RAHIM), NOW);
+        String toDelete = document.recordCheck(Samples.training(TODAY), decide(Samples.training(TODAY), Samples.RAHIM), NOW);
 
         assertThat(toDelete).isEqualTo("document-a.jpg");
         assertThat(document.getFileKey()).isNull();
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.VERIFIED);
-        assertThat(document.getCodes()).containsExactly(PRO_LIGHT);
+        assertThat(document.getCodes()).containsExactly(WELDING);
         assertThat(document.getExpiresOn()).isEqualTo(TODAY.plusYears(2));
-        assertThat(document.getReading()).contains(Samples.licence(TODAY));   // stored as JSON and read back
+        assertThat(document.getReading()).contains(Samples.training(TODAY));   // stored as JSON and read back
         assertThat(document.isBadge(TODAY)).isTrue();
-        assertThat(document.toBadge().codes()).containsExactly(PRO_LIGHT);
+        assertThat(document.toBadge().codes()).containsExactly(WELDING);
         assertThat(document.claim(NOW, DocumentChecker.STALE)).as("checked: nothing to claim").isFalse();
     }
 
@@ -86,10 +86,10 @@ class SeekerDocumentTest {
     }
 
     @Test
-    void anExpiredLicenceIsRefusedAndItsPhotoDeleted() {
+    void anExpiredCertificateIsRefusedAndItsPhotoDeleted() {
         SeekerDocument document = uploaded();
-        CredentialReading expired = Samples.licence("MD. RAHIM MIA", Samples.LICENCE_NUMBER, "Light",
-                CredentialReading.LicenceType.PROFESSIONAL, "2025-01-31", Samples.SURE);
+        CredentialReading expired = Samples.training("MD. RAHIM MIA", Samples.CERTIFICATE_NUMBER, "Welding",
+                "2025-01-31", Samples.SURE);
         assertThat(document.recordCheck(expired, decide(expired, Samples.RAHIM), NOW)).isEqualTo("document-a.jpg");
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.EXPIRED);
         assertThat(document.isBadge(TODAY)).isFalse();
@@ -108,7 +108,7 @@ class SeekerDocumentTest {
         assertThat(document.claim(NOW.plusSeconds(61), DocumentChecker.STALE)).as("checked again").isTrue();
 
         SeekerDocument verified = uploaded();
-        verified.recordCheck(Samples.licence(TODAY), decide(Samples.licence(TODAY), Samples.RAHIM), NOW);
+        verified.recordCheck(Samples.training(TODAY), decide(Samples.training(TODAY), Samples.RAHIM), NOW);
         assertThatThrownBy(() -> verified.retake("document-c.jpg", "x.jpg", NOW))
                 .isInstanceOf(ApiException.class).hasMessage("credential.status.invalid-move");
     }
@@ -118,21 +118,17 @@ class SeekerDocumentTest {
         SeekerDocument document = inReview();
         assertThatThrownBy(() -> document.approve(ADMIN, List.of(), TODAY.plusYears(1), null, TODAY, NOW))
                 .hasMessage("credential.codes.required");
-        assertThatThrownBy(() -> document.approve(ADMIN, List.of(PRO_LIGHT), null, null, TODAY, NOW))
-                .hasMessage("credential.expiry.required");
-        assertThatThrownBy(() -> document.approve(ADMIN, List.of(PRO_LIGHT), TODAY.minusDays(1), null, TODAY, NOW))
+        assertThatThrownBy(() -> document.approve(ADMIN, List.of(WELDING), TODAY.minusDays(1), null, TODAY, NOW))
                 .hasMessage("credential.expired");
-        assertThatThrownBy(() -> document.approve(ADMIN, List.of(DocumentCode.certificate("welder")), TODAY.plusYears(1),
-                null, TODAY, NOW)).hasMessage("credential.code.invalid");
         assertThat(document.getStatus()).as("nothing changed").isEqualTo(DocumentStatus.NEEDS_REVIEW);
 
-        String photo = document.approve(ADMIN, List.of(PRO_LIGHT), TODAY.plusYears(1), "  Name checked by phone ", TODAY, NOW);
+        String photo = document.approve(ADMIN, List.of(WELDING), TODAY.plusYears(1), "  Name checked by phone ", TODAY, NOW);
         assertThat(photo).isEqualTo("document-a.jpg");
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.VERIFIED);
         assertThat(document.getNote()).isEqualTo("Name checked by phone");
         assertThat(document.getReviewedAt()).isEqualTo(NOW);
         assertThat(document.getFileKey()).isNull();
-        assertThatThrownBy(() -> document.approve(ADMIN, List.of(PRO_LIGHT), TODAY.plusYears(1), null, TODAY, NOW))
+        assertThatThrownBy(() -> document.approve(ADMIN, List.of(WELDING), TODAY.plusYears(1), null, TODAY, NOW))
                 .as("decided once").hasMessage("credential.status.invalid-move");
     }
 
@@ -150,8 +146,8 @@ class SeekerDocumentTest {
     @Test
     void theDailyJobRemindsOnceAndExpiresTheDayAfterTheLastValidDay() {
         SeekerDocument document = uploaded();
-        CredentialReading soon = Samples.licence("MD. RAHIM MIA", Samples.LICENCE_NUMBER, "Light",
-                CredentialReading.LicenceType.PROFESSIONAL, "2026-12-20", Samples.SURE);
+        CredentialReading soon = Samples.training("MD. RAHIM MIA", Samples.CERTIFICATE_NUMBER, "Welding",
+                "2026-12-20", Samples.SURE);
         document.recordCheck(soon, decide(soon, Samples.RAHIM), NOW);
 
         assertThat(document.remindIfDue(LocalDate.of(2026, 11, 19), NOW)).as("31 days before").isFalse();

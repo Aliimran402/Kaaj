@@ -8,7 +8,7 @@ import static app.kaaj.matching.internal.MatchScorer.GapCode.NO_HOME_AREA;
 import static app.kaaj.matching.internal.MatchScorer.GapCode.SHIFT_MISMATCH;
 import static app.kaaj.matching.internal.MatchScorer.GapCode.WAGE_ABOVE_OFFER;
 import static app.kaaj.matching.internal.MatchScorer.ReasonCode.EXPERIENCE_OK;
-import static app.kaaj.matching.internal.MatchScorer.ReasonCode.LICENCE_OK;
+import static app.kaaj.matching.internal.MatchScorer.ReasonCode.CERTIFICATE_OK;
 import static app.kaaj.matching.internal.MatchScorer.ReasonCode.NEAR_HOME;
 import static app.kaaj.matching.internal.MatchScorer.ReasonCode.OCCUPATION_MATCH;
 import static app.kaaj.matching.internal.MatchScorer.ReasonCode.SHIFT_OK;
@@ -36,12 +36,12 @@ class MatchScorerTest {
 
     @Test
     void rahimFitsThePickupJobWithTheLicenceFirstAmongTheReasons() {
-        MatchFacts.Seeker rahim = facts(Personas.rahim(), codes("DRIVING_PRO_LIGHT"));
+        MatchFacts.Seeker rahim = facts(Personas.rahim(), codes("CERT:pickup-driver"));
         MatchScorer.Match match = scorer.score(rahim, facts(Personas.pickupJob()), 4.1, 0.91);
 
         assertThat(match.score()).isGreaterThan(0.8);
         assertThat(match.documentsMet()).isTrue();
-        assertThat(match.reasons()).extracting(MatchScorer.Reason::code).startsWith(LICENCE_OK, SKILLS_MATCH)
+        assertThat(match.reasons()).extracting(MatchScorer.Reason::code).startsWith(CERTIFICATE_OK, SKILLS_MATCH)
                 .contains(OCCUPATION_MATCH, SIMILAR_WORK, NEAR_HOME, WAGE_OK, EXPERIENCE_OK, SHIFT_OK, VERIFIED_EMPLOYER);
         assertThat(match.reasons()).filteredOn(r -> r.code() == SKILLS_MATCH).singleElement()
                 .satisfies(r -> assertThat(r.values()).isEqualTo(Map.of("matched", 1, "asked", 2)));
@@ -124,19 +124,19 @@ class MatchScorerTest {
     }
 
     @Test
-    void verifiedDocumentsMeetARequirementTheWayLicencesWork() {
-        JobSummary job = Personas.pickupJob();   // asks for DRIVING_PRO_LIGHT
+    void privateCertificatesMatchTheRequiredTrade() {
+        JobSummary job = Personas.pickupJob();   // asks for CERT:pickup-driver
         SeekerSummary rahim = Personas.rahim();
-        MatchScorer.Match heavy = scorer.score(facts(rahim, codes("DRIVING_PRO_HEAVY")), facts(job), 4.0, null);
-        assertThat(heavy.documentsMet()).as("a heavy licence covers light vehicles").isTrue();
-        assertThat(heavy.reasons().getFirst().code()).isEqualTo(LICENCE_OK);
+        MatchScorer.Match heavy = scorer.score(facts(rahim, codes("CERT:pickup-driver")), facts(job), 4.0, null);
+        assertThat(heavy.documentsMet()).as("the certificate covers the requested trade").isTrue();
+        assertThat(heavy.reasons().getFirst().code()).isEqualTo(CERTIFICATE_OK);
 
-        MatchScorer.Match amateur = scorer.score(facts(rahim, codes("DRIVING_LIGHT")), facts(job), 4.0, null);
-        assertThat(amateur.documentsMet()).as("a non-professional licence doesn't meet a professional one").isFalse();
-        assertThat(amateur.reasons()).extracting(MatchScorer.Reason::code).doesNotContain(LICENCE_OK);
+        MatchScorer.Match amateur = scorer.score(facts(rahim, codes("CERT:cook")), facts(job), 4.0, null);
+        assertThat(amateur.documentsMet()).as("a different course does not meet this requirement").isFalse();
+        assertThat(amateur.reasons()).extracting(MatchScorer.Reason::code).doesNotContain(CERTIFICATE_OK);
         assertThat(amateur.gaps().getFirst()).satisfies(gap -> {
             assertThat(gap.code()).isEqualTo(MISSING_DOCUMENT);
-            assertThat(gap.values()).isEqualTo(Map.of("document", "DRIVING_PRO_LIGHT"));
+            assertThat(gap.values()).isEqualTo(Map.of("document", "CERT:pickup-driver"));
         });
     }
 
@@ -144,7 +144,7 @@ class MatchScorerTest {
     void theGapsTellTheEmployerWhatIsMissing() {
         SeekerSummary junior = Personas.seeker("Sumon", "pickup-driver", List.of("Light vehicle driving"), 1, 25_000,
                 Set.of(WorkShift.NIGHT), Personas.TONGI_LAT, Personas.TONGI_LNG);
-        MatchScorer.Match far = scorer.score(facts(junior, codes("DRIVING_PRO_LIGHT")), facts(Personas.pickupJob()),
+        MatchScorer.Match far = scorer.score(facts(junior, codes("CERT:pickup-driver")), facts(Personas.pickupJob()),
                 14.6, null);
         assertThat(far.gaps()).extracting(MatchScorer.Gap::code)
                 .containsExactly(MISSING_SKILL, LESS_EXPERIENCE, BEYOND_RADIUS, WAGE_ABOVE_OFFER, SHIFT_MISMATCH);

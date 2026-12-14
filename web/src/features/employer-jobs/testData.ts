@@ -9,9 +9,6 @@ export const verifiedProfile: EmployerProfile = {
   ...unverifiedProfile,
   latitude: 23.8916,
   longitude: 90.4023,
-  hasDocument: true,
-  documentName: 'licence.pdf',
-  documentType: 'TRADE_LICENCE',
   status: 'VERIFIED',
   submittedAt: '2026-11-27T10:00:00Z',
   verifiedAt: '2026-11-28T10:00:00Z',
@@ -56,7 +53,7 @@ export const liveJob: Job = {
   remote: false,
   minExperienceYears: 2,
   skills: ['Light vehicle driving'],
-  requiredDocuments: ['DRIVING_PRO_LIGHT'],
+  requiredDocuments: ['CERT:pickup-driver'],
   deadline: null,
   publishedAt: '2026-12-01T09:00:00Z',
   expiresAt: '2026-12-31T09:00:00Z',
@@ -125,6 +122,8 @@ export const publicJob: PublicJob = {
   publishedAt: liveJob.publishedAt,
   expiresAt: liveJob.expiresAt,
   employer: liveJob.employer,
+  state: 'OPEN',
+  closedAt: null,
 };
 
 /** The job-post assistant's answer to "2 jon pickup driver lagbe, Tongi, beton 16-20 hajar, sokal 8ta theke sondha 6ta". */
@@ -149,7 +148,6 @@ export const pickupDraft: JobDraft = {
   questions: [
     { code: 'overtime', text: null },
     { code: 'holiday', text: null },
-    { code: 'licence', text: null },
     { code: 'ai', text: 'Is lunch provided?' },
   ],
   findings: [{ kind: 'QUESTION', code: 'long-day', quote: null }],

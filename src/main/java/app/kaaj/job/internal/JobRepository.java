@@ -54,6 +54,11 @@ interface JobRepository extends JpaRepository<Job, UUID> {
     List<Job> lockWaiting(@Param("employerId") UUID employerId, @Param("status") JobStatus status,
                           @Param("reason") String reason);
 
+    /** One employer's posts in these statuses, locked (an employer's suspension and reactivation). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select j from Job j where j.employerId = :employerId and j.status in :statuses")
+    List<Job> lockByEmployer(@Param("employerId") UUID employerId, @Param("statuses") Collection<JobStatus> statuses);
+
     /** Live or paused posts whose 30 days are over, locked. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select j from Job j where j.status in :statuses and j.expiresAt <= :now")

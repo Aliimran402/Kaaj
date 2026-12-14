@@ -15,8 +15,9 @@ const WEAK_PROFILE = 60;
 /**
  * View: one-click apply on a live job page. Guests are offered to sign in; a job seeker without a profile is sent to
  * create one; a job seeker who applied sees where the application stands. Employers and admins see nothing.
+ * `open`: false on a paused or closed post: nobody can apply, so only an existing application's status shows.
  */
-export function ApplyButton({ jobId }: { jobId: string }) {
+export function ApplyButton({ jobId, open = true }: { jobId: string; open?: boolean }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
   const location = useLocation();
@@ -27,6 +28,7 @@ export function ApplyButton({ jobId }: { jobId: string }) {
   const apply = useApply();
 
   if (isLoading) return null;
+  if (!user && !open) return null;
   if (!user) {
     return (
       <ButtonLink to={loginPathFor(location.pathname)} size="lg" className="w-full">
@@ -37,12 +39,14 @@ export function ApplyButton({ jobId }: { jobId: string }) {
   }
   if (!isSeeker) return null;
   if (profile.isPending || mine.isPending) {
+    if (!open) return null;
     return (
       <Button size="lg" className="w-full" disabled>
         {t('applications.apply.button')}
       </Button>
     );
   }
+  if (!open && !(mine.data && mine.data.status !== 'WITHDRAWN')) return null;
   if (profile.data === null) {
     return (
       <div className="space-y-2">

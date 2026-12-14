@@ -36,7 +36,10 @@ describe('MessagesPage', () => {
       ...chatApi(),
       [`POST ${CHAT}/messages`]: (body) => {
         sent = body;
-        return { status: 201, body: { id: 'm3', body: 'I will come', mine: true, masked: false, at: '2026-12-03T05:01:00Z' } };
+        return {
+          status: 201,
+          body: { id: 'm3', body: 'I will come', mine: true, masked: false, removed: false, at: '2026-12-03T05:01:00Z' },
+        };
       },
     });
     const { user } = renderApp(`/messages/${CHAT_ID}`);
@@ -61,6 +64,35 @@ describe('MessagesPage', () => {
     expect(await screen.findByText(/This conversation is closed/)).toBeInTheDocument();
     expect(within(await screen.findByRole('list', { name: 'Messages' })).getByText('Bring your licence')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Write a message' })).not.toBeInTheDocument();
+  });
+
+  it('reports a message from the other person, and shows one Kaaj removed', async () => {
+    document.cookie = 'XSRF-TOKEN=token-123; path=/';
+    const removed = { id: 'm0', body: '', mine: false, masked: false, removed: true, at: '2026-12-03T04:58:00Z' };
+    const mine = { id: 'm4', body: 'OK', mine: true, masked: false, removed: false, at: '2026-12-03T05:02:00Z' };
+    let report: unknown;
+    mockApi({
+      ...chatApi(),
+      [`GET ${CHAT}/messages`]: { status: 200, body: { items: [removed, ...messages, mine], olderCursor: null } },
+      'POST /api/v1/reports': (body) => {
+        report = body;
+        return { status: 201, body: { received: true } };
+      },
+    });
+    const { user } = renderApp(`/messages/${CHAT_ID}`);
+
+    expect(await screen.findByText('Kaaj removed this message after a report.')).toBeInTheDocument();
+    // only the other person's messages that are still there can be reported
+    const buttons = await screen.findAllByRole('button', { name: 'Report this message from Karim Transport' });
+    expect(buttons).toHaveLength(2);
+
+    await user.click(buttons[1]);
+    const form = screen.getByRole('region', { name: 'Report this message' });
+    await user.click(within(form).getByRole('radio', { name: 'They asked me for money' }));
+    await user.click(within(form).getByRole('button', { name: 'Send report' }));
+
+    expect(await screen.findByText('Thank you. A Kaaj admin will check this message.')).toBeInTheDocument();
+    expect(report).toEqual({ subjectType: 'MESSAGE', subjectId: 'm2', reason: 'ASKED_FOR_MONEY', details: null });
   });
 
   it('tells a job seeker without conversations how one starts', async () => {

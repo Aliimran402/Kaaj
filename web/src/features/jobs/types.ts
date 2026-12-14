@@ -50,7 +50,13 @@ export type SearchResult = {
 export type SavedState = 'OPEN' | 'PAUSED' | 'CLOSED';
 
 /** SearchViews.SavedJobView (GET /api/v1/seeker/saved-jobs, in a CursorPage). */
-export type SavedJob = { job: JobSummary; savedAt: string; state: SavedState };
+export type SavedJob = {
+  job: JobSummary;
+  savedAt: string;
+  state: SavedState;
+  /** The public job page opens: live, paused or closed (not while held for review, or after it was blocked). */
+  viewable: boolean;
+};
 
 /** SearchViews.SavedIdsView (GET /api/v1/seeker/saved-jobs/ids), the most recently saved first. */
 export type SavedJobIds = { jobIds: string[] };

@@ -7,7 +7,6 @@ import java.util.Optional;
 
 import app.kaaj.credential.internal.CredentialReading.Confidence;
 import app.kaaj.credential.internal.CredentialReading.Kind;
-import app.kaaj.credential.internal.CredentialReading.LicenceType;
 import app.kaaj.shared.Taxonomy;
 
 /**
@@ -18,25 +17,23 @@ public final class Samples {
     private Samples() {}
 
     public static final String RAHIM = "Md. Rahim Mia";
-    public static final String LICENCE_NUMBER = "DK0123456L00001";
+    public static final String CERTIFICATE_NUMBER = "PVA012345600001";
     public static final Confidence SURE = new Confidence(0.97, 0.95, 0.93, 0.9, 0.94);
 
     /** Rahim's professional light-vehicle licence, read clearly, valid for two more years. */
-    public static CredentialReading licence(LocalDate today) {
-        return licence("MD. RAHIM MIA", LICENCE_NUMBER, "Light", LicenceType.PROFESSIONAL,
-                today.plusYears(2).toString(), SURE);
+    public static CredentialReading training(LocalDate today) {
+        return training("MD. RAHIM MIA", CERTIFICATE_NUMBER, "Welding", today.plusYears(2).toString(), SURE);
     }
 
-    public static CredentialReading licence(String name, String number, String category, LicenceType type,
+    public static CredentialReading training(String name, String number, String category,
                                             String expiry, Confidence confidence) {
-        return new CredentialReading(Kind.DRIVING_LICENCE, name, name, number, category, type, "2021-06-01", expiry,
+        return new CredentialReading(Kind.PRIVATE_TRAINING_CERT, name, name, number, category, "2021-06-01", expiry,
                 confidence, List.of());
     }
 
     /** A vocational certificate for a trade; certificates have no expiry date. */
     public static CredentialReading certificate(String name, String number, String trade) {
-        return new CredentialReading(Kind.VOCATIONAL_CERT, name, name, number, trade, LicenceType.NOT_SHOWN,
-                "2023-03-15", "", SURE, List.of("expiryDate"));
+        return new CredentialReading(Kind.PRIVATE_VOCATIONAL_CERT, name, name, number, trade, "2023-03-15", "", SURE, List.of("expiryDate"));
     }
 
     /** A few occupations of the real taxonomy (StaticTaxonomy), with the same codes. */

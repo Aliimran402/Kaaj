@@ -41,9 +41,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   so Spring builds its redirects for :5173 and the whole sign-in stays on the dev server.
 - Secrets are in .env (never commit it). `.env.example` lists the variables: copy it to .env and fill it in.
   - Optional `KAAJ_FILES_DIR`: where uploads (documents, photos) are kept (default data/uploads, git-ignored).
-  - Optional `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey): Gemini reads job seekers' licences and
-    certificates (M1-1). Without it (or empty) the app still starts, logs a warning, and every document waits for an
-    admin. The free tier may use what is sent: upload made-up SAMPLE documents only, never a real person's licence.
+  - Optional `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey): Gemini reads job seekers' private training certificates (M1-1). Without it (or empty) the app still starts, logs a warning, and every document waits for an
+    admin. The free tier may use what is sent: upload made-up SAMPLE documents only, with fictional private providers.
     The same key turns on the job-post assistant's AI text (M3-5), the AI scam check (M3-6) and the matching vectors
     (`gemini-embedding-2`) of "Jobs for you" (M3-1) and ranked applicants (M3-2); without it they use templates and
     rules, and matching ranks by the facts alone (skills, distance, wage, experience, shift). Each developer uses
@@ -79,6 +78,10 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     `sortFindings`, `highlightParts` (lib/trust.ts).
 - lucide-react 1.x renamed some icons: CircleExclamationPoint (not CircleAlert), TriangleExclamationPoint, CircleQuestionMark, Building (not Building2), ShieldExclamationPoint (not ShieldAlert), WandSparkles (not Wand2).
 
+## Credential and employer approval scope
+
+Kaaj accepts private vocational and training certificates. Employers submit their saved business profile and contact details for admin approval. Government-issued documents, including BRTA licences, trade licences and national IDs, are outside the project scope. Existing attachments stay inaccessible to the review and matching flows. The new seeker API types are `PRIVATE_TRAINING_CERT` and `PRIVATE_VOCATIONAL_CERT`.
+
 ## Done so far
 - Project setup, Docker database, Flyway V1 (app_user, email_code, audit_log)
 - identity module: email sign-up with 6-digit code, login, logout, Google sign-in, roles (SEEKER, EMPLOYER, ADMIN), first admin from .env, GET /api/v1/me
@@ -97,29 +100,26 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     listens to yet). `EmployerSummary.verified()` = the "Verified" badge for job posts.
   - Profile: one per employer account. Required: name, business type (HOUSEHOLD, SME, COMPANY, AGENCY, NGO), address,
     contact person and a Bangladeshi mobile number (01… or +880…, saved without spaces or dashes). Email and map pin are
-    optional. Verification also needs a document (TRADE_LICENCE or NATIONAL_ID).
-  - Status flow: UNVERIFIED → PENDING (document uploaded) → VERIFIED or REJECTED (an admin decides; a rejection needs a reason).
-    - VERIFIED → PENDING (badge gone) when the business name or the document changes. Other edits keep it verified.
-    - REJECTED → PENDING when the employer saves the details, uploads a new document, or presses "Send for review again".
+    optional. The employer submits the saved profile for approval.
+  - Status flow: UNVERIFIED → PENDING (profile submitted) → VERIFIED or REJECTED (an admin decides; a rejection needs a reason).
+    - VERIFIED → PENDING (badge gone) when the business name changes. Other edits keep it verified.
+    - REJECTED → PENDING when the employer saves the details or submits the profile again.
     - `trust_score` is 0.5, or 0.8 while verified.
-  - Privacy: `EmployerSummary` has no contact phone or email (so job posts can't show them). The employer never gets the
-    uploaded file back (only its name and type); only admins can open it.
-  - API: `GET/PUT /api/v1/employer/profile` · `POST /api/v1/employer/profile/document` (multipart: file, documentType)
+  - Privacy: `EmployerSummary` has no contact phone or email (so job posts can't show them). Admins review the submitted profile details.
+  - API: `GET/PUT /api/v1/employer/profile`
     · `POST /api/v1/employer/profile/submit` · `GET /api/v1/admin/employers?status=PENDING|VERIFIED|REJECTED&cursor=&size=`
-    · `GET /api/v1/admin/employers/counts` · `GET /api/v1/admin/employers/{id}` · `GET /api/v1/admin/employers/{id}/document`
+    · `GET /api/v1/admin/employers/counts` · `GET /api/v1/admin/employers/{id}`
     · `POST /api/v1/admin/employers/{id}/verification` (`{"decision":"APPROVE"|"REJECT","reason":"..."}`; REJECT needs a reason).
     - Admin queue: oldest submission first, cursor paging, 20 per page (max 100). A decision locks the row and writes
       `audit_log` (`EMPLOYER_VERIFIED` / `EMPLOYER_REJECTED`) in the same transaction.
-  - Document uploads: PDF, JPG or PNG up to 3 MB (Spring's outer limit for any upload: 4 MB per file, 5 MB per request).
-    A replaced document is deleted once the change is saved.
   - Shared: `FileStore`/`FileKind` (files on disk under `kaaj.files.dir`, type checked from the bytes), `Cursor`/`CursorPage`,
     `Json`, and `ApiException.notFound` / `conflict` (409) / `tooLarge` (413). `FileStore` re-encodes images, which drops
     hidden data such as GPS, and refuses unreadable images and ones over 40 million pixels.
   - identity: new public `AuditLog` (admin decisions go to `audit_log`) and `UserDirectory`. MeController now goes through
     AuthService (MVC). SecurityConfig now sends `X-Frame-Options: SAMEORIGIN` (before: Spring's default, DENY), so the admin
     page can show a PDF in a frame.
-  - web/: `/employer/profile` (form, map pin, document upload, status panel with the badge preview) and `/admin/verification`
-    (queue with tabs, document preview, approve/reject). Links in the header, the account menu and the signed-in home page.
+  - web/: `/employer/profile` (form, map pin, profile submission, status panel with the badge preview) and `/admin/verification`
+    (queue with tabs, profile details, approve/reject). Links in the header, the account menu and the signed-in home page.
     - Map: Leaflet with OpenStreetMap tiles (the attribution must stay visible), with "Use my location".
     - Documents: choose a file or take a photo; type and size are checked in the browser first.
     - Admin: counts on the tabs, "Show more" for the next page, and ready-made rejection reasons.
@@ -170,15 +170,13 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - M1-1 Skill certification and document verification (Member-1, Imran); PR #4, merged 2026-11-30:
   - Flyway V110 (`seeker_document`, with CHECKs for the status rules); module `credential` (public: `CredentialBadges`
     (one or many people's badges), `CredentialBadge`, `DocumentType`, events `CredentialVerified`, `CredentialExpiring`,
-    `CredentialExpired`, `CredentialRemoved`, which nothing listens to yet). Shared `DocumentCode`: `DRIVING_PRO_LIGHT`,
-    `DRIVING_MOTORCYCLE`, `CERT:welder`, ... with `satisfies()` for job requirements and matching.
-  - Documents: driving licence, vocational certificate, training certificate. No national ID: the spec (§7, §19) gives
-    NIDs to employer verification and says Kaaj never collects job seekers' NID numbers. Photo or PDF up to 3 MB.
+    `CredentialExpired`, `CredentialRemoved`, which nothing listens to yet). Shared `DocumentCode` values identify private course or trade certificates, for example `CERT:welder`.
+  - Private certificates may be uploaded as a photo or PDF up to 3 MB.
   - Flow: upload → PENDING → checked in the background after the commit (`@ApplicationModuleListener`; no database
     transaction while the AI reads) → Gemini reads a `CredentialReading` → Java rules (`CredentialVerifier`) decide:
     - VERIFIED: the badge; the photo is deleted, the fields read from it stay.
     - NEEDS_REVIEW: anything unsure, with reason codes the web app explains. The photo stays; the person can retake it,
-      or an admin verifies (with the licence classes or the trade, and the last valid day) or rejects (a note is required).
+      or an admin verifies (with the trade and optional expiry date) or rejects (a note is required).
       Admin decisions go to `audit_log` (`CREDENTIAL_VERIFIED` / `CREDENTIAL_REJECTED`). Kaaj never rejects on its own.
     - EXPIRED: a confidently read expiry date in the past; refused, photo deleted.
     - Daily job (02:00 Dhaka, also at startup): `CredentialExpiring` once, 30 days or less before the last valid day;
@@ -186,12 +184,8 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     - Events are kept in memory only (no event publication table), so a sweep every 5 minutes picks up uploads whose
       check never ran or died.
   - Rules: the name matches the profile's `fullName` (prefixes such as Md., Mst., মোঃ removed; Bangla transliterated;
-    spelling variants made equal; Jaro-Winkler at least 0.9); not expired; the number's format; the licence classes and
-    professional or not, or the certificate's trade matched to a taxonomy occupation; every field used read with a
+    spelling variants made equal; Jaro-Winkler at least 0.9); not expired; the number's format; the certificate's trade matched to a taxonomy occupation; every field used read with a
     confidence of at least 0.8; the same number not verified on another account.
-    - Assumed, to confirm: the licence number format `[A-Z]{2}\d{7}[A-Z]\d{5}` (from sample BRTA smart cards; another
-      format only goes to an admin), and "heavy covers medium and light, medium covers light; professional covers
-      non-professional" in `DocumentCode.satisfies`.
   - Gemini: gemini-3.5-flash-lite (`GEMINI_MODEL`), temperature 0.1, JSON output, `thinking-level: minimal`;
     `StructuredOutputValidationAdvisor` (2 repeats); prompts in `src/main/resources/prompts/credential-read*.st`; 45 s
     timeout; Spring AI retries cut to 2. Shared `GeminiClientConfig` lets the app start without a key; the unused Google
@@ -205,7 +199,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - API: SEEKER `GET/POST /api/v1/seeker/documents` (multipart: type, file; 202) · `GET .../badges` · `POST .../{id}/retake`
     · `GET .../{id}/file` · `DELETE .../{id}`; ADMIN `GET /api/v1/admin/documents?status=NEEDS_REVIEW&cursor=&size=`
     · `.../counts` · `.../{id}` · `.../{id}/file` · `POST .../{id}/decision`
-    (`{"decision":"VERIFIED"|"REJECTED","note":"...","codes":["DRIVING_PRO_LIGHT"],"expiresOn":"2028-11-30"}`).
+    (`{"decision":"VERIFIED"|"REJECTED","note":"...","codes":["CERT:welder"],"expiresOn":"2028-11-30"}`).
     - Paths follow this repo's /seeker and /admin prefixes (the spec has /me/documents). Someone else's document is 404.
     - 10 uploads and retakes per person in 24 hours (in memory, `kaaj.credentials.uploads-per-day`), then 429.
   - App-wide: `@EnableAsync` and `@EnableScheduling` on KaajApplication.
@@ -226,8 +220,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     and V231 (`job.deadline`, the closing date);
     module `job` (public: `JobDirectory`, `JobSummary` with `openForApplications(now)`, `JobStatus`, events
     `JobSubmitted` / `JobPublished`). Job type, shift and wage period reuse the seeker enums (`app.kaaj.seeker`); the
-    category is a Taxonomy occupation code; required licences and certificates are `DocumentCode`s ('DRIVING_PRO_LIGHT',
-    'CERT:welder'), the same codes M1-1's badges prove. `wage_monthly_max` = the highest wage per month (a day's wage × 26),
+    category is a Taxonomy occupation code; required private certificates use trade codes ('CERT:welder'), the same codes M1-1's badges prove. `wage_monthly_max` = the highest wage per month (a day's wage × 26),
     for M2-1's wage filter.
   - Rules (`JobRules`, same in the web form): a draft needs only a title (Bangla or English; one is copied to the other
     until M3-5 writes both). Publishing also needs a description, a category, the wage range (min ≤ max) and per day or
@@ -405,8 +398,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     the words it is about); a working day over 8 hours and a missing wage are questions, never blocks.
   - M3-5 `POST /api/v1/employer/jobs/drafts` (`{"text": "..."}`, 3–500 characters) answers a draft in both languages:
     titles, descriptions, category (a Taxonomy code, spelling-tolerant through `matchOccupations`), openings, wage and
-    period, hours, shift, job type, area, skills (Taxonomy names in both languages), a licence only when the sentence
-    mentions one, questions and findings. Nothing is saved.
+    period, hours, shift, job type, area, skills (Taxonomy names in both languages), questions and findings. Nothing is saved.
     - Gemini (`GeminiJobDrafter`, prompts in `resources/prompts/job-draft*.st`, through Spring AI) writes the text, but the
       employer's own numbers win: wage, hours, openings and place are read from the sentence first (`SentenceFacts`),
       and a wage per hour, week or piece is never turned into a day or month wage. Without a key, or after
@@ -414,7 +406,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
       no Groq, so the chain is Gemini → templates.
     - Phone numbers and other contacts are taken out before anything is read or sent to Gemini (a REMOVED finding says
       so). A draft that hits a BLOCK rule comes back with `blocked: true`.
-    - Questions by code (title, openings, wage, hours, overtime, place, holiday, licence for driver jobs, duties for
+    - Questions by code (title, openings, wage, hours, overtime, place, holiday, duties for
       template drafts), then the AI's own questions (code "ai") that don't repeat a topic; at most 8.
     - 20 drafts a day per employer (`kaaj.jobs.drafts-per-day`, counted in memory per Bangladesh day, then 429
       `job.draft.limit`); answers are cached by sentence (200 entries) so a retry costs no Gemini call.
@@ -441,8 +433,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - Employer API: `GET /api/v1/employer/jobs/{id}/screening` (why the post is held back, and the admin's note once it
     was removed; never who reported it).
   - web/: the assistant on "Post a job" (new posts only, `AssistantPanel.tsx`): example sentences, Bangla and English
-    side by side (a switch on phones), the facts, tap answers for the weekly holiday, overtime at double rate and the
-    driving licence (they go into both descriptions or the documents), the findings in plain words, and "Use this draft",
+    side by side (a switch on phones), the facts, tap answers for the weekly holiday and overtime (added to both descriptions), the findings in plain words, and "Use this draft",
     which fills the form (`draft.ts`) for the employer to check step by step; it is off for a blocked draft.
     "Report this post" (`features/jobs/ReportButton.tsx`) in M2-3's marked place on `/jobs/:id`; guests sign in first.
     The employer's badges and post page say "Being checked" / "Admin review" / "Reported" / "Blocked" / "Removed by
@@ -488,8 +479,7 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
       facts and how new the post is, and the page says the AI hasn't matched the profile yet.
   - The ranking (§10.5; `Candidates`, `MatchScorer`, `Ranking`):
     - Hard filters in one SQL statement: live posts within the travel radius (`ST_DWithin`) or remote, not applied
-      to; up to 300 candidates, the most similar first. Required licences and certificates are checked in Java with
-      `DocumentCode.satisfies`; the posts left out are counted ("N jobs need a document").
+      to; up to 300 candidates, the most similar first. Private certificates are matched by trade code; the posts left out are counted ("N jobs need a document").
     - Score: skills 0.30, similarity 0.20, distance 0.15, wage 0.15, experience 0.08, shift 0.07, employer trust 0.05.
       New posts get +0.05 that fades over 14 days, verified documents that meet the post +0.05, and one employer has at
       most 3 posts in the top 10. Where the formulas differ from §10.5: see docs/plans/M3-1.md.
@@ -633,6 +623,94 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     notification leads to the chat; Karim's message with a phone number arrives live with the number hidden; Rakib
     answers in Bangla with a number in Bangla digits (hidden too) and Karim sees it live; phone width; Rakib withdraws,
     and the chat closes for Karim at once and he is told. No errors in the console.
+- Remaining work to finish the project (all members' features; branch `fix/remaining-work` from main 2315678, built
+  2026-12-13/14, not committed yet). Each item closes an open point below:
+  - Closed-post page (M2-3, M2-1, M2-2): `GET /api/v1/jobs/{id}` now answers for a closed or paused post too, with
+    `state` (OPEN, PAUSED, CLOSED) and `closedAt`. It still answers 404 for a post that was never live, or that is held
+    or blocked. `/jobs/:id` shows a notice instead of the apply button. "My applications" and "Saved jobs" link to
+    every post that has a page (`viewable` in their views).
+  - Admin account actions (M3-6, identity):
+    - `POST /api/v1/admin/users/{id}/suspend` and `.../reactivate` (a reason of 10–500 characters, an audit entry,
+      events `AccountSuspended` / `AccountReactivated`).
+    - `PUT .../{id}/role` (`{"role", "reason"}`, job seeker ↔ employer). It is refused with 409
+      `admin.user.role-has-data` while the account has data that belongs to its role. Each module tells `identity`
+      through the new SPI `identity.RoleBoundData` (seeker, credential, employer, matching).
+    - A session whose role has changed answers 401 `auth.role-changed`, so the person signs in again.
+    - `/admin/users` has the actions (`AccountActionPanel`).
+  - A suspended employer's posts (M3-6, M2-3): suspending an employer takes all their live and paused posts offline
+    (BLOCKED, reason `EMPLOYER_SUSPENDED`, `AccountStatusJobsListener`). Reactivating gives them back as PAUSED, the one
+    new transition (BLOCKED → PAUSED). A post an admin removed stays removed.
+  - Reporting chat messages (M3-6, M3-4):
+    - V361: `message.removed_at`. V362: the case decisions add REMOVE_MESSAGE and SUSPEND_SENDER.
+    - The SPI `trust.MessageModeration` is implemented by messaging (`MessageModerationService`).
+    - `POST /api/v1/reports` takes `subjectType: "MESSAGE"`. Only the other person in the chat can report a message,
+      once (codes `report.own-message`, `report.message-removed`, `report.message-duplicate`, `message.not-found`).
+    - The case shows the message, both people, the post and the 5 messages before it. The admin can remove the message
+      (both people see "Kaaj removed this message after a report"), remove it and suspend the sender, or dismiss.
+    - Deleting an account removes the cases about its chats.
+    - web: a Report button on the other person's messages, and message cases in `/admin/cases`.
+  - The admin home links the moderation queue and the users page (no more "Coming soon").
+  - One app to deploy: `.\mvnw.cmd -Pweb -DskipTests package` builds web/ (frontend-maven-plugin, its own Node 24) into
+    the jar's `static/`. `shared/internal/WebAppConfig` serves index.html for the app's pages (never for /api,
+    /oauth2, /login/oauth2, Swagger, /actuator or files) with `Cache-Control: no-cache`. See README "Run as one app".
+  - The assistant also helps finish a saved draft (M3-5); a submitted post still has no assistant.
+  - Read notifications are deleted after 90 days (`NotificationCleanup`, every night at 03:30 Dhaka time;
+    `kaaj.notifications.keep-read-days`, `kaaj.notifications.cleanup-cron`).
+  - Events are stored (`spring-modulith-starter-jdbc`):
+    - Spring Modulith creates the `event_publication` table at start; it is not a Flyway migration.
+    - An event for an `@ApplicationModuleListener` is saved with the transaction and deleted once the listener has
+      run. A failed one stays, and is sent again when the app restarts.
+    - So `AccountDeletionNotice` (an email address and the reason) is kept until its mail is sent.
+  - Uploads can be sent twice safely (M1-1): V111 `seeker_document.upload_key`. Upload and retake take an
+    `Idempotency-Key` header. The same key returns the first document, and does not count against the daily limit.
+    A key used by someone else, or on another document, answers 409 `credential.idempotency-key-used`. The web app
+    keeps one key per upload until it succeeds.
+  - AI evaluation sets (off by default; `.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"` with
+    `GEMINI_API_KEY`). Each prints a line per sample and fails below its threshold:
+    - M1-1 `CredentialReadingEvalTests`: 30 drawn sample documents (15 private vocational, 15 private training; a third
+      rotated, a third blurred). Needs 27 of 30 read right.
+    - M3-5 `JobDraftEvalTests`: 15 sentences in Bangla, English and Banglish. Needs the AI to answer 13, 90 % of the
+      facts right, and no invented wage.
+    - M3-6 `ScamReviewEvalTests`: 12 scams (5 the rules catch, 7 only a reader sees) and 12 fair posts. Needs 11
+      scams sent to an admin, 6 of the 7 hidden ones found by the AI, and at most 2 fair posts held.
+    - M3-3 `VoiceReadEvalTests`: 10 transcripts. Needs 9 read by the AI and 85 % of the facts right.
+    - Shared base `AiEvalSupport`. Always on, without AI: `CredentialEvalSamplesTest` and `ScamEvalSamplesTest` check
+      the sets themselves. Not run yet: no key on this machine.
+  - Playwright end-to-end tests (`web/e2e`, `npm run e2e`, see web/e2e/README.md):
+    - They cover sign-up with the code, sign-out and sign-in, a wrong password, a post reaching "Jobs for you",
+      one-click apply, and the employer's ranked applicants (best match first / applied first, the reasons).
+    - They run the `-Pweb` jar on port 8092 with a fresh `kaaj_e2e` database. Mail is log-only and there is no AI
+      key. The dev servers and the dev database are not touched.
+  - Module 3 together: `ModuleThreeFlowTests` (one story through M3-5, M3-6, M3-3, M3-1, M2-2, M3-2, M3-4 and M3-6
+    again), and the demo script `DEMO.md`.
+  - Government documents are outside the project scope. Employer review uses business details only.
+  - Changes in teammates' code (list them in the pull request):
+    - Member-1 (Imran):
+      - M1-1: `SeekerDocument`, `SeekerDocumentRepository`, `DocumentService` and `SeekerDocumentController` (the
+        upload key), new `CredentialRoleData`, `CredentialFlowTests` (+1 test), and the web `documents/api.ts` with its
+        test.
+      - M2-1: `SearchQuery`, `JobSearch` and `SearchViews` (saved jobs' `viewable`), `SavedJobsPage`,
+        `SaveJobButton` (`onlyIfSaved`), and `JobSearchFlowTests`.
+      - M3-1: new `MatchingRoleData` (saved jobs count as a job seeker's data).
+    - Member-2 (Shafin):
+      - M1-2: new `SeekerRoleData`.
+      - M2-2: `ApplicationViews.JobBrief.viewable`, `MyApplicationsPage`, `ApplyButton` (`open`), and the applications
+        `types.ts` / `testData.ts`.
+      - M3-4: `ConversationStore` (`removed`, `findMessage`, `removeMessage`, `messageIdsInConversationsOf`; the list's
+        last message skips removed ones), `MessagingViews.MessageView.removed`, `NotificationStore.deleteReadBefore`,
+        new `MessageModerationService` and `NotificationCleanup`, and `MessagesPage` (Report, the removed state) with
+        its test and test data.
+    - Member-3 (Ahsan): the job, trust and employer changes above, `JobFlowTests`, `JobTest` and `TrustFlowTests`.
+      The admin users page and the account services in `identity`.
+    - Shared: `pom.xml` (the `web` profile, the JDBC event registry), `application.yml`, both messages files,
+      `bn.ts`/`en.ts`, `HomePage`, README, and Playwright in `web/package.json`.
+  - Checked 2026-12-14 (Docker and the dev database running):
+    - `mvnw test`: 340 tests, 0 failures. 5 skipped: the AI evaluation sets, off without `-Dai-eval=true` and a key.
+    - web/: 274 tests, lint and type check pass.
+    - `npm run e2e`: 4 tests pass, on the `-Pweb` jar, in Edge.
+    - The `-Pweb` jar was also started by hand. Pages, files, the API's 401s and Swagger answered as they should.
+    - A dev backend running with devtools applies new migrations at once: V111, V361 and V362 are already in the dev
+      database.
 - Checked 2026-11-30 with M1-1, M1-2 and M1-3 together (Docker running): all 100 backend tests pass, including the 18 Docker
   tests, except `KaajApplicationTests` (it uses the real dev database, so it wasn't run). In web/: all 101 tests, lint,
   type check and build pass. Gemini itself wasn't called (no key; sample documents only).
@@ -641,18 +719,21 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 - M2-3 follow-ups:
   - Scam screening (M3-6) and the job-post assistant (M3-5, which fills both languages): done (see their entry).
   - The public job page answers 404 for a closed post; the M2-1 spec wants a "closed" page instead, so saved links
-    still make sense. Saved jobs mark closed posts and don't link to them meanwhile.
+    still make sense. (Done: closed and paused posts have a page, and saved jobs and applications link to it.)
 - M3-5 / M3-6 follow-ups:
   - Tried with a Gemini key and made-up posts (see the check above). The spec's evaluation sets (the `ai-eval` samples
-    for the assistant and for screening) aren't built yet.
+    for the assistant and for screening) aren't built yet. (Done: `JobDraftEvalTests` and `ScamReviewEvalTests`; run
+    them with a key before the demo.)
   - Tell Member-1 in the pull request about the changes to the shared Gemini setup (`GeminiClientConfig`, the model and
     `thinking-level` in application.yml; see the M1-1 entry).
   - Suspending an employer blocks the reported post only; their other live posts stay up until an admin acts on them.
+    (Done: all their posts go offline, and come back paused when the employer is reactivated.)
   - Nobody listens to `JobRemovedAsScam` yet: notifications (M3-3) should warn the people who applied. (Done: M3-4
     warns everyone who applied; see its entry.)
   - The daily draft limit and the draft cache live in one server's memory, like the M1-1 upload limit.
-  - Reports take only `subjectType: "JOB"`; chat (Member-2, Module 3) can add messages and reuse the queue.
-  - The assistant is offered for new posts only (not when editing a draft).
+  - Reports take only `subjectType: "JOB"`; chat (Member-2, Module 3) can add messages and reuse the queue. (Done:
+    `MESSAGE` too, with message cases in the same queue.)
+  - The assistant is offered for new posts only (not when editing a draft). (Done: drafts have it too.)
   - Android: not built (this round was web only).
 - M3-1 / M3-2 follow-ups:
   - After pulling, start the app once with the dev profile: V310 and V320 are numbered below M3-6's V360 (see
@@ -667,14 +748,15 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
     texts every 5 minutes).
   - The feed's ranked list ("Show more") is kept in one server's memory for 10 minutes, like the other in-memory limits.
   - Applicant scores are worked out each time the list opens (fine for a few hundred); store them if lists get long.
-  - No Playwright test for the feed or the ranked list (Playwright itself isn't set up yet).
+  - No Playwright test for the feed or the ranked list (Playwright itself isn't set up yet). (Done: `web/e2e`.)
 - M3-3 / M3-4 follow-ups:
   - Not tried with a real Gemini key yet: the AI reading of a voice note. Use a made-up voice note (the free tier may
-    keep what it is sent).
+    keep what it is sent). `VoiceReadEvalTests` (10 made-up transcripts) is ready for when a key is set.
   - The words as you speak need Chrome or Edge (Google's speech service); in Firefox and Safari people type them.
   - The voice-note limit, the chat limit and the live streams live in one server's memory, like the other limits. With
     more than one server, the push needs a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
-  - Reporting a message (M3-6's queue takes only posts) isn't built; read notifications are never cleaned up.
+  - Reporting a message (M3-6's queue takes only posts) isn't built; read notifications are never cleaned up. (Done:
+    both.)
   - Android: not built.
 - M2-1 follow-ups:
   - M2-2 (Member-2): done with V250 (see the M2-2 entry).
@@ -686,17 +768,18 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
   - The search limit and the saved-job limit live in one server's memory, like the M1-1 upload limit.
   - Starting the app (dev profile) applies V240 to the dev database; `KaajApplicationTests` needs that database running.
 - Google sign-in credentials and redirect URI (see "My setup").
-- Build web/ into the Spring Boot jar (frontend-maven-plugin) and serve index.html for client routes; needed for deployment and for Google redirects on the deployed app.
+- Build web/ into the Spring Boot jar (frontend-maven-plugin) and serve index.html for client routes; needed for deployment and for Google redirects on the deployed app. (Done: the `web` profile; the deployed app's Google redirect URI still has to be registered.)
 - Agree with Member-3 (Ahsan) on the translation files: this repo uses bn.ts/en.ts, his web app uses bn.json/en.json.
-- Playwright end-to-end tests for sign-up and sign-in.
+- Playwright end-to-end tests for sign-up and sign-in. (Done: `web/e2e`, with the feed and ranked applicants too.)
+- Run the AI evaluation sets with a real key and note the scores (no key on the machine that built them).
 - M1-1 follow-ups:
-  - Gemini tried once with a key and one drawn sample licence (2026-12-12, it read it correctly); the spec's evaluation
-    set (30 sample documents, an `ai-eval` test) isn't built yet.
-  - Confirm the BRTA licence number format and the class rule above (with Member-3, whose job posts will ask for codes).
+  - Run `CredentialReadingEvalTests` against the 30 fictional private training certificates.
   - `seeker_profile.documents` and Member-2's listener (in the spec) don't exist; matching (M3-1) reads
     `CredentialBadges` directly instead (see the cycle note under "Rules").
   - Store events in the database (`spring-modulith-starter-jpa` and an `event_publication` table): shared setup work.
+    (Done, with `spring-modulith-starter-jdbc`.)
   - Uploads take no `Idempotency-Key` yet (creating a job post does, M2-3); a reminder from `CredentialExpiring` comes with M3-4.
+    (Done: uploads and retakes take one; M3-4 sends the reminder.)
 
 ## Requirements
 Full spec: docs/Kaaj_The_Job_Project_Context_1.md and docs/Kaaj_Module_1_Build_Prompts.md
@@ -705,7 +788,7 @@ Member-3's status in Kaaj_Web_App_Member3_Update.md)
 
 moodule 3
 for imran ali
-feature 7: AI Job Matching & Reasons: Build a "Jobs for you" feed using AI embeddings to rank jobs by skills, location, wage, and shift, displaying short match reasons (e.g., distance, matched licences).
+feature 7: AI Job Matching & Reasons: Build a "Jobs for you" feed using AI embeddings to rank jobs by skills, location, wage, and shift, displaying short match reasons (e.g., distance, matched skills and private training certificates).
 
 feature 8: Ranked Applicants: Sort job applicants by AI match score showing matched skills and missing requirements, with quick actions to shortlist, interview, hire, or decline.
 

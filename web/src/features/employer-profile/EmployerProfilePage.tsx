@@ -1,19 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building, FileText, Save } from 'lucide-react';
-import { useState } from 'react';
+import { Building, Save } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { FileUpload } from '../../components/FileUpload';
 import { MapPicker } from '../../components/MapPicker';
 import { Alert, Button, Card, Container, ErrorAlert, PageBanner, SelectField, Spinner, TextField } from '../../components/ui';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { showServerFieldErrors, useFieldErrorText } from '../auth/formErrors';
-import { useEmployerProfile, useResubmit, useSaveProfile, useUploadDocument } from './api';
+import { useEmployerProfile, useResubmit, useSaveProfile } from './api';
 import { PROFILE_FIELDS, profileSchema, toFormValues, toInput } from './schema';
-import { DOCUMENT_TYPES, EMPLOYER_KINDS, type DocumentType, type EmployerProfile } from './types';
+import { EMPLOYER_KINDS, type EmployerProfile } from './types';
 import { VerificationPanel } from './VerificationPanel';
 
-/** View: the employer's business profile, the document upload, and the verification status beside them. */
+/** View: the employer's business profile, and the verification status beside them. */
 export function EmployerProfilePage() {
   const { t } = useTranslation();
   usePageTitle(t('employerProfile.title'));
@@ -39,10 +37,8 @@ export function EmployerProfilePage() {
 function ProfileScreen({ profile }: { profile: EmployerProfile | null }) {
   const { t } = useTranslation();
   const save = useSaveProfile();
-  const upload = useUploadDocument();
   const resubmit = useResubmit();
   const fieldError = useFieldErrorText();
-  const [documentType, setDocumentType] = useState<DocumentType>(profile?.documentType ?? 'TRADE_LICENCE');
   const {
     register,
     control,
@@ -55,14 +51,8 @@ function ProfileScreen({ profile }: { profile: EmployerProfile | null }) {
 
   const onSubmit = handleSubmit((values) => {
     if (save.isPending) return;
-    upload.reset();
     save.mutate(toInput(values), { onError: (error) => showServerFieldErrors(error, setError, PROFILE_FIELDS) });
   });
-
-  function uploadFile(file: File) {
-    save.reset();
-    upload.mutate({ file, documentType });
-  }
 
   return (
     <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -148,39 +138,6 @@ function ProfileScreen({ profile }: { profile: EmployerProfile | null }) {
           </div>
         </form>
 
-        <section aria-labelledby="document-title" className="mt-8 space-y-4 border-t border-line pt-6">
-          <h2 id="document-title" className="flex items-center gap-3 text-lg font-bold text-ink">
-            <span className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand">
-              <FileText aria-hidden className="size-5" />
-            </span>
-            {t('employerProfile.documentTitle')}
-          </h2>
-          <SelectField
-            label={t('employerProfile.documentType')}
-            className="sm:max-w-xs"
-            value={documentType}
-            disabled={!profile}
-            onChange={(event) => setDocumentType(event.target.value as DocumentType)}
-          >
-            {DOCUMENT_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {t(`employerProfile.docTypes.${type}`)}
-              </option>
-            ))}
-          </SelectField>
-          <FileUpload
-            title={t('employerProfile.uploadTitle')}
-            hint={t('employerProfile.uploadHint')}
-            uploadedName={profile?.documentName}
-            disabled={!profile}
-            busy={upload.isPending}
-            onFile={uploadFile}
-          />
-          {!profile && <Alert tone="warning">{t('employerProfile.createFirst')}</Alert>}
-          <ErrorAlert error={upload.error} />
-          {upload.isSuccess && <Alert tone="success">{t('employerProfile.uploadDone')}</Alert>}
-          <Alert tone="info">{t('employerProfile.infoPublish')}</Alert>
-        </section>
       </Card>
 
       <div className="space-y-3 lg:sticky lg:top-6">

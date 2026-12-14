@@ -11,8 +11,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import app.kaaj.identity.AccountDeleted;
+import app.kaaj.identity.AccountReactivated;
+import app.kaaj.identity.AccountSuspended;
 import app.kaaj.identity.AuditLog;
 import app.kaaj.identity.Role;
+import app.kaaj.identity.RoleBoundData;
 import app.kaaj.identity.UserAdmin;
 import app.kaaj.identity.UserStatus;
 import app.kaaj.shared.ApiException;
@@ -20,6 +23,7 @@ import app.kaaj.shared.Cursor;
 import app.kaaj.shared.CursorPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -28,10 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Model: an admin's work on accounts, each change with an audit entry.
  * <ul>
- *   <li>The users page: the list of job seeker and employer accounts, and deleting one of them with everything it
- *       owns. Admin accounts are never listed or deleted here.</li>
- *   <li>{@link UserAdmin}: suspending and reactivating accounts, from the moderation case queue (M3-6).</li>
+ *   <li>The users page: the list of job seeker and employer accounts; suspending and reactivating one, changing it
+ *       between job seeker and employer, and deleting it with everything it owns. Each needs the admin's reason.
+ *       Admin accounts are never listed or changed here.</li>
+ *   <li>{@link UserAdmin}: suspending and reactivating accounts, also from the moderation case queue (M3-6).</li>
  * </ul>
+ * Suspending publishes {@link AccountSuspended} and reactivating {@link AccountReactivated}, inside the transaction, so
+ * the job module can take a suspended employer's posts offline and give them back.
  */
 @Service
 @Transactional
@@ -56,15 +63,17 @@ class UserAdminService implements UserAdmin {
     private final AuditLog audit;
     private final EmailBlocks blocks;
     private final ApplicationEventPublisher events;
+    private final ObjectProvider<RoleBoundData> roleData;
 
     UserAdminService(AppUserRepository users, EmailCodeRepository codes, UserStatusCache statuses, AuditLog audit,
-                     EmailBlocks blocks, ApplicationEventPublisher events) {
+                     EmailBlocks blocks, ApplicationEventPublisher events, ObjectProvider<RoleBoundData> roleData) {
         this.users = users;
         this.codes = codes;
         this.statuses = statuses;
         this.audit = audit;
         this.blocks = blocks;
         this.events = events;
+        this.roleData = roleData;
     }
 
     // ---------------------------------------------------------------- the users page
@@ -133,6 +142,49 @@ class UserAdminService implements UserAdmin {
                 blockedFor.toSeconds());
     }
 
+    /**
+     * Suspends ({@code SUSPENDED}) or reactivates ({@code ACTIVE}) a job seeker or employer from the users page. The
+     * reason is required (10–500 characters, like a deletion's) and goes to the audit log. A suspended person's session
+     * ends on their next request and they can't sign in; a suspended employer's posts go offline (see
+     * {@link AccountSuspended}). Doing it twice changes nothing.
+     */
+    AppUser changeStatus(UUID adminId, UUID userId, UserStatus status, String reason) {
+        String why = checkedReason(reason);
+        if (status == null) throw ApiException.badRequest("admin.user.status");
+        AppUser user = users.lockById(userId).orElseThrow(() -> ApiException.notFound("admin.user.not-found"));
+        if (!MANAGED.contains(user.getRole())) throw ApiException.forbidden("admin.user.protected");
+        if (status == UserStatus.SUSPENDED) suspend(userId, adminId, why);
+        else reactivate(userId, adminId, why);
+        return user;
+    }
+
+    /**
+     * Changes a job seeker into an employer or the other way round, for someone who signed up as the wrong kind of
+     * account. Only while the account has nothing of its current role ({@link RoleBoundData}: a profile, documents,
+     * saved jobs, a business), else 409 {@code admin.user.role-has-data}. The reason is required and goes to the audit
+     * log with both roles ({@code USER_ROLE_CHANGED}). The person's open session ends on their next request (401
+     * {@code auth.role-changed}); they sign in again with the new role. Admin is never given or taken here.
+     */
+    AppUser changeRole(UUID adminId, UUID userId, Role role, String reason) {
+        String why = checkedReason(reason);
+        if (role == null || !MANAGED.contains(role)) throw ApiException.badRequest("admin.user.role");
+        AppUser user = users.lockById(userId).orElseThrow(() -> ApiException.notFound("admin.user.not-found"));
+        Role from = user.getRole();
+        if (!MANAGED.contains(from)) throw ApiException.forbidden("admin.user.protected");
+        if (from == role) throw ApiException.conflict("admin.user.role-same");
+        List<String> held = roleData.orderedStream().flatMap(data -> data.heldBy(userId, from).stream()).toList();
+        if (!held.isEmpty()) {
+            log.info("Admin {} can't change account {} from {}: it has {}", adminId, userId, from, held);
+            throw ApiException.conflict("admin.user.role-has-data");
+        }
+        user.changeRole(role);
+        statuses.forget(userId);
+        audit.record(adminId, "USER_ROLE_CHANGED", "user:" + userId,
+                Map.of("from", from.name(), "to", role.name(), "reason", why));
+        log.info("Admin {} changed account {} from {} to {}", adminId, userId, from, role);
+        return user;
+    }
+
     /** The block's length; 400 when it is missing or outside {@link #BLOCK_MIN_SECONDS}–{@link #BLOCK_MAX_SECONDS}. */
     static Duration checkedBlock(Long blockSeconds) {
         if (blockSeconds == null) throw ApiException.badRequest("admin.user.block-required");
@@ -161,6 +213,7 @@ class UserAdminService implements UserAdmin {
         if (user.isActive()) {
             user.changeStatus(UserStatus.SUSPENDED);
             audit.record(actorId, "USER_SUSPENDED", "user:" + userId, Map.of("reason", reason == null ? "" : reason));
+            events.publishEvent(new AccountSuspended(userId, user.getRole(), actorId, Instant.now()));
         }
         statuses.forget(userId);
     }
@@ -171,6 +224,7 @@ class UserAdminService implements UserAdmin {
         if (!user.isActive()) {
             user.changeStatus(UserStatus.ACTIVE);
             audit.record(actorId, "USER_REACTIVATED", "user:" + userId, Map.of("reason", reason == null ? "" : reason));
+            events.publishEvent(new AccountReactivated(userId, user.getRole(), actorId, Instant.now()));
         }
         statuses.forget(userId);
     }

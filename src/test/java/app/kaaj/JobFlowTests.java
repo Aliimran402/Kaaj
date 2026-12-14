@@ -125,22 +125,26 @@ class JobFlowTests {
                 .andExpect(jsonPath("$.wageMin").value(15000))
                 .andExpect(jsonPath("$.employer.verified").value(true))
                 .andExpect(jsonPath("$.status").doesNotExist())
+                .andExpect(jsonPath("$.state").value("OPEN"))
+                .andExpect(jsonPath("$.closedAt").value(nullValue()))
                 .andExpect(jsonPath("$.employer.contactPhone").doesNotExist());
         assertThat(directory.findById(jobId)).get().satisfies(summary -> {
             assertThat(summary.status()).isEqualTo(JobStatus.PUBLISHED);
             assertThat(summary.employerVerified()).isTrue();
-            assertThat(summary.requiredDocuments()).containsExactly("DRIVING_PRO_LIGHT");
+            assertThat(summary.requiredDocuments()).containsExactly("CERT:welder");
         });
 
-        // 3. Pause: the post goes offline; resume: it is back, with the same 30 days
+        // 3. Pause: the post leaves search, and its page says it isn't taking applications; resume: it is back, with
+        //    the same 30 days
         act(karim, jobId, "PAUSE").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAUSED"))
                 .andExpect(jsonPath("$.allowedActions", containsInAnyOrder("EDIT", "RESUME", "CLOSE")));
-        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isNotFound());
+        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("PAUSED"));
         act(karim, jobId, "PAUSE").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("job.status.invalid-move"));
         act(karim, jobId, "RESUME").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PUBLISHED"));
-        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isOk());
+        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("OPEN"));
 
         // 4. Edit a live post: it stays live, and it can't lose its wage
         mvc.perform(updateJob(karim, jobId, jobJson("পিকআপ ড্রাইভার (রাতের শিফট)")
@@ -155,12 +159,17 @@ class JobFlowTests {
                 .andExpect(jsonPath("$.code").value("job.wage.required"));
         assertThat(jobRow(jobId)).containsEntry("wage_max", 20000);
 
-        // 5. Close: offline for good, and it can't be deleted, only reposted
+        // 5. Close: out of search for good, and it can't be deleted, only reposted. Its page stays, marked closed, so
+        //    saved and applied-to links still make sense (M2-1)
         act(karim, jobId, "CLOSE").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"))
                 .andExpect(jsonPath("$.statusReason").value("CLOSED_BY_EMPLOYER"))
                 .andExpect(jsonPath("$.allowedActions", containsInAnyOrder("REPOST")));
-        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isNotFound());
+        mvc.perform(get(PUBLIC + "/" + jobId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("CLOSED"))
+                .andExpect(jsonPath("$.closedAt").isNotEmpty())
+                .andExpect(jsonPath("$.wageMin").value(15000))
+                .andExpect(jsonPath("$.employer.contactPhone").doesNotExist());
         mvc.perform(updateJob(karim, jobId, jobJson("Too late"))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("job.not-editable"));
         mvc.perform(delete(JOBS + "/" + jobId).session(karim.session()).with(csrf()))
@@ -226,8 +235,10 @@ class JobFlowTests {
                         UPDATE job SET published_at = now() - interval '31 days', expires_at = now() - interval '1 day'
                         WHERE id IN (:ids)""")
                 .param("ids", List.of(live, paused)).update();
-        // Over at once, even before the hourly job has closed it
-        mvc.perform(get(PUBLIC + "/" + live)).andExpect(status().isNotFound());
+        // Over at once, even before the hourly job has closed it: the page says closed
+        mvc.perform(get(PUBLIC + "/" + live)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("CLOSED"))
+                .andExpect(jsonPath("$.closedAt").isNotEmpty());
 
         await().atMost(WAIT).untilAsserted(() -> {
             assertThat(jobRow(live)).containsEntry("status", "CLOSED").containsEntry("status_reason", "EXPIRED");
@@ -412,7 +423,7 @@ class JobFlowTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("job.category.unknown"))
                 .andExpect(jsonPath("$.detail", containsString("astronaut")));
-        createJob(employer, jobJson("Cook").replace("DRIVING_PRO_LIGHT", "CERT:astronaut"), true, null)
+        createJob(employer, jobJson("Cook").replace("CERT:welder", "CERT:astronaut"), true, null)
                 .andExpect(jsonPath("$.code").value("job.document.unknown"));
         createJob(employer, jobJson("Cook").replace("\"openings\": 2", "\"openings\": 0"), true, null)
                 .andExpect(status().isBadRequest())
@@ -577,7 +588,7 @@ class JobFlowTests {
     private ResultActions upload(Account account) throws Exception {
         byte[] bytes = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
         MockMultipartFile pdf = new MockMultipartFile("file", "licence.pdf", "application/pdf", bytes);
-        return mvc.perform(multipart(PROFILE + "/document").file(pdf).param("documentType", "TRADE_LICENCE")
+        return mvc.perform(post(PROFILE + "/submit")
                 .session(account.session()).with(csrf())).andExpect(status().isOk());
     }
 
@@ -648,7 +659,7 @@ class JobFlowTests {
                  "openings": 2, "wageMin": 15000, "wageMax": 20000, "wagePeriod": "MONTHLY",
                  "latitude": 23.8916, "longitude": 90.4023, "areaName": "Tongi, Gazipur", "remote": false,
                  "minExperienceYears": 2, "skills": ["Light vehicle driving"],
-                 "requiredDocuments": ["DRIVING_PRO_LIGHT"]}""".formatted(titleBn);
+                 "requiredDocuments": ["CERT:welder"]}""".formatted(titleBn);
     }
 
     /** The same post with a closing date. */

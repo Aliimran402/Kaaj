@@ -71,6 +71,8 @@ export type JobBrief = {
   wageMax: number | null;
   wagePeriod: WagePeriod | null;
   state: JobState;
+  /** Its public page can be opened: live, paused or closed (not while held for review, or after it was blocked). */
+  viewable: boolean;
 };
 
 /** ApplicationViews.MyApplicationView */

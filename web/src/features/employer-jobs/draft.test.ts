@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftValues, withLicence, withLine } from './draft';
+import { draftValues, withLine } from './draft';
 import { pickupDraft } from './testData';
 
 const CODES = ['driver', 'pickup-driver', 'welder'];
@@ -26,10 +26,8 @@ describe('draftValues', () => {
   });
 
   it('keeps skills in the employer language and reads the driving licence', () => {
-    const values = draftValues({ ...pickupDraft, requiredDocuments: ['DRIVING_PRO_LIGHT'] }, false, CODES);
+    const values = draftValues({ ...pickupDraft, requiredDocuments: ['CERT:pickup-driver'] }, false, CODES);
     expect(values.skills).toEqual(['হালকা যান চালানো']);
-    expect(values.licenceClass).toBe('LIGHT');
-    expect(values.professionalLicence).toBe(true);
   });
 
   it('leaves out what the draft does not have, and a category the list does not know', () => {
@@ -65,10 +63,4 @@ describe('answers to the assistant questions', () => {
     expect(withLine({ ...pickupDraft, descriptionEn: null }, 'ক', 'A').descriptionEn).toBe('A');
   });
 
-  it('sets or removes the driving licence', () => {
-    const withOne = withLicence(pickupDraft, 'MEDIUM', true);
-    expect(withOne.requiredDocuments).toEqual(['DRIVING_PRO_MEDIUM']);
-    expect(withLicence(withOne, 'LIGHT', false).requiredDocuments).toEqual(['DRIVING_LIGHT']);
-    expect(withLicence(withOne, null, false).requiredDocuments).toEqual([]);
-  });
 });

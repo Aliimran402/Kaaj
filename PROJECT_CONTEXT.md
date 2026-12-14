@@ -3,7 +3,7 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-This file shows where the project stands on **13 December 2026**: what is built, what is still to do, and what each
+This file shows where the project stands on **14 December 2026**: what is built, what is still to do, and what each
 pending feature can build on. How each built feature works in detail (rules, API, tests) is in
 [requirement.md](requirement.md), together with the setup and the coding rules.
 
@@ -18,7 +18,7 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 
 | ID | Feature | Member | Status |
 |---|---|---|---|
-| – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend and role change on the users page pending |
+| – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend, reactivate and role change on the users page (branch `fix/remaining-work`) |
 | M1-1 | Skill certification and document verification | Member-1: Imran | Merged (PR #4) |
 | M1-2 | Job seeker profile | Member-2: Shafin | Merged (PR #3) |
 | M1-3 | Employer profile and verification | Member-3: Ahsan | Merged (PR #2) |
@@ -27,20 +27,28 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M2-3 | Post and manage jobs | Member-3: Ahsan | Merged (PR #5) |
 | M3-1 | AI job matching with reasons | Member-1: Imran | On main (commit 3289241) |
 | M3-2 | Ranked applicants for employers | Member-1: Imran | On main (commit 3289241) |
-| M3-3 | AI voice profile | Member-2: Shafin | Committed on branch `feat/m3-3-m3-4-voice-messaging`, in review |
-| M3-4 | Messages and notifications | Member-2: Shafin | Committed on branch `feat/m3-3-m3-4-voice-messaging`, in review |
+| M3-3 | AI voice profile | Member-2: Shafin | Merged (PR #12) |
+| M3-4 | Messages and notifications | Member-2: Shafin | Merged (PR #12) |
 | M3-5 | AI job-post assistant | Member-3: Ahsan | Merged (PR #11; web only) |
 | M3-6 | Scam screening and moderation | Member-3: Ahsan | Merged (PR #11; web only) |
 
-**10 of 12 features are on main, and 2 are committed and in review (M3-3 and M3-4, on branch
-`feat/m3-3-m3-4-voice-messaging`).** Modules 1 and 2 are complete; in Module 3, M3-1, M3-2, M3-5 and M3-6 are on main.
+**All 12 features are on main** (M3-3 and M3-4 came with PR #12).
+
+The work still missing after the project audit is built on branch `fix/remaining-work`, which is not committed yet. See
+[Remaining work](#remaining-work-branch-fixremaining-work).
+
+What only people can do now:
+- review that branch;
+- run the AI evaluation sets with a key;
+- set up Google sign-in on each machine;
+- rehearse the demo ([DEMO.md](DEMO.md)).
 
 ## What the code looks like now
 
 - **Backend:** Spring Boot 4.1 (Java 25) with Spring Modulith. Modules under `app.kaaj`: `identity` (accounts),
   `shared` (file storage, occupation and skill lists, errors, paging), `seeker` (M1-2), `credential` (M1-1),
   `employer` (M1-3), `job` (M2-3), `application` (M2-2), `trust` (M3-6), `matching` (M2-1's search and saved jobs,
-  M3-1's "Jobs for you" and M3-2's ranked applicants) and, on M3-4's branch, `messaging` (chat and notifications).
+  M3-1's "Jobs for you" and M3-2's ranked applicants) and `messaging` (M3-4: chat and notifications).
   Other modules use only a module's top-level package; `ModularityTests` checks this. When an admin deletes an
   account, each module removes its own rows by listening to `identity.AccountDeleted` (see
   [Admin account deletion](#admin-account-deletion)).
@@ -48,22 +56,25 @@ migrations are VXY0–VXY9. Two other documents number things differently:
   migrations: `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
   `V231__job_deadline`, `V240__saved_job_and_search` (M2-1: a PostGIS point on `job`, and `saved_job`),
   `V250__job_application` (M2-2), `V310__matching` (M3-1: the pgvector embeddings), `V320__application_interview`
-  (M3-2) and `V360__trust` (M3-6); on M3-4's branch, `V340__messages_and_notifications`.
+  (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). On `fix/remaining-work`:
+  `V111__seeker_document_upload_key`, `V361__message_moderation` and `V362__message_case_decisions`. Events for
+  listeners that run after the commit are also stored, in Spring Modulith's own `event_publication` table (not a
+  Flyway migration).
 - **Web:** `web/`, with React 19, TypeScript, Vite, Tailwind, TanStack Query and i18next (Bangla by default, and English).
   Each feature is a folder under `web/src/features/`.
 - **AI so far:** Gemini reads job seekers' documents (M1-1), drafts job posts (M3-5), checks posts for scams (M3-6)
-  and, on M3-3's branch, listens to voice notes, through Spring AI, and makes the embeddings that match profiles and
+  and listens to voice notes (M3-3), through Spring AI, and makes the embeddings that match profiles and
   posts (M3-1). Without a key each feature falls back to rules, templates or an admin.
 - **Pages:**
   - sign-up, login and the email code;
   - `/seeker/profile` and its edit page, and `/seeker/documents`;
   - `/employer/profile`, and `/employer/jobs` (list, new post, a post, edit);
-  - `/admin/verification` (employers), `/admin/documents` (job seekers' documents) and `/admin/users` (delete job
-    seekers and employers);
+  - `/admin/verification` (employers), `/admin/documents` (job seekers' documents) and `/admin/users` (delete,
+    suspend, reactivate, change role);
   - job search `/jobs` and the public job page `/jobs/:id` (open to everyone), and `/seeker/saved-jobs`;
   - "Jobs for you" on the home page `/` for job seekers, and `/seeker/applications`;
   - `/employer/jobs/:id/applicants` (ranked applicants) and the moderation queue `/admin/cases`;
-  - on M3-3 and M3-4's branch: `/seeker/profile/voice`, `/messages`, `/messages/:id` and `/notifications`.
+  - `/seeker/profile/voice`, `/messages`, `/messages/:id` and `/notifications` (M3-3, M3-4).
 
 ## Shared setup
 
@@ -81,15 +92,16 @@ Done:
 - Occupation and skill lists (`Taxonomy`, added with M1-2): 37 occupations and 50 skills, searchable in Bangla, Banglish
   and English. M2-1 adds matching for misspelt words ("draiver", "plambar") for job search.
 
+Built on `fix/remaining-work`:
+- **The rest of admin user management:** `/admin/users` suspends and reactivates accounts, and changes a role
+  (job seeker ↔ employer, refused while the account holds data of its role), each with a reason and an audit entry.
+- **Deployment:** `.\mvnw.cmd -Pweb -DskipTests package` builds one jar with the web app in it (README, "Run as one
+  app").
+- **Events:** kept in the database (`event_publication`), so none is lost if the app stops.
+- **End-to-end browser tests (Playwright):** `web/e2e`.
+
 Pending:
-- **The rest of admin user management:** suspend or reactivate an account from `/admin/users`, and change a user's
-  role, with an audit entry. Deleting job seekers and employers is built (next section). Suspending and reactivating
-  exist in `UserAdminService` behind `identity.UserAdmin`, which M3-6 uses to suspend an employer from the case queue,
-  but the users page has no button for them yet.
-- Google sign-in needs a client ID and secret in `.env` on each machine.
-- **Deployment:** build `web/` into the Spring Boot jar and serve it from there.
-- **Events:** keep them in the database (an `event_publication` table), so none is lost if the app stops.
-- End-to-end browser tests (Playwright) for sign-up and sign-in.
+- Google sign-in needs a client ID and secret in `.env` on each machine, and the deployed app's redirect URI.
 
 ### Admin account deletion
 
@@ -126,7 +138,7 @@ Done:
     migration (V2) would be out of order on every existing database. Every 10 minutes a sweep removes `emailKey` from
     blocks that have ended.
 - **What is deleted**, in one transaction (if any step fails, nothing is deleted):
-  - **Employer:** the account, the business profile and its licence file, every job post (reposts too), and every
+  - **Employer:** the account, the business profile and any historical attachment, every job post (reposts too), and every
     application to those posts and saved copy of them.
   - **Job seeker:** the account, the profile and photo, the documents and their files, applications, saved jobs and
     email codes.
@@ -175,7 +187,8 @@ Not built:
 - No undo: deletion is final.
 - No page shows the audit log yet, so a deletion's reason is only in the database (`audit_log`, action `USER_DELETED`)
   and in the email to the person.
-- An admin can't end a block early. The notice is lost if the app stops before sending it (events are kept in memory).
+- An admin can't end a block early. (The notice is no longer lost if the app stops before sending it: events are
+  stored now.)
 - The sign-up error tells anyone who tries that email that an admin deleted its account in the last day; the person
   themselves already knows from the email.
 
@@ -186,8 +199,7 @@ Not built:
 **Member-1 (Imran) · Merged (PR #4)**
 
 Done:
-- Job seekers add a driving licence, or a vocational or training certificate, as a photo or PDF.
-- Gemini reads the name, the number, the licence classes or trade, and the dates.
+- Job seekers select a private vocational or training certificate and upload a photo or PDF. Gemini reads the holder, number, course and dates.
 - Java rules then decide:
   - the name matches the profile (Bangla and English spellings count);
   - the document hasn't expired;
@@ -197,16 +209,15 @@ Done:
   - VERIFIED: the person gets the badge, and the photo is deleted;
   - NEEDS_REVIEW: the person retakes the photo, or an admin decides in `/admin/documents`;
   - EXPIRED.
-- "Verified" licence and skill badges show on the profile. A daily job removes a badge when its document expires, and
+- Verified training badges show on the profile. A daily job removes a badge when its document expires, and
   raises a reminder event 30 days before.
-- Shared `DocumentCode` ("DRIVING_PRO_LIGHT", "CERT:welder") with `satisfies()`, which job posts (M2-3) and matching
-  (M3-1) use.
+- Job requirements and matching use exact trade certificate codes such as `CERT:welder`.
+
+Built on `fix/remaining-work`: the spec's evaluation set (`CredentialReadingEvalTests`, 30 drawn sample documents);
+uploads and retakes take an `Idempotency-Key`, so a retried upload makes one document.
 
 Pending:
-- Tried once with a real Gemini key and a drawn sample licence (12 December 2026: read correctly). The spec's
-  evaluation set (30 sample documents and an `ai-eval` test) isn't built yet.
-- Confirm the BRTA licence number format and the licence class rule.
-- The expiry reminder reaches the person as a notification once M3-4 (built on its branch) is merged.
+- Run the 30 private-provider sample certificates with a real Gemini key.
 
 ### M1-2 Job seeker profile
 
@@ -233,7 +244,7 @@ Changed by M3-1 (Imran, on main since commit 3289241):
   refreshes "Jobs for you";
 - the spec's travel radius is kept by matching (`match_preference`) and chosen on the feed.
 
-M3-3 (Shafin, on its branch) adds "Fill by voice" to the profile pages: the edit form takes the values the person
+M3-3 adds "Fill by voice" to the profile pages: the edit form takes the values the person
 kept from a voice note.
 
 Pending: nothing for this feature. M2-2 keeps the phone number hidden: employers see it only on an application to
@@ -246,14 +257,14 @@ their own post.
 Done:
 - Business profile: name, type (household, small business, company, agency, NGO), address and map pin, contact person
   and phone.
-- Upload a trade licence or national ID (PDF, JPG or PNG, up to 3 MB). Only admins can open it.
+- Employers submit their saved business and contact details directly for admin approval.
 - **Status flow:** UNVERIFIED → PENDING → VERIFIED or REJECTED.
   - Admins decide in `/admin/verification`, and every decision goes to the audit log.
   - A rejection has a reason that the employer sees.
 - A "Verified" badge on the business and on its job posts. The contact details never appear on posts.
 - The `EmployerVerified` event, which M2-3 now uses to publish posts that were waiting for verification.
 
-Pending: nothing for this feature. M3-4 (built on its branch) tells the employer the result (`EmployerVerified`,
+Pending: nothing for this feature. M3-4 tells the employer the result (`EmployerVerified`,
 `EmployerRejected` with the reason).
 
 ## Module 2: Job posts, search and applications
@@ -292,8 +303,8 @@ Done:
 - M2-2 has since put Shafin's `ApplyButton` in the place marked on the job page.
 
 Pending:
-- The spec wants `/jobs/{id}` to show a "closed" state instead of 404, so saved links still make sense. That endpoint
-  is M2-3's (Ahsan); until then, saved jobs mark closed posts and don't link to them.
+- (Done on `fix/remaining-work`: `/jobs/{id}` shows closed and paused posts with a notice, and saved jobs link to every
+  post that has a page.)
 - Paths differ from the spec: `/api/v1/seeker/saved-jobs` (this repo's prefix, like `/seeker/documents`) instead of
   `/me/saved-jobs`, and the page `/seeker/saved-jobs` instead of `/saved`.
 
@@ -318,7 +329,7 @@ Changed by M3-2 (Imran, on main since commit 3289241):
 - a read-only public `Hiring` API for matching, and applicant counts for each post on "My jobs";
 - the applicants page shows the ranked list, the match and the interview and decline forms (see M3-2).
 
-Changed by M3-4 (Shafin, on its branch): "Message the employer" on "My applications" from the shortlist on; `Hiring`
+Changed by M3-4 (Shafin): "Message the employer" on "My applications" from the shortlist on; `Hiring`
 has `applicationForSeeker` for the job seeker's side of a chat.
 
 ### M2-3 Post and manage jobs
@@ -330,7 +341,7 @@ Done:
   1. The job: title in Bangla and/or English, category, openings, description, last day to apply.
   2. Wage and hours. The wage is required.
   3. The workplace: map pin and area, or remote.
-  4. Requirements: experience, skills, and a driving licence or trade certificate.
+  4. Requirements: experience, skills, and a private trade certificate.
 
   A preview card shows the post as job seekers will see it.
 - A draft can be saved with only a title. Publishing needs the complete post.
@@ -353,7 +364,7 @@ Changed by M2-1 (Imran, merged with PR #6):
 - `features/jobs/api.ts` has the search hooks.
 
 Pending:
-- `/api/v1/jobs/{id}` answers 404 for a closed post; M2-1's spec wants a "closed" state there (see M2-1).
+- (Done on `fix/remaining-work`: `/api/v1/jobs/{id}` answers for closed and paused posts with `state` and `closedAt`.)
 - The hooks for M3-5 and M3-6 are used now: screening listens to `JobSubmitted` (`kaaj.jobs.auto-publish` is
   false), and the assistant fills both languages for new posts.
 
@@ -367,12 +378,12 @@ Done:
 - **"Jobs for you"** on the home page (`/`) for job seekers: live posts ranked by how well they fit the person's
   skills, home area, expected wage and shifts, 20 at a time.
   - Each card shows its top three reasons, such as "বাসা থেকে ৪ কিমি" ("4 km from home") or "Has the required
-    licence"; "Why this job?" shows the score and every reason. The words come from Bangla and English templates,
+    training certificate"; "Why this job?" shows the score and every reason. The words come from Bangla and English templates,
     never from the AI.
   - The person chooses how far they will travel (5, 10, 20 or 50 km). Tips link to the profile parts that would help,
     and say how many jobs need a document the person hasn't added.
 - **How it ranks** (spec §10.5): only live posts within the travel radius (or remote), not applied to, whose required
-  licences or certificates the person holds (`DocumentCode.satisfies`). Then the score: skills 30%, AI similarity 20%,
+  private certificates the person holds. Then the score: skills 30%, AI similarity 20%,
   distance 15%, wage 15%, experience 8%, shift 7%, employer trust 5%, with small boosts for new posts and verified
   documents, and at most 3 posts of one employer in the top 10.
 - **AI:** Gemini embeddings (`gemini-embedding-2`) of profiles and posts, stored with pgvector, instead of the spec's
@@ -387,7 +398,7 @@ Done:
   new rows.
 
 Pending:
-- M3-4 (Shafin) turns `NewMatchesFound` into notifications: built on its branch, not merged yet.
+- (Done: M3-4 turns `NewMatchesFound` into notifications. `web/e2e` checks the feed in a browser.)
 - The plan is in `docs/plans/M3-1.md`, which stays local (`docs/` is git-ignored).
 
 ### M3-2 Ranked applicants for employers
@@ -411,12 +422,13 @@ Done:
   "My jobs".
 
 Pending:
-- Chat on shortlisting and the "Message" button: built in M3-4 on its branch, not merged yet.
+- (Done: M3-4 opens the chat on shortlisting and fills the "Message" button. `web/e2e` checks the ranked list in a
+  browser.)
 - The plan is in `docs/plans/M3-2.md` (local, like M3-1's).
 
 ### M3-3 AI voice profile
 
-**Member-2 (Shafin) · Committed on branch `feat/m3-3-m3-4-voice-messaging` (13 December 2026), in review**
+**Member-2 (Shafin) · Merged (PR #12)**
 
 Done:
 - **`/seeker/profile/voice`:** the job seeker chooses Bangla or English and records up to 90 seconds. In Chrome and
@@ -433,13 +445,13 @@ Done:
   down). The recording is never stored, which is stronger than "deleted after 30 days".
 
 Pending:
-- Review and merge the pull request.
-- Not tried with a real Gemini key yet; use a made-up voice note.
+- Not tried with a real Gemini key yet. `VoiceReadEvalTests` (10 made-up transcripts, on `fix/remaining-work`) is
+  ready for one; use only made-up voice notes.
 - The words appear as you speak only in Chrome and Edge; in Firefox and Safari people type them.
 
 ### M3-4 Messages and notifications
 
-**Member-2 (Shafin) · Committed on branch `feat/m3-3-m3-4-voice-messaging` (13 December 2026), in review**
+**Member-2 (Shafin) · Merged (PR #12)**
 
 Done:
 - **Chat:**
@@ -466,8 +478,8 @@ Done:
   notification rows); the shared header (`AppLayout`, `UserMenu`) and routes.
 
 Pending:
-- Review and merge the pull request.
-- Reporting a message (M3-6's queue takes only posts) isn't built; old read notifications are never cleaned up.
+- (Done on `fix/remaining-work`: messages can be reported to M3-6's queue, and read notifications are deleted after
+  90 days.)
 - The chat limit and the live streams are kept in one server's memory. With more than one server, the live updates
   need a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
 
@@ -483,7 +495,8 @@ Done:
   flag fee requests, contacts, unfair requirements and very long days.
 - "Use this draft" fills the M2-3 form for the employer to check. 20 drafts a day per employer.
 
-Pending: the spec's evaluation set; the assistant for editing an existing draft.
+Pending: run the evaluation set (`JobDraftEvalTests`, on `fix/remaining-work`) with a key. The assistant now also helps
+finish a saved draft.
 
 ### M3-6 Scam screening and moderation
 
@@ -498,18 +511,74 @@ Done:
   entry.
 - New module `trust` (event `JobRemovedAsScam`); migration V360.
 
-Pending: the spec's evaluation set; suspending an employer blocks only the reported post. M3-4 (built on its branch)
-tells everyone who applied when a post is removed (`JobRemovedAsScam`).
+On `fix/remaining-work`:
+- Suspending an employer takes all their posts offline; reactivating brings them back paused.
+- Chat messages can be reported, and an admin removes the message, or removes it and suspends the sender.
+- The evaluation set `ScamReviewEvalTests`.
+
+M3-4 tells everyone who applied when a post is removed (`JobRemovedAsScam`).
+
+Pending: run the evaluation set with a key.
 
 Deleting an account handles this feature's rows: the `trust` module's `AccountDeleted` listener removes the cases about
 an employer's posts and the reports an account sent (see [Admin account deletion](#admin-account-deletion)).
 
+## Remaining work (branch `fix/remaining-work`)
+
+Built on 13–14 December 2026 from main 2315678, not committed yet. Details, API and codes are in
+[requirement.md](requirement.md).
+
+- **Pages and posts:**
+  - The closed-post page.
+  - The admin's suspend, reactivate and role change.
+  - A suspended employer's posts go offline with them.
+  - Reporting chat messages and removing them.
+  - The admin home links the queues.
+  - The assistant works on saved drafts.
+- **Platform:**
+  - One jar with the web app (`-Pweb`).
+  - Stored events.
+  - Cleanup of read notifications.
+  - Uploads that are safe to retry.
+- **Tests and demo:**
+  - AI evaluation sets for M1-1, M3-3, M3-5 and M3-6.
+  - Playwright tests (`web/e2e`).
+  - `ModuleThreeFlowTests`, one story through Module 3.
+  - The demo script [DEMO.md](DEMO.md).
+
+Changes in teammates' code (for the pull request):
+- **Member-1 (Imran):**
+  - M1-1: the documents' upload key, and `CredentialRoleData`.
+  - M2-1: the saved jobs' `viewable` (`SearchQuery`, `JobSearch`, `SearchViews`, `SavedJobsPage`, `SaveJobButton`).
+  - M3-1: `MatchingRoleData`.
+- **Member-2 (Shafin):**
+  - M1-2: `SeekerRoleData`.
+  - M2-2: "My applications" links closed posts (`ApplicationViews`, `MyApplicationsPage`, `ApplyButton`).
+  - M3-4: removed messages (`ConversationStore`, `MessagingViews`), `MessageModerationService`,
+    `NotificationCleanup`, `NotificationStore.deleteReadBefore`, and Report on `MessagesPage`.
+- **Member-3 (Ahsan):** job, trust, employer and the identity admin services.
+- **Shared:** `pom.xml`, `application.yml`, both messages files, `bn.ts`/`en.ts`, `HomePage`, README, and
+  `web/package.json` (Playwright).
+
 ## Suggested order from here
 
-1. Review and merge M3-3 and M3-4 (Shafin, branch `feat/m3-3-m3-4-voice-messaging`; it already contains M3-1 and M3-2
-   from main).
-2. The closed-post page for `/jobs/{id}` (Ahsan), which saved jobs and applications both link to.
-3. Then `M3-WRAP` (Module 3 integration and the demo story) and `FINAL`, together.
+1. Review `fix/remaining-work` and merge it (each member checks the changes in their own code, above).
+2. Run the AI evaluation sets with a key (`.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`), and note the scores.
+3. Rehearse the demo ([DEMO.md](DEMO.md)), then `FINAL`.
+
+## Current checks after the private-certificate change
+
+Backend: 329 passed, 5 live Gemini evaluations skipped. Web: 268 passed. Playwright: 5 passed in Edge, including private certificate upload, admin review and the profile badge. Type checking, lint, the bundled build and a populated-schema upgrade rehearsal passed.
+
+## Earlier checks (14 December 2026, branch `fix/remaining-work`)
+
+- **Backend:**
+  - 340 tests, all passing with Docker and the dev database running.
+  - 5 skipped: the AI evaluation sets, which need `-Dai-eval=true` and a key.
+  - `ModularityTests` passes with the new SPIs (`identity.RoleBoundData`, `trust.MessageModeration`).
+- **Web:** 274 tests pass. Lint and type check pass.
+- **End to end:** `npm run e2e` passes 4 tests on the `-Pweb` jar, with its own database `kaaj_e2e`, in Edge.
+- **The jar:** pages, files, the API and Swagger answer as they should.
 
 ## Checks (13 December 2026, branch `feat/m3-3-m3-4-voice-messaging`, after merging main 3289241)
 
@@ -550,5 +619,8 @@ an employer's posts and the reports an account sent (see [Admin account deletion
 4. Start the web app: `cd web`, then `npm ci` (first time only), then `npm run dev`. It runs on http://localhost:5173.
 5. If port 8080 is taken (by Apache, for example), start the backend with `$env:SERVER_PORT = '8081'` first, and the
    web app with `$env:KAAJ_BACKEND = 'http://localhost:8081'` (or put `KAAJ_BACKEND` in `web/.env.local`).
+6. One app, as for a demo or a server: `.\mvnw.cmd -Pweb -DskipTests package`, then `java -jar target\kaaj-0.0.1-SNAPSHOT.jar`
+   (README, "Run as one app").
+7. Browser tests: after step 6's build, `cd web`, then `npm run e2e` (see `web/e2e/README.md`).
 
 More in the "My setup" section of [requirement.md](requirement.md).

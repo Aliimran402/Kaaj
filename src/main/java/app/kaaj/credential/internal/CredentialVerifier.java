@@ -2,16 +2,13 @@ package app.kaaj.credential.internal;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import app.kaaj.credential.DocumentType;
 import app.kaaj.shared.DocumentCode;
-import app.kaaj.shared.DocumentCode.LicenceClass;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,7 +17,7 @@ import org.springframework.stereotype.Component;
  *   <li>the name matches the profile's name ({@link NameMatcher}, Jaro-Winkler 0.9);</li>
  *   <li>the document hasn't expired;</li>
  *   <li>the number has the format of its type ({@link NumberFormats});</li>
- *   <li>the licence classes and type, or the certificate's trade, are known;</li>
+ *   <li>the trade named by the private certificate is known;</li>
  *   <li>every field the decision relies on was read with a confidence of at least {@link #MIN_CONFIDENCE};</li>
  *   <li>the same number isn't verified on another account.</li>
  * </ul>
@@ -32,7 +29,7 @@ class CredentialVerifier {
     static final double MIN_CONFIDENCE = 0.8;
 
     /** What the rules need besides the reading. {@code numberVerifiedElsewhere} gets the number's {@link NumberFormats#key}. */
-    record Context(DocumentType type, String profileName, LocalDate today, Predicate<String> numberVerifiedElsewhere) {}
+    record Context(String profileName, LocalDate today, Predicate<String> numberVerifiedElsewhere) {}
 
     /**
      * The result. {@code codes} are what the document proves; they count only once it is verified (an admin sees
@@ -58,9 +55,11 @@ class CredentialVerifier {
         Set<ReasonCode> reasons = new LinkedHashSet<>();
         CredentialReading.Confidence confidence = reading.confidence() == null
                 ? new CredentialReading.Confidence(0d, 0d, 0d, 0d, 0d) : reading.confidence();
-        DocumentType type = context.type();
 
-        if (!sameKind(type, reading.kind())) reasons.add(ReasonCode.WRONG_TYPE);
+        if (reading.kind() != CredentialReading.Kind.PRIVATE_TRAINING_CERT
+                && reading.kind() != CredentialReading.Kind.PRIVATE_VOCATIONAL_CERT) {
+            return new Decision(DocumentStatus.REJECTED, List.of(ReasonCode.WRONG_TYPE), List.of(), null, null, null, 0);
+        }
 
         // The name
         String printed = clean(reading.holderName());
@@ -79,27 +78,26 @@ class CredentialVerifier {
         // The number
         String number = NumberFormats.normalize(clean(reading.number()));
         String numberKey = NumberFormats.key(number);
-        if (!NumberFormats.valid(type, number)) {
+        if (!NumberFormats.valid(number)) {
             reasons.add(ReasonCode.NUMBER_FORMAT);
         } else {
             if (low(confidence.number())) reasons.add(ReasonCode.LOW_CONFIDENCE);
             if (numberKey != null && context.numberVerifiedElsewhere().test(numberKey)) reasons.add(ReasonCode.DUPLICATE);
         }
 
-        // What it proves: licence classes and type, or the trade
+        // The trade or course shown on the certificate
         String category = clean(reading.category());
-        List<DocumentCode> codes = codes(type, reading, category);
+        List<DocumentCode> codes = trades.occupationFor(category)
+                .map(code -> List.of(DocumentCode.certificate(code))).orElse(List.of());
         if (codes.isEmpty()) reasons.add(ReasonCode.CATEGORY_UNKNOWN);
         else if (low(confidence.category())) reasons.add(ReasonCode.LOW_CONFIDENCE);
 
-        // The expiry date: a licence must have one; a certificate may
+        // Some private courses issue certificates with an expiry date.
         LocalDate expiresOn = date(reading.expiryDate()).orElse(null);
         boolean expired = false;
-        if (expiresOn == null) {
-            if (type.isLicence()) reasons.add(ReasonCode.EXPIRY_MISSING);
-        } else if (low(confidence.expiryDate())) {
+        if (expiresOn != null && low(confidence.expiryDate())) {
             reasons.add(ReasonCode.LOW_CONFIDENCE);
-        } else if (expiresOn.isBefore(context.today())) {
+        } else if (expiresOn != null && expiresOn.isBefore(context.today())) {
             expired = true;
             reasons.add(ReasonCode.EXPIRED);
         }
@@ -107,25 +105,6 @@ class CredentialVerifier {
         DocumentStatus status = expired ? DocumentStatus.EXPIRED
                 : reasons.isEmpty() ? DocumentStatus.VERIFIED : DocumentStatus.NEEDS_REVIEW;
         return new Decision(status, List.copyOf(reasons), codes, expiresOn, category, numberKey, nameScore);
-    }
-
-    /** A vocational and a training certificate are close enough; a licence is never a certificate. */
-    private static boolean sameKind(DocumentType type, CredentialReading.Kind kind) {
-        if (kind == null || kind == CredentialReading.Kind.OTHER) return false;
-        return type.isLicence() == (kind == CredentialReading.Kind.DRIVING_LICENCE);
-    }
-
-    private List<DocumentCode> codes(DocumentType type, CredentialReading reading, String category) {
-        if (category == null) return List.of();
-        if (type.isLicence()) {
-            Set<LicenceClass> classes = LicenceCategories.classes(category);
-            Optional<Boolean> professional = LicenceCategories.professional(reading.licenceType(), category);
-            if (classes.isEmpty() || professional.isEmpty()) return List.of();
-            List<DocumentCode> codes = new ArrayList<>();
-            for (LicenceClass licenceClass : classes) codes.add(DocumentCode.licence(licenceClass, professional.get()));
-            return List.copyOf(codes);
-        }
-        return trades.occupationFor(category).map(code -> List.of(DocumentCode.certificate(code))).orElse(List.of());
     }
 
     private static boolean low(Double confidence) {

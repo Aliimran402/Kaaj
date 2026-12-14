@@ -45,7 +45,8 @@ class JobSearch {
     /** Whether a saved post can be applied to now; a PAUSED one may come back, a CLOSED one won't. */
     enum SavedState { OPEN, PAUSED, CLOSED }
 
-    record Saved(Card card, Instant savedAt, SavedState state) {}
+    /** {@code viewable}: the public job page shows the post (live, paused or closed; not held for review or blocked). */
+    record Saved(Card card, Instant savedAt, SavedState state, boolean viewable) {}
 
     private final JdbcClient jdbc;
     private final double similarity;
@@ -72,7 +73,7 @@ class JobSearch {
         SearchQuery.Sql sql = SearchQuery.saved(userId, after, now, limit);
         return jdbc.sql(sql.text()).params(sql.params())
                 .query((rs, row) -> new Saved(card(rs), instant(rs, "saved_at"),
-                        SavedState.valueOf(rs.getString("state"))))
+                        SavedState.valueOf(rs.getString("state")), rs.getBoolean("viewable")))
                 .list();
     }
 

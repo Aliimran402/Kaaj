@@ -1,8 +1,8 @@
 /**
  * Employer module · feature M1-3: employer profile and verification.
  * <p>
- * Employers create a business profile (name, type, address, contact person) and upload a trade licence or national
- * ID. Admins approve or reject it; approved employers get a "Verified" badge on all their job posts.
+ * Employers create a business profile (name, type, address, contact person) and submit it for review.
+ * Admins approve or reject the profile; approved employers get a "Verified" badge on all their job posts.
  * <p>
  * Other modules use only this package: {@link app.kaaj.employer.EmployerDirectory} to look employers up (the job
  * module puts {@link app.kaaj.employer.EmployerSummary#verified()} on every job post as the badge), and the

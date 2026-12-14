@@ -3,7 +3,6 @@
 
 /** MatchScorer.ReasonCode: why a post suits a person, the biggest reason first. */
 export const REASON_CODES = [
-  'LICENCE_OK',
   'CERTIFICATE_OK',
   'SKILLS_MATCH',
   'OCCUPATION_MATCH',

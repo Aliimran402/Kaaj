@@ -335,9 +335,9 @@ class AccountDeletionFlowTests {
 
     private UUID employer(Account owner, String name, String documentKey) {
         return jdbc.sql("""
-                        INSERT INTO employer (owner_id, name, kind, document_key, document_name, document_type,
+                        INSERT INTO employer (owner_id, name, kind, address, contact_person, contact_phone, document_key, document_name, document_type,
                                               verification_status, submitted_at)
-                        VALUES (:owner, :name, 'SME', CAST(:key AS text),
+                        VALUES (:owner, :name, 'SME', 'Tongi', 'Karim', '01712345678', CAST(:key AS text),
                                 CASE WHEN CAST(:key AS text) IS NULL THEN NULL ELSE 'licence.pdf' END,
                                 CASE WHEN CAST(:key AS text) IS NULL THEN NULL ELSE 'TRADE_LICENCE' END,
                                 CASE WHEN CAST(:key AS text) IS NULL THEN 'UNVERIFIED' ELSE 'PENDING' END,

@@ -21,7 +21,8 @@ export type AllowedAction = 'EDIT' | 'SUBMIT' | 'PAUSE' | 'RESUME' | 'CLOSE' | '
 /**
  * Why a post is in its status: waiting for the employer's verification, how it was closed, or why scam screening
  * (M3-6, JobModeration.java) holds it back: SCREENING (the checks are running), SCREENING_REVIEW (an admin looks
- * first), REPORTED (job seekers reported it), SCREENING_BLOCKED (it breaks a rule), REMOVED (an admin took it down).
+ * first), REPORTED (job seekers reported it), SCREENING_BLOCKED (it breaks a rule), REMOVED (an admin took it down),
+ * EMPLOYER_SUSPENDED (an admin suspended the employer: the post is offline until they are reactivated).
  */
 export type StatusReason =
   | 'AWAITING_VERIFICATION'
@@ -31,7 +32,8 @@ export type StatusReason =
   | 'SCREENING_REVIEW'
   | 'REPORTED'
   | 'SCREENING_BLOCKED'
-  | 'REMOVED';
+  | 'REMOVED'
+  | 'EMPLOYER_SUSPENDED';
 
 /** The employer on a post: the name and the "Verified" badge. */
 export type EmployerBadge = { id: string; name: string; verified: boolean };
@@ -67,7 +69,7 @@ export type JobContent = {
   remote: boolean;
   minExperienceYears: number | null;
   skills: string[];
-  /** DocumentCodes: "DRIVING_PRO_LIGHT", "CERT:welder". */
+  /** DocumentCodes: "CERT:welder". */
   requiredDocuments: string[];
   /**
    * The last day to apply that the employer chose ("2026-12-31", Bangladesh time), or null: the post then closes 30
@@ -94,8 +96,14 @@ export type Job = JobContent & {
   allowedActions: AllowedAction[];
 };
 
-/** JobViews.PublicJobView: a live post as anyone sees it (GET /api/v1/jobs/{id}). */
-export type PublicJob = JobContent;
+/** How the public job page shows a post: live, paused by the employer, or closed (closed, or its time is over). */
+export type PublicJobState = 'OPEN' | 'PAUSED' | 'CLOSED';
+
+/**
+ * JobViews.PublicJobView: a post as anyone sees it (GET /api/v1/jobs/{id}). A closed post keeps its page, so saved and
+ * applied-to links still work; a post held for review or blocked answers 404.
+ */
+export type PublicJob = JobContent & { state: PublicJobState; closedAt: string | null };
 
 /** JobViews.JobInput: the body of POST and PUT. Anything left out is null. */
 export type JobInput = {
@@ -134,7 +142,6 @@ export type DraftQuestionCode =
   | 'overtime'
   | 'place'
   | 'holiday'
-  | 'licence'
   | 'duties'
   | 'ai';
 

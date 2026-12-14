@@ -81,7 +81,11 @@ export function highlightParts(text: string, quotes: readonly (string | null | u
   return parts;
 }
 
-export const CASE_DECISIONS = ['REMOVE_POST', 'SUSPEND_EMPLOYER', 'DISMISS'] as const;
+/** What an admin can decide about a reported or held-back post (M3-6). */
+export const JOB_DECISIONS = ['REMOVE_POST', 'SUSPEND_EMPLOYER', 'DISMISS'] as const;
+/** What an admin can decide about a reported chat message (M3-4). */
+export const MESSAGE_DECISIONS = ['REMOVE_MESSAGE', 'SUSPEND_SENDER', 'DISMISS'] as const;
+export const CASE_DECISIONS = ['REMOVE_POST', 'SUSPEND_EMPLOYER', 'REMOVE_MESSAGE', 'SUSPEND_SENDER', 'DISMISS'] as const;
 export type CaseDecision = (typeof CASE_DECISIONS)[number];
 
 export const NOTE_MIN = 3;
