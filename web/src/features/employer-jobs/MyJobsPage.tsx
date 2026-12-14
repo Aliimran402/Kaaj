@@ -43,8 +43,8 @@ export function MyJobsPage() {
           {t('employerJobs.list.post')}
         </ButtonLink>
       </PageBanner>
-      <Container className="space-y-4 py-8 sm:py-10">
-        <div role="group" aria-label={t('employerJobs.list.tabsLabel')} className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1">
+      <Container className="space-y-4 py-5 sm:py-7">
+        <div role="group" aria-label={t('employerJobs.list.tabsLabel')} className="status-options">
           {JOB_TABS.map((name) => (
             <button
               key={name}
@@ -54,9 +54,7 @@ export function MyJobsPage() {
                 setTab(name);
                 setNotice(null);
               }}
-              className={`focus-ring min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors ${
-                tab === name ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
-              }`}
+              className="focus-ring"
             >
               {t(`employerJobs.tabs.${name}`)}{' '}
               <span className="font-normal">
@@ -76,7 +74,7 @@ export function MyJobsPage() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={t('employerJobs.list.searchPlaceholder')}
-            className="focus-ring block min-h-12 w-full min-w-0 rounded-lg border border-field bg-white px-3.5 text-base text-ink placeholder:text-muted/70"
+            className="control focus-ring border-field"
           />
           <Button type="submit" variant="secondary" className="shrink-0">
             <Search aria-hidden className="size-4" />
@@ -154,7 +152,7 @@ function JobRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Link
           to={`/employer/jobs/${job.id}`}
-          className="focus-ring min-w-0 rounded text-lg font-bold break-words text-ink hover:text-brand"
+          className="focus-ring inline-flex min-h-touch min-w-0 items-center rounded text-lg font-bold break-words text-ink hover:text-brand"
         >
           {text.title(job)}
         </Link>
@@ -163,7 +161,7 @@ function JobRow({
           {job.awaitingVerification && <Badge tone="warning">{t('employerJobs.awaitingBadge')}</Badge>}
         </span>
       </div>
-      <p className="font-semibold text-brand">{wage ?? t('employerJobs.facts.noWage')}</p>
+      <p className="text-lg font-bold text-brand">{wage ?? t('employerJobs.facts.noWage')}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         {place && (
           <li className="flex items-center gap-1.5">

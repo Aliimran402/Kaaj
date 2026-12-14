@@ -55,10 +55,10 @@ function ProfileScreen({ profile }: { profile: EmployerProfile | null }) {
   });
 
   return (
-    <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <Container className="workspace lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Card>
         <h2 className="flex items-center gap-3 text-lg font-bold text-ink">
-          <span className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand">
+          <span className="shrink-0 text-brand">
             <Building aria-hidden className="size-5" />
           </span>
           {t('employerProfile.detailsTitle')}

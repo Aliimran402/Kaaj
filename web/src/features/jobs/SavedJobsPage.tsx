@@ -41,7 +41,7 @@ export function SavedJobsPage() {
         )}
 
         {items.length > 0 && (
-          <ul aria-label={t('savedJobs.title')} className="space-y-3">
+          <ul aria-label={t('savedJobs.title')} className="job-list">
             {items.map(({ job, savedAt, state, viewable }) => (
               <li key={job.id}>
                 <JobResultCard

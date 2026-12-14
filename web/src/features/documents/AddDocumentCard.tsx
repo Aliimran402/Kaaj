@@ -22,7 +22,7 @@ export function AddDocumentCard({ hasProfile, profileLoading }: { hasProfile: bo
   return (
     <Card className="space-y-4">
       <h2 className="flex items-center gap-3 text-lg font-bold text-ink">
-        <span className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand">
+        <span className="shrink-0 text-brand">
           <FileBadge aria-hidden className="size-5" />
         </span>
         {t('documents.add.title')}
@@ -71,7 +71,7 @@ export function AddDocumentCard({ hasProfile, profileLoading }: { hasProfile: bo
         </ul>
       </div>
 
-      <p className="flex items-start gap-2 rounded-lg bg-brand-soft p-3 text-xs text-ink">
+      <p className="flex items-start gap-2 border-t border-line pt-3 text-sm text-muted">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
         {t('documents.add.privacy')}
       </p>

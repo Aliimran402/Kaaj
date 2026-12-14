@@ -102,7 +102,7 @@ export function LoginPage() {
         </form>
 
         <p className="text-center text-sm text-muted">
-          {t('auth.login.noAccount')} <TextLink to="/register">{t('auth.login.createAccount')}</TextLink>
+          {t('auth.login.noAccount')} <TextLink to="/register" className="inline-flex min-h-touch items-center">{t('auth.login.createAccount')}</TextLink>
         </p>
       </div>
     </AuthShell>
@@ -128,7 +128,7 @@ function GoogleErrorAlert({ code, wait }: { code: string; wait: string | null })
       <p>{t(key)}</p>
       {code === 'auth.google.choose-role' && (
         <p>
-          <TextLink to="/register">{t('auth.login.createAccount')}</TextLink>
+          <TextLink to="/register" className="inline-flex min-h-touch items-center">{t('auth.login.createAccount')}</TextLink>
         </p>
       )}
     </Alert>

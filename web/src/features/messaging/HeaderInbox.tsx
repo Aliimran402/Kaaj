@@ -49,7 +49,7 @@ function InboxLink({ to, icon: Icon, count, label }: { to: string; icon: typeof 
       aria-label={label}
       title={label}
       className={({ isActive }) =>
-        `focus-ring relative inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-brand-soft ${
+        `focus-ring relative inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-brand-soft ${
           isActive ? 'bg-brand-soft text-brand' : 'text-muted'
         }`
       }
@@ -58,7 +58,7 @@ function InboxLink({ to, icon: Icon, count, label }: { to: string; icon: typeof 
       {count > 0 && (
         <span
           aria-hidden
-          className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-bold text-white ring-2 ring-white"
+          className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-bold text-white ring-2 ring-white"
         >
           {count > 99 ? formatNumber(99, language) + '+' : formatNumber(count, language)}
         </span>

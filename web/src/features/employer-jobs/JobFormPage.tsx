@@ -186,7 +186,7 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
     .map((skill) => (english ? skill.en : skill.bn));
 
   return (
-    <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <Container className="workspace lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-4">
         {!profile && (
           <Alert tone="warning">
@@ -521,7 +521,7 @@ function Stepper({ step, onStep }: { step: number; onStep: (step: number) => voi
       <p className="text-sm text-muted">
         {t('employerJobs.form.stepOf', { step: step + 1, total: STEPS.length })}
       </p>
-      <ol className="mt-2 grid grid-cols-4 gap-1.5">
+      <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {STEPS.map((name, index) => (
           <li key={name}>
             <button
@@ -535,7 +535,7 @@ function Stepper({ step, onStep }: { step: number; onStep: (step: number) => voi
               <span className={`h-1.5 w-full rounded-full ${index <= step ? 'bg-brand' : 'bg-line'}`} />
               <span className="flex items-center gap-1">
                 {index < step && <Check aria-hidden className="size-3.5" />}
-                <span className="max-sm:sr-only">{t(`employerJobs.steps.${name}`)}</span>
+                <span>{t(`employerJobs.steps.${name}`)}</span>
               </span>
             </button>
           </li>

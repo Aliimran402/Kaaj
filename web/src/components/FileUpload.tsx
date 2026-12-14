@@ -31,7 +31,7 @@ export function FileUpload({ title, hint, uploadedName, disabled = false, busy =
   }
 
   return (
-    <div className="rounded-2xl border-2 border-dashed border-brand/25 bg-brand-soft/50 p-5 text-center">
+    <div className="rounded-control border border-dashed border-field bg-brand-soft/40 p-4 text-center">
       <CloudUpload aria-hidden className="mx-auto size-8 text-brand" />
       <p className="mt-2 font-semibold text-ink">{title}</p>
       <p className="mt-1 text-sm text-muted">{hint}</p>

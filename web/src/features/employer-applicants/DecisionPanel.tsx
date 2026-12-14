@@ -85,7 +85,7 @@ export function DecisionPanel({ detail }: { detail: ApplicantDetail }) {
       {step === 'decline' && (
         <div className="space-y-3 rounded-xl border border-line bg-page p-4">
           <p className="text-sm font-semibold text-ink">{t('applications.applicants.decline.preview')}</p>
-          <blockquote className="rounded-lg border-l-4 border-brand/40 bg-white p-3 text-sm text-ink">
+          <blockquote className="rounded-lg border border-line bg-white p-3 text-sm text-ink">
             {t('applications.mine.explain.NOT_SELECTED')}
           </blockquote>
           {note.trim() && <EmployerNote note={note.trim()} />}

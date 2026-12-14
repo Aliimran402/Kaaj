@@ -68,19 +68,17 @@ export function AdminCasesPage() {
   return (
     <>
       <PageBanner title={t('cases.title')} subtitle={t('cases.subtitle')} />
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+      <Container className="queue-layout">
         {/* On phones the list and the selected case take turns; on wide screens they sit side by side. */}
         <Card className={`p-3 sm:p-4 ${selectedId ? 'max-lg:hidden' : ''}`}>
-          <div role="group" aria-label={t('cases.queueLabel')} className="grid grid-cols-3 gap-1 rounded-xl bg-page p-1">
+          <div role="group" aria-label={t('cases.queueLabel')} className="queue-options">
             {CASE_STATUSES.map((tab) => (
               <button
                 key={tab}
                 type="button"
                 aria-pressed={status === tab}
                 onClick={() => chooseTab(tab)}
-                className={`focus-ring min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors ${
-                  status === tab ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-                }`}
+                className="focus-ring"
               >
                 {t(`cases.tabs.${tab}`)} <span className="font-normal">({formatNumber(counts.data?.[tab] ?? 0, language)})</span>
               </button>
@@ -100,12 +98,12 @@ export function AdminCasesPage() {
             </div>
           )}
           {queue.isSuccess && items.length === 0 && (
-            <p className="flex flex-col items-center gap-2 py-12 text-sm text-muted">
+            <p className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted">
               <Inbox aria-hidden className="size-8" />
               {t('cases.empty')}
             </p>
           )}
-          <ul className="mt-3 space-y-2">
+          <ul className="queue-rows">
             {items.map((item) => (
               <li key={item.id}>
                 <CaseRow
@@ -142,7 +140,7 @@ export function AdminCasesPage() {
             }}
           />
         ) : (
-          <Card className="flex flex-col items-center gap-3 py-16 text-center text-muted max-lg:hidden">
+          <Card className="flex flex-col items-center gap-3 border-dashed bg-transparent py-16 text-center text-muted max-lg:hidden">
             <ShieldExclamationPoint aria-hidden className="size-10" />
             <p>{t('cases.select')}</p>
           </Card>
@@ -167,16 +165,14 @@ function CaseRow({ item, selected, onSelect }: { item: CaseSummary; selected: bo
       type="button"
       aria-current={selected || undefined}
       onClick={onSelect}
-      className={`focus-ring w-full space-y-1.5 rounded-xl border p-3 text-left transition-colors ${
-        selected ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:border-brand/40'
-      }`}
+      className="focus-ring space-y-1.5"
     >
-      <span className="block truncate font-semibold text-ink">{title}</span>
+      <span className="block font-semibold text-ink">{title}</span>
       {isMessage
         ? jobTitle && (
-            <span className="block truncate text-xs text-muted">{t('cases.message.inChat', { job: jobTitle })}</span>
+            <span className="block text-xs text-muted">{t('cases.message.inChat', { job: jobTitle })}</span>
           )
-        : item.employerName && <span className="block truncate text-xs text-muted">{item.employerName}</span>}
+        : item.employerName && <span className="block text-xs text-muted">{item.employerName}</span>}
       <span className="flex flex-wrap gap-1">
         {isMessage && (
           <Badge tone="brand">

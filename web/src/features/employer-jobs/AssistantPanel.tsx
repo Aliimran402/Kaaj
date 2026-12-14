@@ -40,13 +40,13 @@ export function AssistantPanel({ onUse }: { onUse: (draft: JobDraft) => void }) 
   }
 
   return (
-    <Card className="space-y-4 border-brand/30">
+    <Card className="space-y-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white">
+        <span className="mt-1 shrink-0 text-brand">
           <Sparkles aria-hidden className="size-5" />
         </span>
         <div>
-          <h2 className="font-bold text-ink">{t('assistant.title')}</h2>
+          <h2 className="section-title">{t('assistant.title')}</h2>
           <p className="text-sm text-muted">{t('assistant.subtitle')}</p>
         </div>
       </div>
@@ -70,7 +70,7 @@ export function AssistantPanel({ onUse }: { onUse: (draft: JobDraft) => void }) 
             key={example}
             type="button"
             onClick={() => setText(example)}
-            className="focus-ring min-h-9 max-w-full truncate rounded-full border border-line-strong bg-white px-3 text-xs text-ink hover:bg-brand-soft"
+            className="focus-ring min-h-touch max-w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-left text-sm text-ink hover:bg-brand-soft"
           >
             {example}
           </button>

@@ -45,13 +45,13 @@ export function AdminVerificationPage() {
   return (
     <>
       <PageBanner title={t('adminVerification.title')} subtitle={t('adminVerification.subtitle')} />
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+      <Container className="queue-layout">
         {/* On phones the list and the selected employer take turns; on wide screens they sit side by side. */}
         <Card className={`p-3 sm:p-4 ${selected ? 'max-lg:hidden' : ''}`}>
           <div
             role="group"
             aria-label={t('adminVerification.queueLabel')}
-            className="grid grid-cols-3 gap-1 rounded-xl bg-page p-1"
+            className="queue-options"
           >
             {QUEUE_STATUSES.map((tab) => (
               <button
@@ -59,9 +59,7 @@ export function AdminVerificationPage() {
                 type="button"
                 aria-pressed={status === tab}
                 onClick={() => chooseTab(tab)}
-                className={`focus-ring min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors ${
-                  status === tab ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-                }`}
+                className="focus-ring"
               >
                 {t(`adminVerification.tabs.${tab}`)}{' '}
                 <span className="font-normal">({formatNumber(counts.data?.[tab] ?? 0, language)})</span>
@@ -82,12 +80,12 @@ export function AdminVerificationPage() {
             </div>
           )}
           {queue.isSuccess && items.length === 0 && (
-            <p className="flex flex-col items-center gap-2 py-12 text-sm text-muted">
+            <p className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted">
               <Inbox aria-hidden className="size-8" />
               {t('adminVerification.empty')}
             </p>
           )}
-          <ul className="mt-3 space-y-2">
+          <ul className="queue-rows">
             {items.map((employer) => (
               <li key={employer.id}>
                 <button
@@ -97,12 +95,10 @@ export function AdminVerificationPage() {
                     setSelectedId(employer.id);
                     setNotice(null);
                   }}
-                  className={`focus-ring w-full rounded-xl border p-3 text-left transition-colors ${
-                    selectedId === employer.id ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:border-brand/40'
-                  }`}
+                  className="focus-ring space-y-1.5"
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-ink">{employer.name}</span>
+                    <span className="font-semibold text-ink">{employer.name}</span>
                     <VerificationStatusBadge status={employer.status} />
                   </span>
                   <span className="mt-1 block text-xs text-muted">
@@ -136,7 +132,7 @@ export function AdminVerificationPage() {
             }}
           />
         ) : (
-          <Card className="flex flex-col items-center gap-3 py-16 text-center text-muted max-lg:hidden">
+          <Card className="flex flex-col items-center gap-3 border-dashed bg-transparent py-16 text-center text-muted max-lg:hidden">
             <Building aria-hidden className="size-10" />
             <p>{t('adminVerification.select')}</p>
           </Card>

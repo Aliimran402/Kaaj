@@ -5,19 +5,31 @@
 @theme {
   --font-sans: 'Noto Sans Bengali', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
 
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.55;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base--line-height: 1.6;
+  --text-lg--line-height: 1.5;
+  --text-xl--line-height: 1.45;
+  --text-2xl--line-height: 1.4;
+  --text-3xl--line-height: 1.35;
+  --radius-panel: 0.875rem;
+  --radius-control: 0.625rem;
+  --spacing-touch: 2.75rem;
   --color-brand: #2459a5;
   --color-brand-hover: #1d4887;
   --color-brand-soft: #edf1fa; /* light-blue banner */
   --color-page: #f6f5f1; /* page background */
-  --color-ink: #16223a; /* headings and body text */
-  --color-muted: #5b6475; /* secondary text */
-  --color-line: #e4e2db; /* card borders */
-  --color-line-strong: #cfd5e1;
-  --color-field: #8a93a5; /* input borders: 3:1 against white */
+  --color-ink: #122641; /* headings and body text */
+  --color-muted: #4c5e72; /* secondary text */
+  --color-line: #dbe1e7; /* card borders */
+  --color-line-strong: #c2cedc;
+  --color-field: #788ca3; /* input borders: 3:1 against white */
 
-  --color-success: #1e7a4c;
+  --color-success: #09674c;
   --color-success-soft: #e6f4ec;
-  --color-warning: #8a5300;
+  --color-warning: #824600;
   --color-warning-soft: #fff4dc;
   --color-danger: #b42318;
   --color-danger-soft: #fdeceb;
@@ -44,19 +56,90 @@
   }
 }
 
+/* Leaflet's own touch mode defaults to smaller controls. Keep its attribution visible. */
+.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: var(--spacing-touch);
+  height: var(--spacing-touch);
+  line-height: var(--spacing-touch);
+  color: var(--color-brand);
+}
+.leaflet-container .leaflet-bar.leaflet-control-zoom a:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: -4px;
+}
+.leaflet-container:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
 @layer base {
+  html {
+    accent-color: var(--color-brand);
+    caret-color: var(--color-brand);
+    scrollbar-color: var(--color-field) var(--color-page);
+    scroll-padding-block: 1rem 6rem;
+  }
+  ::selection { background-color: #c6defb; color: var(--color-ink); }
   body {
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
     line-height: 1.6; /* room for Bangla vowel signs and conjuncts */
     -webkit-font-smoothing: antialiased;
   }
+  :where(button, [role='button']):not(:disabled, [aria-disabled='true']) { cursor: pointer; }
+  :where(input, select, textarea, fieldset) { min-width: 0; max-width: 100%; }
+  :where(button, a, label) > svg { flex-shrink: 0; }
+  :where(h1,h2,h3) { text-wrap: pretty; }
+  :where(:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+  /* An implicit auto track expands to the longest child (e.g. a message preview). */
+  :where(main .grid > *, main .flex > *) { min-width: 0; }
+}
+
+@layer components {
+  .page-title { @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
+  .section-title { @apply text-lg font-bold text-ink sm:text-xl; }
+  .surface { @apply rounded-panel border border-line bg-white p-4 sm:p-6; }
+  .control { @apply block min-h-12 w-full rounded-control border bg-white px-3.5 py-2 text-base text-ink placeholder:text-muted; }
+  .control:focus { border-color: var(--color-brand); }
+  .workspace { @apply grid grid-cols-1 items-start gap-5 py-5 sm:gap-6 sm:py-7; }
+  .queue-layout { @apply grid grid-cols-1 items-start gap-5 py-5 sm:py-7 lg:grid-cols-[23rem_minmax(0,1fr)]; }
+  .queue-options { @apply grid grid-cols-3 gap-1 rounded-control bg-brand-soft p-1; }
+  .queue-options button { @apply min-h-touch rounded-lg px-1 py-1 text-xs font-semibold sm:text-sm; }
+  .queue-options button[aria-pressed='true'] { @apply bg-brand text-white; }
+  .queue-options button[aria-pressed='false'] { @apply text-ink hover:bg-white; }
+  .queue-rows { @apply mt-3 divide-y divide-line; }
+  .queue-rows > li > button { @apply w-full rounded-lg px-2 py-4 text-left hover:bg-brand-soft/60; }
+  .queue-rows > li > button[aria-current='true'] { @apply bg-brand-soft; }
+  .status-options { @apply flex flex-wrap gap-1 rounded-panel border border-line bg-white p-1; }
+  .status-options button { @apply min-h-touch rounded-control px-3 text-sm font-semibold text-muted hover:bg-brand-soft hover:text-brand; }
+  .status-options :is([aria-selected='true'],[aria-pressed='true']) { @apply bg-brand text-white; }
+  .job-list { @apply divide-y divide-line rounded-panel border border-line bg-white; }
+  .job-list > li:first-child > article { border-start-start-radius: var(--radius-panel); border-start-end-radius: var(--radius-panel); }
+  .job-list > li:last-child > article { border-end-start-radius: var(--radius-panel); border-end-end-radius: var(--radius-panel); }
+  .nav-link { @apply inline-flex min-h-touch items-center rounded-lg px-2 text-center text-sm font-semibold text-muted hover:bg-brand-soft sm:px-3 max-sm:text-[.8125rem] hover:text-brand; }
+  .nav-link[aria-current='page'] { @apply bg-brand-soft text-brand; }
+}
+
+/* Bangla has marks above and below the baseline. Never tighten those runs. */
+:lang(bn):is(.tracking-tight, .tracking-tighter) { letter-spacing: normal; }
+:lang(bn):is(.text-xs, .text-sm) { line-height: 1.65; }
+:lang(bn):is(h1, h2, h3) { line-height: 1.45; }
+:lang(bn):is(input, textarea, select) { line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin, .animate-pulse { animation: none; }
+}
+@media (forced-colors: active) {
+  [aria-pressed='true'], [aria-current='page'] { outline: 2px solid Highlight; }
 }
 
 @utility focus-ring {
   &:focus-visible {
     outline: 2px solid var(--color-brand);
-    outline-offset: 2px;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px white;
   }
 }

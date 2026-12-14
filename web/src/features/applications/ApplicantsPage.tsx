@@ -1,3 +1,4 @@
+import { StatusTabs } from './StatusTabs';
 import { ArrowLeft, BriefcaseBusiness, Clock, GraduationCap, Languages, MapPin, Phone, UserRound, Wallet } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +28,7 @@ const TABS = Object.keys(APPLICANT_TABS) as ApplicantTab[];
  * number, the whole match and the quick actions. Opening an application marks it "viewed".
  */
 export function ApplicantsPage() {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'bn';
+  const { t } = useTranslation();
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as ApplicantTab) : 'TO_REVIEW';
@@ -70,90 +70,76 @@ export function ApplicantsPage() {
           {t('applications.applicants.backToPost')}
         </Link>
       </PageBanner>
-      <Container className="space-y-5 py-8 sm:py-10">
-        <div role="tablist" aria-label={t('applications.applicants.tabs')} className="flex gap-2 overflow-x-auto pb-1">
-          {TABS.map((name) => {
-            const count = counts.data ? APPLICANT_TABS[name].reduce((sum, status) => sum + counts.data[status], 0) : null;
-            return (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                aria-selected={name === tab}
-                onClick={() => select({ tab: name, open: null })}
-                className={`focus-ring min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-                  name === tab ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-ink hover:bg-brand-soft'
-                }`}
+      <Container className="space-y-4 py-5 sm:py-7">
+        <StatusTabs
+          label={t('applications.applicants.tabs')}
+          options={TABS}
+          selected={tab}
+          title={(name) => t(`applications.applicants.tabNames.${name}`)}
+          count={(name) => counts.data ? APPLICANT_TABS[name].reduce((sum, status) => sum + counts.data[status], 0) : null}
+          onSelect={(name) => select({ tab: name, open: null })}
+        >
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[23rem_minmax(0,1fr)]">
+            <div className={`space-y-3 ${openId ? 'max-lg:hidden' : ''}`}>
+              <div
+                role="group"
+                aria-label={t('applications.applicants.sort.label')}
+                className="flex gap-1 rounded-xl border border-line bg-white p-1"
               >
-                {/* One text, so the count is read as part of the tab's name: "To review (3)" */}
-                {count == null
-                  ? t(`applications.applicants.tabNames.${name}`)
-                  : `${t(`applications.applicants.tabNames.${name}`)} (${formatNumber(count, language)})`}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
-          <div className={`space-y-3 ${openId ? 'max-lg:hidden' : ''}`}>
-            <div
-              role="group"
-              aria-label={t('applications.applicants.sort.label')}
-              className="flex gap-1 rounded-xl border border-line bg-white p-1"
-            >
-              {APPLICANT_SORTS.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={name === sort}
-                  onClick={() => select({ sort: name })}
-                  className={`focus-ring min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                    name === sort ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {t(`applications.applicants.sort.${name}`)}
-                </button>
-              ))}
-            </div>
-            {list.isPending ? (
-              <Spinner />
-            ) : list.isError ? (
-              <ErrorAlert error={list.error} />
-            ) : items.length === 0 ? (
-              <Card className="text-center text-muted">{t(`applications.applicants.empty.${tab}`)}</Card>
-            ) : (
-              <ul className="space-y-3">
-                {items.map((item) => (
-                  <ApplicantRow
-                    key={item.applicationId}
-                    item={item}
-                    selected={item.applicationId === openId}
-                    onOpen={() => select({ open: item.applicationId })}
-                  />
+                {APPLICANT_SORTS.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={name === sort}
+                    onClick={() => select({ sort: name })}
+                    className={`focus-ring min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                      name === sort ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
+                    }`}
+                  >
+                    {t(`applications.applicants.sort.${name}`)}
+                  </button>
                 ))}
-              </ul>
-            )}
-            {list.hasNextPage && (
-              <Button
-                variant="secondary"
-                className="w-full"
-                loading={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                {t('common.loadMore')}
-              </Button>
+              </div>
+              {list.isPending ? (
+                <Spinner />
+              ) : list.isError ? (
+                <ErrorAlert error={list.error} />
+              ) : items.length === 0 ? (
+                <Card className="text-center text-muted">{t(`applications.applicants.empty.${tab}`)}</Card>
+              ) : (
+                <ul className="space-y-3">
+                  {items.map((item) => (
+                    <ApplicantRow
+                      key={item.applicationId}
+                      item={item}
+                      selected={item.applicationId === openId}
+                      onOpen={() => select({ open: item.applicationId })}
+                    />
+                  ))}
+                </ul>
+              )}
+              {list.hasNextPage && (
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  {t('common.loadMore')}
+                </Button>
+              )}
+            </div>
+
+            {openId ? (
+              <ApplicantPanel key={openId} applicationId={openId} onClose={() => select({ open: null })} />
+            ) : (
+              <Card className="text-center text-muted max-lg:hidden">
+                <UserRound aria-hidden className="mx-auto size-9" />
+                <p className="mt-2">{t('applications.applicants.choose')}</p>
+              </Card>
             )}
           </div>
-
-          {openId ? (
-            <ApplicantPanel key={openId} applicationId={openId} onClose={() => select({ open: null })} />
-          ) : (
-            <Card className="text-center text-muted max-lg:hidden">
-              <UserRound aria-hidden className="mx-auto size-9" />
-              <p className="mt-2">{t('applications.applicants.choose')}</p>
-            </Card>
-          )}
-        </div>
+        </StatusTabs>
       </Container>
     </>
   );
@@ -172,7 +158,7 @@ function ApplicantRow({ item, selected, onOpen }: { item: RankedApplicant; selec
   const name = person?.fullName ?? item.displayName ?? t('applications.applicants.noProfile');
   return (
     <li
-      className={`relative rounded-xl border bg-white p-4 hover:border-brand ${
+      className={`relative rounded-panel border bg-white p-4 hover:border-brand ${
         selected ? 'border-brand ring-2 ring-brand/20' : 'border-line'
       }`}
     >
