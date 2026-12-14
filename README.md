@@ -1,5 +1,20 @@
 # Kaaj
 
+## Project status
+
+**14 December 2026 · 12 of 12 web features implemented.** [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
+is open for review. Use `Important-fixes` for the latest fixes, private certificate workflow and startup scripts
+until the team merges it into `main`.
+
+Employers submit business and contact details for admin review. Job seekers can upload private vocational
+or training certificates. Kaaj does not retrieve or verify government documents or require a driving licence.
+
+- **Passed** — 330 backend tests, 268 frontend tests, 18 startup and job generator tests, and 5 browser tests in Edge.
+  All 5 live Gemini evaluations passed in a separate run. See the [scores and test conditions](PROJECT_CONTEXT.md#verification-results).
+- **Before submission** — review and merge PR #14, rehearse the [15-minute demo](DEMO.md) with the microphone
+  and separate user sessions, and finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work)
+  for optional deployment and platform checks.
+
 ## Start Kaaj locally
 
 From the project folder, run the command for your machine.
@@ -44,6 +59,8 @@ on later launches. The original startup log is saved with a `.failed` suffix bef
 The launcher keeps your existing `.env`. On a fresh checkout it generates random values for missing
 `DB_PASSWORD` and `KAAJ_CODE_SECRET`. Restore your original settings before reconnecting to an existing
 database. Optional mail, Google, AI and initial admin settings are in `.env.example`.
+For live Gemini features, set `GEMINI_API_KEY` in the root `.env` and restart the backend. Keep this file out of Git.
+The [evaluation instructions](PROJECT_CONTEXT.md#live-gemini-evaluations) explain how to rerun the five tests.
 
 The default ports are 5433 for PostgreSQL, 8080 or 8081 for the API and 5173 for the frontend.
 The launcher remembers available ports in `target/generator-ports.json`. To pin ports, set

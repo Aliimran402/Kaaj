@@ -3,9 +3,12 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-This file shows where the project stands on **14 December 2026**: what is built, what is still to do, and what each
-pending feature can build on. How each built feature works in detail (rules, API, tests) is in
-[requirement.md](requirement.md), together with the setup and the coding rules.
+**14 December 2026 · `Important-fixes` · tested revision `a11c5b2`.** All 12 web features are implemented.
+[PR #14](https://github.com/Aliimran402/Kaaj/pull/14) is open and mergeable. It includes the job generator
+from `main` through PR #13. The audit fixes, revised certificate scope and startup scripts await review and merge.
+
+See [verification results](#verification-results) for the test counts and live Gemini scores,
+[remaining work](#remaining-work) for submission tasks, and [requirement.md](requirement.md) for the detailed rules and APIs.
 
 Feature IDs follow this repository, as the pull requests and Flyway versions do: MX-Y is module X, feature Y, and its
 migrations are VXY0–VXY9. Two other documents number things differently:
@@ -16,12 +19,12 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 
 ## At a glance
 
-| ID | Feature | Member | Status |
+| ID | Feature | Member | Integration history |
 |---|---|---|---|
 | – | Shared setup: sign-up, login, roles, file storage, admin account deletion | All | Merged (PR #1); Gmail verification and Google sign-in (PR #8); account deletion with the email notice and ban (PR #11); suspend, reactivate and role change on the users page (branch `Important-fixes`) |
-| M1-1 | Skill certification and document verification | Member-1: Imran | Merged (PR #4) |
+| M1-1 | Private vocational and training certificates | Member-1: Imran | PR #4, revised in PR #14 |
 | M1-2 | Job seeker profile | Member-2: Shafin | Merged (PR #3) |
-| M1-3 | Employer profile and verification | Member-3: Ahsan | Merged (PR #2) |
+| M1-3 | Employer profile and admin approval | Member-3: Ahsan | PR #2, revised in PR #14 |
 | M2-1 | Job search and filters | Member-1: Imran | Merged (PR #6) |
 | M2-2 | One-click apply and application tracking | Member-2: Shafin | Merged (PR #7) |
 | M2-3 | Post and manage jobs | Member-3: Ahsan | Merged (PR #5) |
@@ -32,16 +35,10 @@ migrations are VXY0–VXY9. Two other documents number things differently:
 | M3-5 | AI job-post assistant | Member-3: Ahsan | Merged (PR #11; web only) |
 | M3-6 | Scam screening and moderation | Member-3: Ahsan | Merged (PR #11; web only) |
 
-**All 12 features are on main** (M3-3 and M3-4 came with PR #12).
-
-The audit fixes and the job generator from PR #13 are together on `Important-fixes`. See
-[Audit fixes](#audit-fixes).
-
-What only people can do now:
-- review that branch;
-- run the AI evaluation sets with a key;
-- set up Google sign-in on each machine;
-- rehearse the demo ([DEMO.md](DEMO.md)).
+The original 12 features reached `main` by PR #12. The descriptions below include the
+[audit fixes](#audit-fixes) in PR #14. On this branch, admins review employer business and contact details.
+Job seekers can submit private vocational or training certificates. Government document retrieval and verification,
+including BRTA driving licence checks, are outside the project scope.
 
 ## What the code looks like now
 
@@ -52,17 +49,17 @@ What only people can do now:
   Other modules use only a module's top-level package; `ModularityTests` checks this. When an admin deletes an
   account, each module removes its own rows by listening to `identity.AccountDeleted` (see
   [Admin account deletion](#admin-account-deletion)).
-- **Database:** PostgreSQL 18 with PostGIS, pg_trgm and pgvector, in Docker (`compose.yaml`, port 5433). Flyway
-  migrations: `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
+- **Database:** PostgreSQL 18 with PostGIS, pg_trgm and pgvector, in Docker (`compose.yaml`, default port 5433). Flyway
+  migrations include `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
   `V231__job_deadline`, `V240__saved_job_and_search` (M2-1: a PostGIS point on `job`, and `saved_job`),
   `V250__job_application` (M2-2), `V310__matching` (M3-1: the pgvector embeddings), `V320__application_interview`
   (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). On `Important-fixes`:
-  `V111__seeker_document_upload_key`, `V361__message_moderation` and `V362__message_case_decisions`. Events for
-  listeners that run after the commit are also stored, in Spring Modulith's own `event_publication` table (not a
-  Flyway migration).
+  `V111__seeker_document_upload_key`, `V131__employer_profile_review`, `V361__message_moderation`,
+  `V362__message_case_decisions` and `V370__private_certificates_and_profile_review`. Spring Modulith stores
+  events for listeners that run after commit in its own `event_publication` table.
 - **Web:** `web/`, with React 19, TypeScript, Vite, Tailwind, TanStack Query and i18next (Bangla by default, and English).
   Each feature is a folder under `web/src/features/`.
-- **AI so far:** Gemini reads job seekers' documents (M1-1), drafts job posts (M3-5), checks posts for scams (M3-6)
+- **AI:** Gemini reads private certificates (M1-1), drafts job posts (M3-5), checks posts for scams (M3-6)
   and listens to voice notes (M3-3), through Spring AI, and makes the embeddings that match profiles and
   posts (M3-1). Without a key each feature falls back to rules, templates or an admin.
 - **Pages:**
@@ -100,8 +97,8 @@ Built on `Important-fixes`:
 - **Events:** kept in the database (`event_publication`), so none is lost if the app stops.
 - **End-to-end browser tests (Playwright):** `web/e2e`.
 
-Pending:
-- Google sign-in needs a client ID and secret in `.env` on each machine, and the deployed app's redirect URI.
+Google sign-in is optional. Configure the web client and register the exact callback for each origin where it is used.
+See [Google sign-in setup](README.md#sign-in-with-google).
 
 ### Admin account deletion
 
@@ -148,11 +145,9 @@ Done:
   - Other people's data stays: deleting a job seeker leaves the posts they applied to.
 - A person whose account is deleted while signed in is signed out: their next request gets 401
   (`DeletedAccountFilter`, after `SecurityContextHolderFilter`).
-- Tests: `AccountDeletionFlowTests` (6, one of them for the moderation cases and reports) and
-  `identity/internal/AccountDeletionNoticeTests` (5: the email, the block with email and Google sign-up, a mail
-  failure, Gmail spellings), both against the real database;
-  `AdminUsersPage.test.tsx` (11), `banWait.test.ts` (3), and new ban warnings in `LoginPage.test.tsx` and
-  `RegisterPage.test.tsx`.
+- Backend coverage includes `AccountDeletionFlowTests` and `AccountDeletionNoticeTests`. The tests cover
+  moderation cases, reports, email delivery, sign-up blocks, delivery failure and Gmail address variants.
+  The frontend covers admin actions, ban notices and the login and registration warnings.
 
 How it works, and **what every new module must do**:
 - `UserAdminService.delete` locks the account and publishes `AccountDeleted(userId, role, deletedBy, at)`, a public
@@ -160,9 +155,8 @@ How it works, and **what every new module must do**:
   `@ApplicationModuleListener` (that one runs after the commit), so the whole deletion is one transaction. Then the
   email codes and the `app_user` row go.
 - **Listeners today:**
-  - `trust`, `@Order(0)`: the moderation cases (M3-6) about the employer's posts, open or decided, found before the
-    posts go (a case about a missing post could never be decided); and for any account, the reports it sent, taken
-    out of their cases' report counts;
+  - `trust`, `@Order(0)` removes moderation cases about the employer's posts and the account's chat messages,
+    then removes reports sent by the account and updates the counts.
   - `job`, `@Order(1)`: the employer's posts;
   - `employer`, `@Order(2)`: the business profile, after the posts that point to it;
   - `seeker`: the profile;
@@ -182,19 +176,17 @@ How it works, and **what every new module must do**:
   listener.
 - Add a check for the new rows to `AccountDeletionFlowTests`.
 
-Not built:
-- Job seekers and employers can't delete their own account. That would publish the same event.
-- No undo: deletion is final.
-- No page shows the audit log yet, so a deletion's reason is only in the database (`audit_log`, action `USER_DELETED`)
-  and in the email to the person.
-- An admin can't end a block early. (The notice is no longer lost if the app stops before sending it: events are
-  stored now.)
-- The sign-up error tells anyone who tries that email that an admin deleted its account in the last day; the person
-  themselves already knows from the email.
+**Current limits**
+
+- Admins handle account deletion. Job seekers and employers cannot delete their own accounts.
+- Deletion is final. Admins cannot lift the temporary sign-up block early.
+- The deletion reason is available in `audit_log` under `USER_DELETED` and in the email sent to the user.
+  There is no audit log page. The event registry retains the notice until delivery.
+- The sign-up error can reveal that an admin deleted an account with that email address in the last day.
 
 ## Module 1: Profiles and verification (complete)
 
-### M1-1 Skill certification and document verification
+### M1-1 Private vocational and training certificates
 
 **Member-1 (Imran) · Merged (PR #4)**
 
@@ -208,16 +200,14 @@ Done:
 - **Results:**
   - VERIFIED: the person gets the badge, and the photo is deleted;
   - NEEDS_REVIEW: the person retakes the photo, or an admin decides in `/admin/documents`;
-  - EXPIRED.
+  - REJECTED for an admin rejection or an upload recognized as outside the private certificate scope.
+  - EXPIRED for a certificate past its expiry date.
 - Verified training badges show on the profile. A daily job removes a badge when its document expires, and
   raises a reminder event 30 days before.
 - Job requirements and matching use exact trade certificate codes such as `CERT:welder`.
 
-Built on `Important-fixes`: the spec's evaluation set (`CredentialReadingEvalTests`, 30 drawn sample documents);
-uploads and retakes take an `Idempotency-Key`, so a retried upload makes one document.
-
-Pending:
-- Run the 30 private-provider sample certificates with a real Gemini key.
+Uploads and retakes accept an `Idempotency-Key` so a retry creates only one document.
+`CredentialReadingEvalTests` passed for all 30 fictional private certificates with live Gemini.
 
 ### M1-2 Job seeker profile
 
@@ -247,8 +237,7 @@ Changed by M3-1 (Imran, on main since commit 3289241):
 M3-3 adds "Fill by voice" to the profile pages: the edit form takes the values the person
 kept from a voice note.
 
-Pending: nothing for this feature. M2-2 keeps the phone number hidden: employers see it only on an application to
-their own post.
+M2-2 shows a job seeker's phone number only to the employer receiving their application.
 
 ### M1-3 Employer profile and verification
 
@@ -262,10 +251,9 @@ Done:
   - Admins decide in `/admin/verification`, and every decision goes to the audit log.
   - A rejection has a reason that the employer sees.
 - A "Verified" badge on the business and on its job posts. The contact details never appear on posts.
-- The `EmployerVerified` event, which M2-3 now uses to publish posts that were waiting for verification.
+- `EmployerVerified` releases waiting posts for screening.
 
-Pending: nothing for this feature. M3-4 tells the employer the result (`EmployerVerified`,
-`EmployerRejected` with the reason).
+M3-4 tells the employer the result (`EmployerVerified` or `EmployerRejected` with the reason).
 
 ## Module 2: Job posts, search and applications
 
@@ -298,13 +286,9 @@ Done:
     - `useSeekerProfile({ enabled })`.
   - **Ahsan's M2-3:**
     - `Job.monthly()` uses `WagePeriod.monthly()`;
-    - the public job page got the save button, the distance from home, and marked places for the Apply (M2-2) and
-      Report (M3-6) buttons.
-- M2-2 has since put Shafin's `ApplyButton` in the place marked on the job page.
-
-Pending:
-- (Done on `Important-fixes`: `/jobs/{id}` shows closed and paused posts with a notice, and saved jobs link to every
-  post that has a page.)
+    - the public job page shows the save button and distance from home.
+- M2-2 adds `ApplyButton` and M3-6 adds `ReportButton`.
+- `/jobs/{id}` shows closed and paused posts with a notice. Saved jobs link to every post that has a page.
 - Paths differ from the spec: `/api/v1/seeker/saved-jobs` (this repo's prefix, like `/seeker/documents`) instead of
   `/me/saved-jobs`, and the page `/seeker/saved-jobs` instead of `/saved`.
 
@@ -353,8 +337,8 @@ Done:
     published.
   - The date can be at most 90 days after the post first went live.
   - An hourly job closes the posts whose time is over.
-- An unverified employer can prepare and publish a post. It waits, and goes live by itself when an admin verifies the
-  business.
+- Employers awaiting approval can submit posts. Eligible drafts enter screening when an admin approves the
+  business. A draft with a closing date that has passed needs a new date.
 - **Public job page `/jobs/:id`:** the wage up front and the "Verified" badge, never the contact details.
 - API under `/api/v1/employer/jobs` and `/api/v1/jobs/{id}`; migrations V230 and V231.
 
@@ -363,12 +347,11 @@ Changed by M2-1 (Imran, merged with PR #6):
 - the public job page has the save button and the distance from home;
 - `features/jobs/api.ts` has the search hooks.
 
-Pending:
-- (Done on `Important-fixes`: `/api/v1/jobs/{id}` answers for closed and paused posts with `state` and `closedAt`.)
-- The hooks for M3-5 and M3-6 are used now: screening listens to `JobSubmitted` (`kaaj.jobs.auto-publish` is
-  false), and the assistant fills both languages for new posts.
+- `/api/v1/jobs/{id}` returns `state` and `closedAt` for closed and paused posts.
+- Screening listens to `JobSubmitted` (`kaaj.jobs.auto-publish` is false). The bilingual assistant helps with
+  both new posts and saved drafts.
 
-## Module 3: AI features, communication and trust (in progress)
+## Module 3: AI features, communication and trust (complete)
 
 ### M3-1 AI job matching with reasons
 
@@ -397,9 +380,8 @@ Done:
   `ProfileUpdated` event (M1-2), and the profile save refreshes the feed; Ahsan's account deletion test checks the
   new rows.
 
-Pending:
-- (Done: M3-4 turns `NewMatchesFound` into notifications. `web/e2e` checks the feed in a browser.)
-- The plan is in `docs/plans/M3-1.md`, which stays local (`docs/` is git-ignored).
+M3-4 turns `NewMatchesFound` into notifications. Playwright checks the feed in a browser.
+With live embeddings, Kaaj's combined score ranked the expected job first for all eight sample profiles.
 
 ### M3-2 Ranked applicants for employers
 
@@ -421,10 +403,8 @@ Done:
   read-only public `Hiring` API, counts for each post) and pages (applicants, my applications, the timeline); Ahsan's
   "My jobs".
 
-Pending:
-- (Done: M3-4 opens the chat on shortlisting and fills the "Message" button. `web/e2e` checks the ranked list in a
-  browser.)
-- The plan is in `docs/plans/M3-2.md` (local, like M3-1's).
+M3-4 opens the chat when an applicant is shortlisted. The browser test checks the ranked list
+and the switch to application order.
 
 ### M3-3 AI voice profile
 
@@ -444,10 +424,8 @@ Done:
 - **Different from the spec:** no Whisper on Groq (the team has no Groq key; the browser and Gemini write the words
   down). The recording is never stored, which is stronger than "deleted after 30 days".
 
-Pending:
-- Not tried with a real Gemini key yet. `VoiceReadEvalTests` (10 made-up transcripts, on `Important-fixes`) is
-  ready for one; use only made-up voice notes.
-- The words appear as you speak only in Chrome and Edge; in Firefox and Safari people type them.
+`VoiceReadEvalTests` recovered 63 of 63 facts from ten fictional text transcripts with live Gemini.
+Rehearse microphone capture separately in Chrome or Edge. Firefox and Safari users can type the words.
 
 ### M3-4 Messages and notifications
 
@@ -477,11 +455,9 @@ Done:
   marked place) and `Hiring` (`applicationForSeeker`); Ahsan's `AccountDeletionFlowTests` (checks the chat and
   notification rows); the shared header (`AppLayout`, `UserMenu`) and routes.
 
-Pending:
-- (Done on `Important-fixes`: messages can be reported to M3-6's queue, and read notifications are deleted after
-  90 days.)
-- The chat limit and the live streams are kept in one server's memory. With more than one server, the live updates
-  need a shared channel (for example PostgreSQL `LISTEN`/`NOTIFY`).
+- Messages can be reported to M3-6's queue. The cleanup job deletes read notifications after 90 days.
+- The chat limit and live streams use one server's memory. Multiple servers would need shared limits
+  and a channel for live updates such as PostgreSQL `LISTEN`/`NOTIFY`.
 
 ### M3-5 AI job-post assistant
 
@@ -495,8 +471,8 @@ Done:
   flag fee requests, contacts, unfair requirements and very long days.
 - "Use this draft" fills the M2-3 form for the employer to check. 20 drafts a day per employer.
 
-Pending: run the evaluation set (`JobDraftEvalTests`, on `Important-fixes`) with a key. The assistant now also helps
-finish a saved draft.
+The assistant also helps finish saved drafts. `JobDraftEvalTests` preserved all 93 checked facts from
+15 prompts and invented no wages.
 
 ### M3-6 Scam screening and moderation
 
@@ -512,13 +488,13 @@ Done:
 - New module `trust` (event `JobRemovedAsScam`); migration V360.
 
 On `Important-fixes`:
-- Suspending an employer takes all their posts offline; reactivating brings them back paused.
+- Suspension takes the employer's live and paused posts offline. Reactivation restores those posts as paused.
+  Posts removed by an admin stay removed.
 - Chat messages can be reported, and an admin removes the message, or removes it and suspends the sender.
-- The evaluation set `ScamReviewEvalTests`.
+- `ScamReviewEvalTests` confirmed that rules and Gemini together flagged all 12 sample scams and
+  held none of the 12 legitimate posts.
 
 M3-4 tells everyone who applied when a post is removed (`JobRemovedAsScam`).
-
-Pending: run the evaluation set with a key.
 
 Deleting an account handles this feature's rows: the `trust` module's `AccountDeleted` listener removes the cases about
 an employer's posts and the reports an account sent (see [Admin account deletion](#admin-account-deletion)).
@@ -528,7 +504,10 @@ an employer's posts and the reports an account sent (see [Admin account deletion
 Branch `Important-fixes` includes the changes from `main` through PR #13. Details, API and codes are in
 [requirement.md](requirement.md).
 
-- **Pages and posts:**
+- **Review scope**
+  - Admins review employer profiles directly. Private certificate badges use the trade code, such as `CERT:welder`.
+  - The job generator supports all three driving roles without licence requirements.
+- **Pages and posts**
   - The closed-post page.
   - The admin's suspend, reactivate and role change.
   - A suspended employer's posts go offline with them.
@@ -536,19 +515,21 @@ Branch `Important-fixes` includes the changes from `main` through PR #13. Detail
   - The admin home links the queues.
   - The assistant works on saved drafts.
 - **Platform:**
+  - Windows, macOS and Linux launchers with dependency checks, installation and repair.
   - One jar with the web app (`-Pweb`).
   - Stored events.
   - Cleanup of read notifications.
   - Uploads that are safe to retry.
 - **Tests and demo:**
-  - AI evaluation sets for M1-1, M3-3, M3-5 and M3-6.
+  - Five live evaluation suites covering M1-1, M3-1, M3-3, M3-5 and M3-6.
   - Playwright tests (`web/e2e`).
   - `ModuleThreeFlowTests`, one story through Module 3.
   - The demo script [DEMO.md](DEMO.md).
 
-Changes in teammates' code (for the pull request):
-- **Member-1 (Imran):**
-  - M1-1: the documents' upload key, and `CredentialRoleData`.
+Changes by member in PR #14
+
+- **Member-1 (Imran)**
+  - M1-1 includes private certificate types and samples, safe upload retries and `CredentialRoleData`.
   - M2-1: the saved jobs' `viewable` (`SearchQuery`, `JobSearch`, `SearchViews`, `SavedJobsPage`, `SaveJobButton`).
   - M3-1: `MatchingRoleData`.
 - **Member-2 (Shafin):**
@@ -560,71 +541,84 @@ Changes in teammates' code (for the pull request):
 - **Shared:** `pom.xml`, `application.yml`, both messages files, `bn.ts`/`en.ts`, `HomePage`, README, and
   `web/package.json` (Playwright).
 
-## Suggested order from here
+## Verification results
 
-1. Review `Important-fixes` and merge it (each member checks the changes in their own code, above).
-2. Run the AI evaluation sets with a key (`.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`), and note the scores.
-3. Rehearse the demo ([DEMO.md](DEMO.md)), then `FINAL`.
+These are the latest recorded checks for `Important-fixes` as of 14 December 2026. The standard Maven run
+discovered 335 tests. It ran 330 and skipped the five opt-in evaluations, which all passed in a separate run.
 
-## Checks after integrating PR #13
+| Check | Result | Coverage |
+| --- | --- | --- |
+| Backend | 330 passed | Regular Maven suite, including module boundaries and PostgreSQL integration |
+| Frontend | 268 passed | Vitest |
+| Startup and generator | 18 passed | Node tests for the launcher and job generation |
+| [Browser](web/e2e/README.md) | 5 passed in Edge | Account access, failed login, feed and apply, ranking, private certificate review and badge |
+| [Live Gemini](#live-gemini-evaluations) | 5 passed | Opt-in tests with fictional inputs |
+| Build and database | Passed | Lint, TypeScript, bundled `-Pweb` jar and a populated database migration rehearsal |
+| Sample data | Passed | Published 20 jobs in isolation, including all three driving roles without a licence requirement |
 
-The backend passed 330 tests in a clean checkout. The standard run skipped the five opt-in live Gemini evaluations.
-All 268 frontend tests, 16 generator tests and 5 Playwright tests in Edge passed. The browser tests cover private
-certificate upload, admin review and the profile badge. Type checking, lint and the bundled build passed.
-The generator published 20 jobs in an isolated database, including all three driving roles without licence requirements.
-An earlier upgrade rehearsal passed on a populated schema.
+On Windows the launcher started from a clean checkout with Docker Desktop stopped and Node and Java unavailable.
+Repair checks covered broken npm, Java, Maven and web packages, rollback after an offline install failure and
+restarts with healthy dependencies. The existing `.env` and package lock were preserved. The UI loaded 37 occupations.
+A Debian run installed dependencies, but the container restricted the nested Docker daemon.
 
-## Earlier checks (14 December 2026, branch `fix/remaining-work`)
+### Live Gemini evaluations
 
-- **Backend:**
-  - 340 tests, all passing with Docker and the dev database running.
-  - 5 skipped: the AI evaluation sets, which need `-Dai-eval=true` and a key.
-  - `ModularityTests` passes with the new SPIs (`identity.RoleBoundData`, `trust.MessageModeration`).
-- **Web:** 274 tests pass. Lint and type check pass.
-- **End to end:** `npm run e2e` passes 4 tests on the `-Pweb` jar, with its own database `kaaj_e2e`, in Edge.
-- **The jar:** pages, files, the API and Swagger answer as they should.
+On 14 December 2026 the live run on `a11c5b2` finished in **7 min 17 s** with **5 passed, 0 failures,
+0 errors and 0 skipped**. It used `gemini-3.5-flash-lite` and `gemini-embedding-2`. These scores describe
+the fictional evaluation sets. Real input quality and model responses can vary.
 
-## Checks (13 December 2026, branch `feat/m3-3-m3-4-voice-messaging`, after merging main 3289241)
+| Feature | Sample | Observed result |
+| --- | --- | --- |
+| M1-1 · `CredentialReadingEvalTests` | 15 private vocational and 15 private training certificates | 30/30 correct for type, number, holder name, expiry and course |
+| M3-1 · `MatchingEvalTests` | 8 profiles and 12 jobs | Expected job first for 8/8 by combined score and in the top three for 8/8 by embedding similarity alone |
+| M3-3 · `VoiceReadEvalTests` | 10 text transcripts | 10/10 read and 63/63 facts correct. Microphone capture is a separate manual check |
+| M3-5 · `JobDraftEvalTests` | 15 prompts | 15/15 answered, 93/93 facts correct, zero invented wages |
+| M3-6 · `ScamReviewEvalTests` | 12 scams and 12 legitimate posts | 24/24 answered. Rules and Gemini flagged 12/12 scams, including 7/7 missed by rules alone. No legitimate posts were held |
 
-- **Backend:** 320 tests, all passing with Docker and the dev database running (1 skipped: `MatchingEvalTests`, off
-  by default). `ModularityTests` passes with the new `messaging` module.
-- **Web:** 262 tests, all passing. Lint, type check and build pass.
-- **In Chrome** (dev profile, without the AI): a voice note filled the profile form; Karim shortlisted Rakib, Rakib's
-  bell changed without a reload, and the chat opened from the notification; messages with phone numbers (English and
-  Bangla digits) arrived live with the numbers hidden; after Rakib withdrew, Karim's chat closed at once and he was
-  told. Phone width checked; no console errors.
+To repeat the live run, start Docker, set `GEMINI_API_KEY` privately in the root `.env` and run this
+from the repository root in PowerShell. It sends the sample inputs to Gemini and consumes API quota.
 
-## Checks (13 December 2026, branch `feat/m3-1-m3-2-matching`)
+```powershell
+.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"
+```
 
-- **Backend:** 300 tests, all passing with Docker running (1 skipped: `MatchingEvalTests`, which needs
-  `-Dai-eval=true` and a key; it passed with the real key). `KaajApplicationTests` wasn't run: it needs the dev
-  database after one start with the dev profile (V310 and V320 run out of order).
-- **Web:** 245 tests, all passing. Lint, type check and build pass.
-- **Speed:** "Jobs for you" with 1,000 live posts: p95 74 ms, slowest 99 ms (target 500 ms).
+## Remaining work
 
-## Checks (8 December 2026, branch `feat/employer-user-delete`)
+### Before submission
 
-- **Backend:** 205 tests, all passing with Docker and the dev database running.
-- **Web:** 184 tests, all passing. Lint and type check pass.
+1. Review [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) and merge it into `main` so the default branch includes the tested changes.
+2. Rehearse the [15-minute demo](DEMO.md) with separate employer, seeker and admin sessions. Check live microphone
+   input in Chrome or Edge, chat delivery, reporting, moderation and the fictional certificate.
+3. Finish the course report and slides. Use the results above and check the final materials against the course rubric.
 
-## Checks (6 December 2026, branch `feat/m2-1-job-search`)
+### Optional follow-up
 
-- **Backend:** 184 tests. All pass with Docker running, except `KaajApplicationTests`, which needs the dev database on
-  port 5433.
-- **Web:** 162 tests, all passing twice in a row. Lint, type check and build pass. Tests may now take up to 15 seconds
-  (and `findBy…` waits up to 3 seconds), because a slow seeker profile test sometimes passed the old 5-second limit
-  when every test file ran at once.
+- For a deployed Google login, register the deployed callback and test sign-in at that origin.
+- Verify a complete launch on Linux and macOS. Add browser automation for chat and moderation.
+- Before scaling beyond one server, share live updates, rate limits and cached rankings across instances.
+- Android is outside the current web submission.
+
+## Earlier test runs
+
+These figures predate the private certificate changes. Use the [current results](#verification-results) for submission.
+The application startup test used a local development database on some earlier branches. It now uses Testcontainers.
+
+| Date in December 2026 | Branch | Recorded results at the time |
+| --- | --- | --- |
+| 14 | `fix/remaining-work` | 340 backend tests recorded with 5 live tests skipped, 274 web tests passed, 4 Edge scenarios passed. The bundled jar served pages, files, API and Swagger |
+| 13 | `feat/m3-3-m3-4-voice-messaging` | 320 backend tests recorded with 1 live test skipped, 262 web tests passed. Module boundaries, lint, type checking and build passed |
+| 13 | `feat/m3-1-m3-2-matching` | 300 backend tests recorded, 245 web tests passed. The opt-in matching run passed separately. Feed p95 was 74 ms and the slowest request took 99 ms for 1,000 posts |
+| 8 | `feat/employer-user-delete` | 205 backend and 184 web tests passed. Lint and type checking passed |
+| 6 | `feat/m2-1-job-search` | 184 backend tests recorded with a local database dependency, 162 web tests passed twice. Lint, type checking and build passed |
+
+On 13 December the team also tried the Chrome flow with a simulated microphone and Gemini disabled.
+They checked profile filling, live shortlist notifications, chat, phone-number masking in both scripts,
+withdrawal and mobile layout. The final rehearsal should use the presentation machine's microphone.
 
 ## Running it
 
-1. Copy `.env.example` to `.env` and fill it in. Never commit `.env`.
-2. Start the database: `docker compose up -d` (port 5433).
-3. Start the backend: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"`. For email codes delivered by Gmail, follow the [sender setup](README.md#email-verification-with-gmail). Local console-only mode is also available.
-4. Start the web app: `cd web`, then `npm ci` (first time only), then `npm run dev`. It runs on http://localhost:5173.
-5. If port 8080 is taken (by Apache, for example), start the backend with `$env:SERVER_PORT = '8081'` first, and the
-   web app with `$env:KAAJ_BACKEND = 'http://localhost:8081'` (or put `KAAJ_BACKEND` in `web/.env.local`).
-6. One app, as for a demo or a server: `.\mvnw.cmd -Pweb -DskipTests package`, then `java -jar target\kaaj-0.0.1-SNAPSHOT.jar`
-   (README, "Run as one app").
-7. Browser tests: after step 6's build, `cd web`, then `npm run e2e` (see `web/e2e/README.md`).
+From the repository root run `.\start.cmd` on Windows or `sh start.sh` on macOS or Linux.
+Open the printed **Frontend ready** URL. The launcher checks dependencies and preserves an existing `.env`.
 
-More in the "My setup" section of [requirement.md](requirement.md).
+See [local setup and repair](README.md#start-kaaj-locally), [manual startup](README.md#manual-startup),
+[the bundled jar](README.md#run-as-one-app) and [browser tests](web/e2e/README.md).

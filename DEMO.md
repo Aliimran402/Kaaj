@@ -4,42 +4,40 @@ One story through all 12 features, about 15 minutes. Karim runs a transport busi
 Rahim drives a pickup and lives nearby. Jamal is a cook in Sylhet, a poor fit. An admin keeps everyone safe. Each step
 names its feature, what to click, and what to point out.
 
-The same story runs automatically, without the AI:
+**14 December 2026.** All 12 web features are implemented on `Important-fixes`. Use that branch while
+[PR #14](https://github.com/Aliimran402/Kaaj/pull/14) is open. All five live Gemini evaluations passed.
+The remaining demo task is a timed rehearsal on the presentation machine, including the microphone, chat
+and admin actions.
 
-- `ModuleThreeFlowTests`, through the API.
-- `web/e2e`, in a browser: sign-up, "Jobs for you", apply, ranked applicants.
+## Prepare for the rehearsal
 
-If something breaks live, those tests show the step works.
-
-## The day before
-
-1. Put the Gemini key in `.env` (`GEMINI_API_KEY`). Use made-up people and documents only: the free tier may keep what
-   it is sent. Without a key every AI step falls back to Kaaj's rules (say so when it happens).
-2. Start it: `docker compose up -d`, then `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"` and, in `web/`,
-   `npm run dev`. Open <http://localhost:5173>. To run it as one app instead, see "Run as one app" in the README.
-3. Check the AI before the demo:
-
-   ```
-   .\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"
-   ```
-
-   Note the scores for the slides: documents M1-1, drafts M3-5, scam screening M3-6, voice M3-3 and matching M3-1.
-4. Prepare:
-   - Three browser windows, all with the same accounts every time: Karim (normal), Rahim (private window), admin
-     (another browser profile). The admin is `KAAJ_ADMIN_EMAIL` from `.env`.
-   - [Rahim’s fictional private training certificate](demo/rahim-training-certificate.pdf). Use Rahim Uddin as his profile name.
-   - A spare account without a profile for the role-change demonstration. Use Chrome or Edge for live speech input.
-   - Jamal's account, with a cook's profile in Sylhet, who has applied to nothing yet.
-5. Sign-up codes go to the backend terminal in dev (`[DEV EMAIL] code for …`). Keep it visible, or turn Gmail on with
-   `configure-gmail.ps1`.
+1. From the project folder, run `.\start.cmd` on Windows or `sh start.sh` on macOS or Linux.
+   Open the **Frontend ready** URL. See [local setup](README.md#start-kaaj-locally) or
+   [run as one app](README.md#run-as-one-app).
+2. For live AI features, set `GEMINI_API_KEY` in the root `.env`. Check the admin settings there too.
+   Restart the backend after changing settings. Keep the file and keys off the presentation screen.
+   Use fictional data throughout. Kaaj accepts private certificates and reviews employer profile details.
+   Government documents and driving licences are outside this demo.
+3. Prepare separate browser sessions for Karim, Rahim, Jamal and the admin. Use Chrome or Edge for Rahim,
+   allow microphone access and try a short recording before the presentation. Text transcript scores
+   alone cannot confirm that the microphone works.
+   - Give Karim an employer account. Reserve a fresh test email address for Rahim's sign-up.
+   - Give Jamal a cook's profile in Sylhet and no applications to Karim's post.
+   - Sign in as the admin (`KAAJ_ADMIN_EMAIL`). Keep a spare account without a profile for the role change.
+   - Have [Rahim’s fictional private training certificate](demo/rahim-training-certificate.pdf) ready.
+     Use **Rahim Uddin** as his profile name.
+4. In local log-only mode, look for `[DEV EMAIL]` in `target/generator-backend.log` when using the launcher,
+   or in the backend terminal for a manual start. With [Gmail delivery](README.md#email-verification-with-gmail),
+   check the test inbox.
+5. Practise switching sessions after shortlisting. Check message delivery, reporting, removal and the
+   employer's paused posts after reactivation. Keep the [recorded results](#close-with-the-tests) for the slides.
 
 ## The story
 
 ### 1. Sign-up and Bangla first (Module 1)
 
 - Rahim opens Kaaj. It is in Bangla by default; switch to English and back.
-- **Sign-up:** Rahim creates a job seeker account. He types the code from the terminal and is signed in as soon as the
-  6th digit is in.
+- **Sign-up** — Rahim creates a job seeker account, enters the six-digit code and signs in.
 
 ### 2. Profile by voice (M3-3, M1-2)
 
@@ -65,17 +63,17 @@ If something breaks live, those tests show the step works.
   8am to 4pm".
 - Point out: the draft has the wage, hours, openings, place and both languages, plus questions for what is missing.
   Karim uses the draft, sets the place on the map, and submits.
-- Point out: screening ran the rules (and the AI check, with a key). The post is live at once.
+- Wait for screening to finish. Show the published post. Kaaj checks rules first and can also ask Gemini about posts that pass those rules.
 - Now show a scam: a new post with "Registration fee Tk 2,000 before joining". It is **blocked**, never shown to job
   seekers, and waits in the admin's queue.
 
 ### 6. Search and apply (M2-1, M2-2)
 
-- Signed out, open **Find jobs**: filters for wage, distance, shift and type, and the post on the map.
-- Rahim: **Jobs for you** (M3-1). Karim's post is first, with short reasons: has the skill, 0 km away, the pay meets his
-  expectation, day shift suits him. Change the travel distance and the list follows.
-- As soon as Karim publishes, have Jamal apply **before Rahim**. Use Jamal’s own browser session.
-- Rahim opens the post and clicks **Apply with my Kaaj profile**. No CV needed. Show **My applications**.
+- Open **Find jobs** in a signed-out window. Show wage, distance, shift and job type filters, then the map.
+- In Rahim's session, open **Jobs for you** (M3-1). Find Karim's post and read the reasons shown for his skills,
+  distance, pay and shift. Change the travel radius and show how the list responds.
+- Have Jamal apply **before Rahim** from his own session so the two sorting options produce different orders.
+- Rahim opens the post and clicks **Apply with my Kaaj profile**. Show **My applications**.
 
 ### 7. Ranked applicants (M3-2)
 
@@ -92,32 +90,44 @@ If something breaks live, those tests show the step works.
 
 ### 9. Keeping it safe (M3-6)
 
-- Rahim: **Report** on that message.
-- Admin: **Moderation**. Open the reported message and show:
-  - the messages before it in the chat, and who sent it;
-  - for the blocked scam post: the rule hits and the AI's answer.
-- **Remove the message**. In Rahim's and Karim's chats it now reads "Kaaj removed this message after a report."
-- **Users**:
-  - Suspending an employer ends their session and pauses their other posts. Reactivating gives the posts back as paused.
-  - Change the spare account’s role. The decision is recorded in the audit log.
+- As Rahim, select **Report** on the fee request.
+- As the admin, open **Moderation**. Show the reported message with its sender and surrounding messages.
+  Open the blocked job case separately to show the rule hits and any recorded Gemini assessment.
+- Return to the message report and choose **Remove the message**. Check that both participants see
+  “Kaaj removed this message after a report.”
+- In **Users**, change the spare account's role and explain that the decision is recorded in the audit log.
+  Suspend Karim. His session ends and his live posts go offline. Reactivate him and show that those posts
+  return as paused.
 
 ### 10. A closed post
 
-- If Karim was suspended, reactivate him and sign in again. Karim closes the post. Its link (from Rahim's applications or saved jobs) now says the post is closed instead of
-  "not found".
+Sign Karim in again and close the post. Open it from Rahim's applications or saved jobs.
+Show the closed notice and confirm that applications are unavailable.
 
 ## Close with the tests
 
-- **Backend:** run `.\mvnw.cmd test` (Testcontainers, so Docker must be running). Real PostgreSQL, sessions and CSRF.
-  `ModularityTests` checks the module boundaries.
-- **Web:** run `npm test` in `web/` (Vitest).
-- **Browser:** run `npm run e2e` in `web/` (Playwright, its own database and port; see `web/e2e/README.md`).
-- **AI evaluation sets:** use the scores from step 3 of the day before.
+The regular checks passed with 330 backend tests, 268 frontend tests, 18 startup and generator tests
+and [5 browser tests in Edge](web/e2e/README.md). `ModuleThreeFlowTests` exercises the cross-module API flow.
+Playwright runs without Gemini.
+
+Use these figures from the separate live Gemini run with fictional samples.
+
+| Feature | Result to show |
+| --- | --- |
+| Private certificates | 30/30 read correctly |
+| Matching | Expected job ranked first for 8/8 profiles by Kaaj's combined score |
+| Voice profile | 63/63 facts from 10 text transcripts |
+| Job drafts | 93/93 facts from 15 prompts, no invented wages |
+| Scam screening | Rules and Gemini flagged 12/12 scams and held 0/12 legitimate posts |
+
+See [test conditions and rerun instructions](PROJECT_CONTEXT.md#live-gemini-evaluations). These scores
+apply to the samples used in this run.
 
 ## If something goes wrong
 
-- **The AI is slow, out of quota or offline:** every AI step falls back to the rules. The page says so ("AI is still
-  matching your profile…", the draft from the template, the document waiting for an admin).
-- **No sign-up code:** it is in the backend terminal. **Send a new code** works after its countdown.
+- **Gemini is slow or unavailable** — show the template draft, rules-based matching or admin review and
+  tell the audience which fallback is active.
+- **No sign-up code** — check the launcher log, backend terminal or test inbox as described above.
+  **Send a new code** works after its countdown.
 - **The ranking looks off:** "Jobs for you" works from the profile. Check that Rahim's home is set on the map, and his
   skills, wage and shift are filled.
