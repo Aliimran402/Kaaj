@@ -29,7 +29,7 @@ test('the catalog fits Kaaj title, skill and document constraints', () => {
     assert.ok(role.skills.length > 0 && role.skills.length <= 10);
     assert.ok(role.skills.every(skill => skill.length <= 60));
     if (role.document) {
-      assert.ok(role.document === 'CERT:' + role.code || /^DRIVING_PRO_(LIGHT|HEAVY|MOTORCYCLE)$/.test(role.document));
+      assert.equal(role.document, 'CERT:' + role.code);
     }
     for (const [en, bn] of areas) {
       assert.ok(`${role.en} — ${en}`.length <= 120);

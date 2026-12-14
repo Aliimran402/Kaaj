@@ -566,9 +566,13 @@ Changes in teammates' code (for the pull request):
 2. Run the AI evaluation sets with a key (`.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`), and note the scores.
 3. Rehearse the demo ([DEMO.md](DEMO.md)), then `FINAL`.
 
-## Current checks after the private-certificate change
+## Checks after integrating PR #13
 
-Backend: 329 passed, 5 live Gemini evaluations skipped. Web: 268 passed. Playwright: 5 passed in Edge, including private certificate upload, admin review and the profile badge. Type checking, lint, the bundled build and a populated-schema upgrade rehearsal passed.
+The backend passed 330 tests in a clean checkout. The standard run skipped the five opt-in live Gemini evaluations.
+All 268 frontend tests, 16 generator tests and 5 Playwright tests in Edge passed. The browser tests cover private
+certificate upload, admin review and the profile badge. Type checking, lint and the bundled build passed.
+The generator published 20 jobs in an isolated database, including all three driving roles without licence requirements.
+An earlier upgrade rehearsal passed on a populated schema.
 
 ## Earlier checks (14 December 2026, branch `fix/remaining-work`)
 
