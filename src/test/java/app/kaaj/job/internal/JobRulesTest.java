@@ -34,7 +34,7 @@ class JobRulesTest {
         boolean remote = false;
         Integer minExperienceYears = 2;
         List<String> skills = List.of("Light vehicle driving");
-        List<String> documents = List.of("DRIVING_LIGHT");
+        List<String> documents = List.of("CERT:cook");
         LocalDate deadline = null;
 
         Job.Details details() {
@@ -197,12 +197,12 @@ class JobRulesTest {
         assertThat(post.draft()).contains("job.skill.too-long");
 
         post = new Post();
-        post.documents = List.of("DRIVING_LIGHT", "DRIVING_HEAVY", "DRIVING_MEDIUM", "DRIVING_MOTORCYCLE",
+        post.documents = List.of("CERT:cook", "DRIVING_HEAVY", "DRIVING_MEDIUM", "DRIVING_MOTORCYCLE",
                 "DRIVING_THREE_WHEELER", "CERT:welder");
         assertThat(post.draft()).contains("job.documents.too-many");
         post.documents = List.of("PASSPORT");
         assertThat(post.draft()).contains("job.document.unknown");
-        post.documents = List.of("DRIVING_PRO_HEAVY", "CERT:electrician");
+        post.documents = List.of("CERT:truck-driver", "CERT:electrician");
         assertThat(post.submit()).isEmpty();
     }
 }

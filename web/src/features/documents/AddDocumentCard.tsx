@@ -16,7 +16,7 @@ const TIPS = [
 export function AddDocumentCard({ hasProfile, profileLoading }: { hasProfile: boolean; profileLoading: boolean }) {
   const { t } = useTranslation();
   const upload = useUploadDocument();
-  const [type, setType] = useState<DocumentType>('DRIVING_LICENCE');
+  const [type, setType] = useState<DocumentType | ''>('');
   const blocked = profileLoading || !hasProfile;
 
   return (
@@ -41,6 +41,7 @@ export function AddDocumentCard({ hasProfile, profileLoading }: { hasProfile: bo
         disabled={blocked}
         onChange={(event) => setType(event.target.value as DocumentType)}
       >
+        <option value="" disabled>{t('documents.add.chooseType')}</option>
         {DOCUMENT_TYPES.map((documentType) => (
           <option key={documentType} value={documentType}>
             {t(`credential.types.${documentType}`)}
@@ -51,9 +52,9 @@ export function AddDocumentCard({ hasProfile, profileLoading }: { hasProfile: bo
       <FileUpload
         title={t('documents.add.uploadTitle')}
         hint={t('documents.add.uploadHint')}
-        disabled={blocked}
+        disabled={blocked || !type}
         busy={upload.isPending}
-        onFile={(file) => upload.mutate({ type, file })}
+        onFile={(file) => { if (type) upload.mutate({ type, file }); }}
       />
       <ErrorAlert error={upload.error} />
       {upload.isSuccess && <Alert tone="success">{t('documents.add.uploaded')}</Alert>}

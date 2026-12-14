@@ -18,7 +18,7 @@
  * posts that ask for a document the person hasn't verified are left out and counted), the cosine similarity, the
  * weighted score of {@code MatchScorer} (skills 0.30, similarity 0.20, distance 0.15, wage 0.15, experience 0.08, shift
  * 0.07, employer trust 0.05), then a boost for new posts and at most three posts of one employer in the top ten. Each
- * post comes with reason codes ({@code NEAR_HOME}, {@code LICENCE_OK}, ...) that the web app turns into Bangla or
+ * post comes with reason codes ({@code NEAR_HOME}, {@code CERTIFICATE_OK}, ...) that the web app turns into Bangla or
  * English. Without an API key the vectors are skipped and the order comes from the facts alone. When a post's first
  * vector is saved, the best-matching job seekers nearby are recorded in {@code match_notice} (at most three a day each)
  * and {@link app.kaaj.matching.NewMatchesFound} is published for M3-4's notifications.

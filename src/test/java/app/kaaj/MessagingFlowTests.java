@@ -265,11 +265,11 @@ class MessagingFlowTests {
     void documentRemindersAndVerificationResultsBecomeNotifications() throws Exception {
         Account driver = seekerWithProfile("Licence Holder", "driver", null, null, true);
         UUID documentId = UUID.randomUUID();
-        publish(new CredentialExpiring(driver.id(), documentId, List.of(new DocumentCode("DRIVING_LIGHT")),
+        publish(new CredentialExpiring(driver.id(), documentId, List.of(new DocumentCode("CERT:cook")),
                 LocalDate.of(2027, 1, 10)));
         awaitNotification(driver, "DOCUMENT_EXPIRING");
         mvc.perform(get(NOTIFICATIONS).session(driver.session()))
-                .andExpect(jsonPath("$.items[0].params.codes[0]").value("DRIVING_LIGHT"))
+                .andExpect(jsonPath("$.items[0].params.codes[0]").value("CERT:cook"))
                 .andExpect(jsonPath("$.items[0].params.expiresOn").value("2027-01-10"))
                 .andExpect(jsonPath("$.items[0].link").value("/seeker/documents"));
 

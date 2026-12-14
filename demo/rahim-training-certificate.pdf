@@ -1,0 +1,42 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 720 500] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 750 >>
+stream
+0.12 0.32 0.30 rg 0 474 720 26 re f
+0.85 0.88 0.86 RG 20 20 680 455 re S
+BT /F1 18 Tf 0.12 0.18 0.17 rg 56 421 Td (Tongi Private Training Studio) Tj ET
+BT /F1 11 Tf 0.12 0.18 0.17 rg 56 392 Td (Fictional private course provider) Tj ET
+BT /F1 32 Tf 0.12 0.18 0.17 rg 56 318 Td (Certificate of course completion) Tj ET
+BT /F1 15 Tf 0.12 0.18 0.17 rg 56 266 Td (Awarded to) Tj ET
+BT /F1 29 Tf 0.12 0.18 0.17 rg 56 224 Td (Rahim Uddin) Tj ET
+BT /F1 16 Tf 0.12 0.18 0.17 rg 56 170 Td (Course: Pickup driver training) Tj ET
+BT /F1 12 Tf 0.12 0.18 0.17 rg 56 134 Td (Certificate number: TPTS-2026-014) Tj ET
+BT /F1 12 Tf 0.12 0.18 0.17 rg 56 112 Td (Issued: 8 December 2026) Tj ET
+BT /F1 11 Tf 0.12 0.18 0.17 rg 56 63 Td (SAMPLE FOR SOFTWARE TESTING) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1111
+%%EOF

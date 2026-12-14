@@ -123,7 +123,7 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-lg font-bold text-ink">
-            {job && job.state === 'OPEN' ? (
+            {job?.viewable ? (
               <Link to={`/jobs/${job.id}`} className="focus-ring rounded hover:text-brand hover:underline">
                 {title}
               </Link>

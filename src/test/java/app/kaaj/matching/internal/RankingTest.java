@@ -30,9 +30,9 @@ class RankingTest {
     @Test
     void verifiedDocumentsThatMeetThePostGetABoost() {
         MatchFacts.Job pickup = facts(Personas.pickupJob());
-        MatchFacts.Seeker rahim = facts(Personas.rahim(), codes("DRIVING_PRO_LIGHT"));
+        MatchFacts.Seeker rahim = facts(Personas.rahim(), codes("CERT:pickup-driver"));
         assertThat(Ranking.verifiedBoost(rahim, pickup, true, settings)).isEqualTo(0.05);
-        assertThat(Ranking.verifiedBoost(rahim, pickup, false, settings)).isEqualTo(0.0);
+        assertThat(Ranking.verifiedBoost(facts(Personas.rahim(), List.of()), pickup, false, settings)).isEqualTo(0.0);
 
         // A post asking for nothing: a certificate of its own trade still counts
         MatchFacts.Job cook = facts(Personas.job("cook", "বাবুর্চি", "Cook", List.of(), null, List.of(), null,

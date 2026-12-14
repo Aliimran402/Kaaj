@@ -88,7 +88,7 @@ final class MatchViews {
         }
     }
 
-    /** A "Verified Skill/Licence" badge (M1-1), in the credential module's shape. */
+    /** A "Verified skill" badge (M1-1), in the credential module's shape. */
     record BadgeView(UUID documentId, DocumentType type, List<String> codes, String category, LocalDate expiresOn) {
         static List<BadgeView> of(List<CredentialBadge> badges) {
             return badges.stream().map(b -> new BadgeView(b.documentId(), b.type(),

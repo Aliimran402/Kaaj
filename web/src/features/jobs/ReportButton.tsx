@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router';
 import { Button, ErrorAlert, TextAreaField } from '../../components/ui';
 import { useCurrentUser } from '../auth/api';
 import { loginPathFor } from '../auth/redirect';
-import { REPORT_REASONS, useReportPost, type ReportReason } from './api';
+import { REPORT_REASONS, useReport, type ReportReason, type ReportSubject } from './api';
 
 /**
  * View: "Report this post" (M3-6) on a live post. A signed-in user picks a reason and can add a few words; the post goes
@@ -17,20 +17,8 @@ export function ReportButton({ jobId }: { jobId: string }) {
   const location = useLocation();
   const { user, isLoading } = useCurrentUser();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState<ReportReason | null>(null);
-  const [details, setDetails] = useState('');
-  const titleId = useId();
-  const send = useReportPost(jobId);
 
   if (isLoading) return null;
-  if (send.isSuccess) {
-    return (
-      <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft p-3 text-success">
-        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t('report.thanks')}
-      </p>
-    );
-  }
   if (!user) {
     return (
       <Link
@@ -55,11 +43,59 @@ export function ReportButton({ jobId }: { jobId: string }) {
     );
   }
   return (
+    <ReportForm
+      subjectType="JOB"
+      subjectId={jobId}
+      title={t('report.title')}
+      thanks={t('report.thanks')}
+      privacy={t('report.privacy')}
+      onCancel={() => setOpen(false)}
+    />
+  );
+}
+
+/**
+ * The report form itself: a reason, a few optional words, send. Once sent it says thank you in its place. Used for a
+ * post (above) and for a chat message (M3-4, MessagesPage).
+ */
+export function ReportForm({
+  subjectType,
+  subjectId,
+  title,
+  thanks,
+  privacy,
+  onCancel,
+  headingLevel = 2,
+}: {
+  subjectType: ReportSubject;
+  subjectId: string;
+  title: string;
+  thanks: string;
+  privacy: string;
+  onCancel: () => void;
+  headingLevel?: 2 | 3;
+}) {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [details, setDetails] = useState('');
+  const titleId = useId();
+  const send = useReport(subjectType, subjectId);
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
+
+  if (send.isSuccess) {
+    return (
+      <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft p-3 text-success">
+        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {thanks}
+      </p>
+    );
+  }
+  return (
     <section aria-labelledby={titleId} className="space-y-3 rounded-xl border border-danger/30 bg-white p-4">
-      <h2 id={titleId} className="flex items-center gap-2 font-bold text-danger">
+      <Heading id={titleId} className="flex items-center gap-2 font-bold text-danger">
         <Flag aria-hidden className="size-4" />
-        {t('report.title')}
-      </h2>
+        {title}
+      </Heading>
       <fieldset>
         <legend className="mb-2 text-sm font-semibold text-ink">{t('report.reason')}</legend>
         <div className="space-y-1">
@@ -97,11 +133,11 @@ export function ReportButton({ jobId }: { jobId: string }) {
         >
           {t('report.send')}
         </Button>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
+        <Button variant="ghost" onClick={onCancel}>
           {t('report.cancel')}
         </Button>
       </div>
-      <p className="text-xs text-muted">{t('report.privacy')}</p>
+      <p className="text-xs text-muted">{privacy}</p>
     </section>
   );
 }

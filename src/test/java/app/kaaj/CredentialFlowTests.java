@@ -1,6 +1,5 @@
 package app.kaaj;
 
-import static app.kaaj.credential.internal.CredentialReading.LicenceType.PROFESSIONAL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
@@ -37,7 +36,6 @@ import app.kaaj.credential.internal.ExpiryJob;
 import app.kaaj.credential.internal.Samples;
 import app.kaaj.credential.internal.StubCredentialReader;
 import app.kaaj.shared.DocumentCode;
-import app.kaaj.shared.DocumentCode.LicenceClass;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,13 +115,12 @@ class CredentialFlowTests {
         Account rahim = seekerWithProfile("Md. Rahim Mia");
         String marker = "rahim-" + UUID.randomUUID();
         String number = uniqueLicenceNumber();
-        StubCredentialReader.when(marker, Samples.licence("MD. RAHIM MIA", number, "Light", PROFESSIONAL,
-                today().plusYears(2).toString(), Samples.SURE));
+        StubCredentialReader.when(marker, Samples.training("MD. RAHIM MIA", number, "Welding", today().plusYears(2).toString(), Samples.SURE));
 
-        String body = upload(rahim, "DRIVING_LICENCE", pdf(marker, "licence.pdf"))
+        String body = upload(rahim, "PRIVATE_TRAINING_CERT", pdf(marker, "licence.pdf"))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.type").value("DRIVING_LICENCE"))
+                .andExpect(jsonPath("$.type").value("PRIVATE_TRAINING_CERT"))
                 .andExpect(jsonPath("$.fileName").value("licence.pdf"))
                 .andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
@@ -133,14 +130,14 @@ class CredentialFlowTests {
 
         mvc.perform(get(DOCS).session(rahim.session()))
                 .andExpect(jsonPath("$[0].id").value(id.toString()))
-                .andExpect(jsonPath("$[0].codes[0]").value("DRIVING_PRO_LIGHT"))
+                .andExpect(jsonPath("$[0].codes[0]").value("CERT:welder"))
                 .andExpect(jsonPath("$[0].expiresOn").value(today().plusYears(2).toString()))
                 .andExpect(jsonPath("$[0].reasons", hasSize(0)))
                 .andExpect(jsonPath("$[0].fileUrl").value(nullValue()));
         mvc.perform(get(DOCS + "/badges").session(rahim.session()))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].documentId").value(id.toString()))
-                .andExpect(jsonPath("$[0].codes[0]").value("DRIVING_PRO_LIGHT"));
+                .andExpect(jsonPath("$[0].codes[0]").value("CERT:welder"));
 
         // The photo is deleted; what was read stays
         Map<String, Object> row = jdbc.sql("""
@@ -150,23 +147,22 @@ class CredentialFlowTests {
         assertThat(row).containsEntry("status", "VERIFIED")
                 .containsEntry("holder", "MD. RAHIM MIA")
                 .containsEntry("doc_number", number)
-                .containsEntry("codes", "DRIVING_PRO_LIGHT");
+                .containsEntry("codes", "CERT:welder");
         assertThat(row.get("file_key")).isNull();
         assertThat(row.get("checked_at")).isNotNull();
         assertThat(storedFilesWith(marker)).isEmpty();
 
         // Other modules (the profile page, applicants, matching) read the badge through the public API
         assertThat(badges.of(rahim.id())).singleElement().satisfies(badge -> {
-            assertThat(badge.codes()).containsExactly(DocumentCode.licence(LicenceClass.LIGHT, true));
-            assertThat(DocumentCode.anySatisfies(badge.codes(), DocumentCode.licence(LicenceClass.LIGHT, false))).isTrue();
+            assertThat(badge.codes()).containsExactly(DocumentCode.certificate("welder"));
+            assertThat(DocumentCode.anySatisfies(badge.codes(), DocumentCode.certificate("welder"))).isTrue();
         });
 
         // The same licence on another account (whose name matches too) needs a look
         Account copy = seekerWithProfile("Md. Rahim Mia");
         String copyMarker = "copy-" + UUID.randomUUID();
-        StubCredentialReader.when(copyMarker, Samples.licence("MD. RAHIM MIA", number, "Light", PROFESSIONAL,
-                today().plusYears(2).toString(), Samples.SURE));
-        UUID copied = idOf(upload(copy, "DRIVING_LICENCE", pdf(copyMarker, "licence.pdf")));
+        StubCredentialReader.when(copyMarker, Samples.training("MD. RAHIM MIA", number, "Welding", today().plusYears(2).toString(), Samples.SURE));
+        UUID copied = idOf(upload(copy, "PRIVATE_TRAINING_CERT", pdf(copyMarker, "licence.pdf")));
         awaitStatus(copy, copied, "NEEDS_REVIEW");
         mvc.perform(get(DOCS).session(copy.session())).andExpect(jsonPath("$[0].reasons[0]").value("DUPLICATE"));
     }
@@ -176,9 +172,8 @@ class CredentialFlowTests {
         Account seeker = seekerWithProfile("Md. Rahim Mia");
         Account admin = signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
         String marker = "karim-" + UUID.randomUUID();
-        StubCredentialReader.when(marker, Samples.licence("KARIM UDDIN", "DK7654321L00009", "Light", PROFESSIONAL,
-                today().plusYears(1).toString(), Samples.SURE));
-        UUID id = idOf(upload(seeker, "DRIVING_LICENCE", pdf(marker, "licence.pdf")));
+        StubCredentialReader.when(marker, Samples.training("KARIM UDDIN", "DK7654321L00009", "Welding", today().plusYears(1).toString(), Samples.SURE));
+        UUID id = idOf(upload(seeker, "PRIVATE_TRAINING_CERT", pdf(marker, "licence.pdf")));
         awaitStatus(seeker, id, "NEEDS_REVIEW");
 
         // The job seeker sees why, and nothing counts yet
@@ -201,7 +196,7 @@ class CredentialFlowTests {
                 .andExpect(jsonPath("$.ownerEmail").value(seeker.email()))
                 .andExpect(jsonPath("$.reading.holderName").value("KARIM UDDIN"))
                 .andExpect(jsonPath("$.reading.confidence.number").value(0.95))
-                .andExpect(jsonPath("$.codes[0]").value("DRIVING_PRO_LIGHT"))
+                .andExpect(jsonPath("$.codes[0]").value("CERT:welder"))
                 .andExpect(jsonPath("$.nameScore", lessThan(0.9)))
                 .andExpect(jsonPath("$.fileUrl").value(ADMIN_DOCS + "/" + id + "/file"))
                 .andExpect(jsonPath("$.fileIsPdf").value(true));
@@ -215,7 +210,7 @@ class CredentialFlowTests {
                 .andExpect(jsonPath("$.status").value("VERIFIED"))
                 .andExpect(jsonPath("$.fileUrl").value(nullValue()));
         mvc.perform(get(DOCS + "/badges").session(seeker.session()))
-                .andExpect(jsonPath("$[0].codes[0]").value("DRIVING_PRO_LIGHT"));
+                .andExpect(jsonPath("$[0].codes[0]").value("CERT:welder"));
         mvc.perform(decide(admin, id, "{\"decision\":\"REJECTED\",\"note\":\"late\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("credential.status.invalid-move"));
@@ -227,7 +222,7 @@ class CredentialFlowTests {
         assertThat(audit).singleElement().satisfies(entry -> assertThat(entry)
                 .containsEntry("action", "CREDENTIAL_VERIFIED")
                 .containsEntry("actor_id", admin.id())
-                .containsEntry("codes", "DRIVING_PRO_LIGHT"));
+                .containsEntry("codes", "CERT:welder"));
     }
 
     @Test
@@ -235,13 +230,12 @@ class CredentialFlowTests {
         Account seeker = seekerWithProfile("Md. Rahim Mia");
         Account admin = signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
 
-        UUID id = idOf(upload(seeker, "DRIVING_LICENCE", pdf("dark-" + UUID.randomUUID(), "dark.pdf")));
+        UUID id = idOf(upload(seeker, "PRIVATE_TRAINING_CERT", pdf("dark-" + UUID.randomUUID(), "dark.pdf")));
         awaitStatus(seeker, id, "NEEDS_REVIEW");
         mvc.perform(get(DOCS).session(seeker.session())).andExpect(jsonPath("$[0].reasons[0]").value("UNREADABLE"));
 
         String marker = "retake-" + UUID.randomUUID();
-        StubCredentialReader.when(marker, Samples.licence("MD. RAHIM MIA", uniqueLicenceNumber(), "Light", PROFESSIONAL,
-                today().plusYears(2).toString(), Samples.SURE));
+        StubCredentialReader.when(marker, Samples.training("MD. RAHIM MIA", uniqueLicenceNumber(), "Welding", today().plusYears(2).toString(), Samples.SURE));
         mvc.perform(retake(seeker, id, pdf(marker, "clear.pdf")))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("PENDING"))
@@ -251,7 +245,7 @@ class CredentialFlowTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("credential.status.invalid-move"));
 
-        UUID certificate = idOf(upload(seeker, "TRAINING_CERT", pdf("cut-off-" + UUID.randomUUID(), "cert.pdf")));
+        UUID certificate = idOf(upload(seeker, "PRIVATE_TRAINING_CERT", pdf("cut-off-" + UUID.randomUUID(), "cert.pdf")));
         awaitStatus(seeker, certificate, "NEEDS_REVIEW");
         mvc.perform(decide(admin, certificate, "{\"decision\":\"REJECTED\"}").header(HttpHeaders.ACCEPT_LANGUAGE, "bn"))
                 .andExpect(status().isBadRequest())
@@ -275,10 +269,41 @@ class CredentialFlowTests {
     }
 
     @Test
+    void anUploadOrARetakeSentTwiceWithTheSameKeyMakesOneDocument() throws Exception {
+        Account seeker = seekerWithProfile("Md. Rahim Mia");
+        String key = UUID.randomUUID().toString();
+        MockMultipartFile dark = pdf("dark-" + UUID.randomUUID(), "dark.pdf");
+        UUID id = idOf(mvc.perform(upload(seeker, "PRIVATE_TRAINING_CERT", dark, key)).andExpect(status().isAccepted()));
+        UUID again = idOf(mvc.perform(upload(seeker, "PRIVATE_TRAINING_CERT", dark, key)).andExpect(status().isAccepted()));
+        assertThat(again).isEqualTo(id);
+        assertThat(jdbc.sql("SELECT count(*) FROM seeker_document WHERE user_id = :user").param("user", seeker.id())
+                .query(Integer.class).single()).isOne();
+        Account other = seekerWithProfile("Nusrat Jahan");
+        mvc.perform(upload(other, "PRIVATE_TRAINING_CERT", dark, key))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("credential.idempotency-key-used"));
+
+        awaitStatus(seeker, id, "NEEDS_REVIEW");
+        String marker = "retake-" + UUID.randomUUID();
+        StubCredentialReader.when(marker, Samples.training("MD. RAHIM MIA", uniqueLicenceNumber(), "Welding", today().plusYears(2).toString(), Samples.SURE));
+        String retakeKey = UUID.randomUUID().toString();
+        mvc.perform(retake(seeker, id, pdf(marker, "clear.pdf")).header("Idempotency-Key", retakeKey))
+                .andExpect(status().isAccepted());
+        awaitStatus(seeker, id, "VERIFIED");
+        // The same retake again: the document as it is now, not "wrong status"; a new retake is refused
+        mvc.perform(retake(seeker, id, pdf(marker, "clear.pdf")).header("Idempotency-Key", retakeKey))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("VERIFIED"));
+        mvc.perform(retake(seeker, id, pdf(marker, "clear.pdf")).header("Idempotency-Key", UUID.randomUUID().toString()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("credential.status.invalid-move"));
+    }
+
+    @Test
     void anAdminCanVerifyACertificateGeminiCouldNotRead() throws Exception {
         Account seeker = seekerWithProfile("Md. Rahim Mia");
         Account admin = signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
-        UUID id = idOf(upload(seeker, "VOCATIONAL_CERT", pdf("faded-" + UUID.randomUUID(), "welding.pdf")));
+        UUID id = idOf(upload(seeker, "PRIVATE_VOCATIONAL_CERT", pdf("faded-" + UUID.randomUUID(), "welding.pdf")));
         awaitStatus(seeker, id, "NEEDS_REVIEW");
 
         mvc.perform(decide(admin, id, "{\"decision\":\"VERIFIED\",\"codes\":[\"CERT:welder\"]}"))
@@ -294,9 +319,9 @@ class CredentialFlowTests {
     void anExpiredLicenceIsRefusedAndTheDailyJobRemindsThenExpires() throws Exception {
         Account seeker = seekerWithProfile("Md. Rahim Mia");
         String expiredMarker = "expired-" + UUID.randomUUID();
-        StubCredentialReader.when(expiredMarker, Samples.licence("MD. RAHIM MIA", "DK1112223L00004", "Light",
-                PROFESSIONAL, today().minusDays(1).toString(), Samples.SURE));
-        UUID refused = idOf(upload(seeker, "DRIVING_LICENCE", pdf(expiredMarker, "old.pdf")));
+        StubCredentialReader.when(expiredMarker, Samples.training("MD. RAHIM MIA", "DK1112223L00004", "Welding",
+                today().minusDays(1).toString(), Samples.SURE));
+        UUID refused = idOf(upload(seeker, "PRIVATE_TRAINING_CERT", pdf(expiredMarker, "old.pdf")));
         awaitStatus(seeker, refused, "EXPIRED");
         mvc.perform(get(DOCS).session(seeker.session()))
                 .andExpect(jsonPath("$[0].reasons[0]").value("EXPIRED"))
@@ -304,9 +329,8 @@ class CredentialFlowTests {
         assertThat(storedFilesWith(expiredMarker)).isEmpty();
 
         String marker = "valid-" + UUID.randomUUID();
-        StubCredentialReader.when(marker, Samples.licence("MD. RAHIM MIA", "DK3334445L00006", "Light", PROFESSIONAL,
-                today().plusYears(1).toString(), Samples.SURE));
-        UUID valid = idOf(upload(seeker, "DRIVING_LICENCE", pdf(marker, "new.pdf")));
+        StubCredentialReader.when(marker, Samples.training("MD. RAHIM MIA", "DK3334445L00006", "Welding", today().plusYears(1).toString(), Samples.SURE));
+        UUID valid = idOf(upload(seeker, "PRIVATE_TRAINING_CERT", pdf(marker, "new.pdf")));
         awaitStatus(seeker, valid, "VERIFIED");
 
         // 20 days left: one reminder, however often the job runs
@@ -337,27 +361,27 @@ class CredentialFlowTests {
         mvc.perform(get(ADMIN_DOCS).session(employer.session())).andExpect(status().isForbidden());
 
         Account noProfile = account("SEEKER");
-        upload(noProfile, "DRIVING_LICENCE", pdf("x", "a.pdf"))
+        upload(noProfile, "PRIVATE_TRAINING_CERT", pdf("x", "a.pdf"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("credential.profile-missing"));
         mvc.perform(get(ADMIN_DOCS).session(noProfile.session())).andExpect(status().isForbidden());
 
         Account owner = seekerWithProfile("Md. Rahim Mia");
         Account other = seekerWithProfile("Nusrat Jahan");
-        upload(owner, "DRIVING_LICENCE", new MockMultipartFile("file", "licence.png", "image/png",
+        upload(owner, "PRIVATE_TRAINING_CERT", new MockMultipartFile("file", "licence.png", "image/png",
                 "just some text".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("file.wrong-type"));
         byte[] big = new byte[3 * 1024 * 1024 + 10];
         System.arraycopy("%PDF-1.7".getBytes(StandardCharsets.US_ASCII), 0, big, 0, 8);
-        upload(owner, "DRIVING_LICENCE", new MockMultipartFile("file", "big.pdf", "application/pdf", big))
+        upload(owner, "PRIVATE_TRAINING_CERT", new MockMultipartFile("file", "big.pdf", "application/pdf", big))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.code").value("file.too-large"));
-        mvc.perform(multipart(DOCS).file(pdf("no-token", "a.pdf")).param("type", "DRIVING_LICENCE")
+        mvc.perform(multipart(DOCS).file(pdf("no-token", "a.pdf")).param("type", "PRIVATE_TRAINING_CERT")
                 .session(owner.session())).andExpect(status().isForbidden());   // no CSRF token
 
         // Someone else's document is "not found"
-        UUID id = idOf(upload(owner, "DRIVING_LICENCE", pdf("blurred-" + UUID.randomUUID(), "a.pdf")));
+        UUID id = idOf(upload(owner, "PRIVATE_TRAINING_CERT", pdf("blurred-" + UUID.randomUUID(), "a.pdf")));
         awaitStatus(owner, id, "NEEDS_REVIEW");
         mvc.perform(get(DOCS + "/" + id + "/file").session(other.session())).andExpect(status().isNotFound());
         mvc.perform(delete(DOCS + "/" + id).session(other.session()).with(csrf())).andExpect(status().isNotFound());
@@ -371,10 +395,10 @@ class CredentialFlowTests {
 
         // 10 uploads a day: the refused files above didn't count, the one removed did
         for (int i = 0; i < 9; i++) {
-            upload(owner, "TRAINING_CERT", pdf("limit-" + i + "-" + UUID.randomUUID(), "c.pdf"))
+            upload(owner, "PRIVATE_TRAINING_CERT", pdf("limit-" + i + "-" + UUID.randomUUID(), "c.pdf"))
                     .andExpect(status().isAccepted());
         }
-        upload(owner, "TRAINING_CERT", pdf("one-too-many", "c.pdf"))
+        upload(owner, "PRIVATE_TRAINING_CERT", pdf("one-too-many", "c.pdf"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("credential.upload.too-many"));
     }
@@ -388,17 +412,17 @@ class CredentialFlowTests {
                 + "VALUES (:owner, %s)";
 
         // verified without saying what it proves
-        assertRefused(insert.formatted("'DRIVING_LICENCE', 'VERIFIED', NULL, '{}', NULL, now()"), owner);
+        assertRefused(insert.formatted("'PRIVATE_TRAINING_CERT', 'VERIFIED', NULL, '{}', NULL, now()"), owner);
         // verified, but the photo kept
-        assertRefused(insert.formatted("'DRIVING_LICENCE', 'VERIFIED', 'document-x.jpg', '{DRIVING_PRO_LIGHT}', NULL, now()"), owner);
+        assertRefused(insert.formatted("'PRIVATE_TRAINING_CERT', 'VERIFIED', 'document-x.jpg', '{CERT:welder}', NULL, now()"), owner);
         // rejected without a reason
-        assertRefused(insert.formatted("'TRAINING_CERT', 'REJECTED', NULL, '{}', NULL, now()"), owner);
+        assertRefused(insert.formatted("'PRIVATE_TRAINING_CERT', 'REJECTED', NULL, '{}', NULL, now()"), owner);
         // waiting for the check without a photo
-        assertRefused(insert.formatted("'TRAINING_CERT', 'PENDING', NULL, '{}', NULL, NULL"), owner);
+        assertRefused(insert.formatted("'PRIVATE_TRAINING_CERT', 'PENDING', NULL, '{}', NULL, NULL"), owner);
         // a national ID: not a job seeker's document in Kaaj
         assertRefused(insert.formatted("'NATIONAL_ID', 'PENDING', 'document-y.jpg', '{}', NULL, NULL"), owner);
 
-        assertThat(jdbc.sql(insert.formatted("'TRAINING_CERT', 'PENDING', 'document-z.pdf', '{}', NULL, NULL"))
+        assertThat(jdbc.sql(insert.formatted("'PRIVATE_TRAINING_CERT', 'PENDING', 'document-z.pdf', '{}', NULL, NULL"))
                 .param("owner", owner).update()).isEqualTo(1);
     }
 
@@ -410,6 +434,38 @@ class CredentialFlowTests {
     }
 
     /** A job seeker with a profile: the name on documents is checked against it. */
+    @Test
+    void oldDocumentTypesAreUnavailableForUploadReviewAndBadges() throws Exception {
+        Account owner = seekerWithProfile("Rahim Mia");
+        Account admin = signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+        for (String type : List.of("DRIVING_LICENCE", "VOCATIONAL_CERT", "TRAINING_CERT")) {
+            upload(owner, type, pdf("unsupported", "unsupported.pdf")).andExpect(status().isBadRequest());
+            UUID old = jdbc.sql("""
+                    INSERT INTO seeker_document (user_id, doc_type, status, checked_at, codes)
+                    VALUES (:owner, :type, 'VERIFIED', now(), '{DRIVING_PRO_LIGHT}') RETURNING id
+                    """).param("owner", owner.id()).param("type", type).query(UUID.class).single();
+            mvc.perform(get(ADMIN_DOCS + "/" + old).session(admin.session())).andExpect(status().isNotFound());
+            mvc.perform(get(DOCS + "/" + old + "/file").session(owner.session())).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(DOCS).session(owner.session())).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(DOCS + "/badges").session(owner.session())).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void aMisclassifiedUploadCannotBecomeABadge() throws Exception {
+        Account owner = seekerWithProfile("Rahim Mia");
+        String marker = "wrong-issuer-" + UUID.randomUUID();
+        StubCredentialReader.when(marker, new app.kaaj.credential.internal.CredentialReading(
+                app.kaaj.credential.internal.CredentialReading.Kind.OTHER, "", "", "", "", "", "",
+                Samples.SURE, List.of()));
+        UUID id = idOf(upload(owner, "PRIVATE_TRAINING_CERT", pdf(marker, "sample.pdf")));
+        awaitStatus(owner, id, "REJECTED");
+        assertThat(storedFilesWith(marker)).isEmpty();
+        mvc.perform(get(DOCS + "/badges").session(owner.session())).andExpect(jsonPath("$").isEmpty());
+        assertThat(jdbc.sql("select reading is null and doc_number is null from seeker_document where id = :id")
+                .param("id", id).query(Boolean.class).single()).isTrue();
+    }
+
     private Account seekerWithProfile(String name) throws Exception {
         Account seeker = account("SEEKER");
         mvc.perform(put("/api/v1/seeker/profile").session(seeker.session()).with(csrf())
@@ -449,6 +505,12 @@ class CredentialFlowTests {
 
     private ResultActions upload(Account account, String type, MockMultipartFile file) throws Exception {
         return mvc.perform(multipart(DOCS).file(file).param("type", type).session(account.session()).with(csrf()));
+    }
+
+    private MockMultipartHttpServletRequestBuilder upload(Account account, String type, MockMultipartFile file, String key) {
+        MockMultipartHttpServletRequestBuilder request = multipart(DOCS).file(file);
+        request.param("type", type).header("Idempotency-Key", key).session(account.session()).with(csrf());
+        return request;
     }
 
     private MockMultipartHttpServletRequestBuilder retake(Account account, UUID id, MockMultipartFile file) {

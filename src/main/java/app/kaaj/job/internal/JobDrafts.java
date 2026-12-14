@@ -26,7 +26,6 @@ import app.kaaj.seeker.JobType;
 import app.kaaj.seeker.WagePeriod;
 import app.kaaj.seeker.WorkShift;
 import app.kaaj.shared.ApiException;
-import app.kaaj.shared.DocumentCode;
 import app.kaaj.shared.ScamPatterns;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,7 +52,6 @@ class JobDrafts {
     static final int MAX_TEXT = 500;
     private static final int MAX_QUESTIONS = 8;
     private static final int CACHE_SIZE = 200;
-    private static final Pattern DRIVING = Pattern.compile("driver$|^delivery-rider$");
 
     /** Topics the rule questions already ask about; an AI question about one of them is left out. */
     private static final Map<String, Pattern> TOPICS = Map.of(
@@ -204,7 +202,6 @@ class JobDrafts {
                     .filter(skill -> !skills.contains(skill))
                     .ifPresent(skills::add);
         }
-        List<String> documents = facts.mentionsLicence() ? documents(answer.requiredDocuments()) : List.of();
         for (String requirement : list(answer.requirementsToReview(), 5)) {
             String quote = clean(requirement, 120, findings);
             if (quote != null) findings.add(new Finding(Finding.Kind.NUDGE, Finding.UNFAIR_REQUIREMENT, quote));
@@ -228,7 +225,7 @@ class JobDrafts {
                 answer.jobType() == null ? facts.jobType() : JobType.valueOf(answer.jobType().name()),
                 answer.shift() == null ? facts.shift() : WorkShift.valueOf(answer.shift().name()),
                 openings, wageMin, wageMax, wageMin == null ? null : period, hours, place, List.copyOf(skills),
-                documents, List.copyOf(benefits), List.copyOf(questions), findings);
+                List.of(), List.copyOf(benefits), List.copyOf(questions), findings);
     }
 
     // ---------------------------------------------------------------- questions
@@ -243,9 +240,6 @@ class JobDrafts {
         else if (JobRuleChecks.isLongDay(draft.hours()) && !facts.mentionsOvertime()) codes.add("overtime");
         if (draft.areaName() == null) codes.add("place");
         if (!facts.mentionsHoliday()) codes.add("holiday");
-        if (draft.occupation() != null && DRIVING.matcher(draft.occupation()).find() && draft.requiredDocuments().isEmpty()) {
-            codes.add("licence");
-        }
         if ("TEMPLATE".equals(draft.source())) codes.add("duties");
 
         List<JobViews.DraftQuestion> questions = new ArrayList<>();
@@ -255,7 +249,7 @@ class JobDrafts {
             boolean asked = TOPICS.entrySet().stream()
                     .anyMatch(topic -> codes.contains(topic.getKey()) && topic.getValue().matcher(question).find())
                     || questions.stream().anyMatch(q -> question.equalsIgnoreCase(q.text()));
-            if (!asked) questions.add(new JobViews.DraftQuestion("ai", question));
+            if (!asked && !TOPICS.get("licence").matcher(question).find()) questions.add(new JobViews.DraftQuestion("ai", question));
         }
         return List.copyOf(questions);
     }
@@ -295,21 +289,6 @@ class JobDrafts {
     private static List<String> list(List<String> values, int max) {
         if (values == null) return List.of();
         return values.stream().filter(v -> v != null && !v.isBlank()).map(String::strip).limit(max).toList();
-    }
-
-    /** Driving licence codes from the AI's words, only when the employer mentioned a licence. */
-    private static List<String> documents(List<String> named) {
-        Set<String> codes = new LinkedHashSet<>();
-        for (String document : list(named, JobRules.MAX_DOCUMENTS)) {
-            String text = document.toLowerCase(Locale.ROOT);
-            boolean professional = !text.contains("non-professional") && !text.contains("non professional");
-            String prefix = professional ? "DRIVING_PRO_" : "DRIVING_";
-            if (text.contains("motorcycle") || text.contains("motorbike")) codes.add(prefix + "MOTORCYCLE");
-            else if (text.contains("heavy")) codes.add(prefix + "HEAVY");
-            else if (text.contains("medium")) codes.add(prefix + "MEDIUM");
-            else if (text.contains("light")) codes.add(prefix + "LIGHT");
-        }
-        return codes.stream().filter(code -> DocumentCode.parse(code).isPresent()).toList();
     }
 
     private static String hash(String text) {

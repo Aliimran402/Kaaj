@@ -97,8 +97,10 @@ final class JobViews {
     }
 
     /**
-     * A live post as anyone sees it on the public job page: no status, no dates but the publication, the closing date
-     * (if the employer chose one) and the moment it closes.
+     * A post as anyone sees it on the public job page: no status, no dates but the publication, the closing date (if the
+     * employer chose one) and the moment it closes. {@code state} is OPEN, PAUSED (not taking applications for now) or
+     * CLOSED, with {@code closedAt} (the end of its time, or when the employer closed it), so saved and applied-to links
+     * keep working after a post closes.
      */
     record PublicJobView(
             UUID id, String titleBn, String titleEn, String descriptionBn, String descriptionEn,
@@ -106,15 +108,18 @@ final class JobViews {
             Integer wageMin, Integer wageMax, WagePeriod wagePeriod,
             Double latitude, Double longitude, String areaName, boolean remote,
             Integer minExperienceYears, List<String> skills, List<String> requiredDocuments,
-            LocalDate deadline, Instant publishedAt, Instant expiresAt, EmployerBadge employer) {
+            LocalDate deadline, Instant publishedAt, Instant expiresAt, EmployerBadge employer,
+            Job.PublicState state, Instant closedAt) {
 
-        static PublicJobView of(Job job, EmployerSummary employer) {
+        static PublicJobView of(Job job, Job.PublicState state, EmployerSummary employer) {
+            Instant closedAt = state != Job.PublicState.CLOSED ? null
+                    : job.getClosedAt() != null ? job.getClosedAt() : job.getExpiresAt();
             return new PublicJobView(job.getId(), job.getTitleBn(), job.getTitleEn(), job.getDescriptionBn(),
                     job.getDescriptionEn(), job.getOccupationCode(), job.getJobType(), job.getShift(), job.getHours(),
                     job.getOpenings(), job.getWageMin(), job.getWageMax(), job.getWagePeriod(), job.getLatitude(),
                     job.getLongitude(), job.getAreaName(), job.isRemote(), job.getMinExperienceYears(), job.getSkills(),
                     job.getRequiredDocuments(), job.getDeadline(), job.getPublishedAt(), job.getExpiresAt(),
-                    EmployerBadge.of(employer));
+                    EmployerBadge.of(employer), state, closedAt);
         }
     }
 

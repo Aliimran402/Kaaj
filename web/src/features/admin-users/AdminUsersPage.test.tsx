@@ -65,7 +65,7 @@ describe('AdminUsersPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(screen.getByText('Delete rahim@example.com for good?')).toBeInTheDocument();
-    expect(screen.getByText(/licences and certificates, job applications and saved jobs/)).toBeInTheDocument();
+    expect(screen.getByText(/certificates, applications and saved jobs/)).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
 
     await user.type(screen.getByRole('textbox', { name: 'Reason for deleting' }), '  Sent abusive messages to employers  ');
@@ -104,16 +104,16 @@ describe('AdminUsersPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('button', { name: 'Posted fake or scam job posts' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Uploaded forged licences or certificates' }));
+    await user.click(screen.getByRole('button', { name: 'Submitted a false training certificate' }));
     const reason = screen.getByRole('textbox', { name: 'Reason for deleting' });
-    expect(reason).toHaveValue('Uploaded forged licences or certificates');
+    expect(reason).toHaveValue('Submitted a false training certificate');
 
-    await user.type(reason, ' (BRTA confirmed)');
+    await user.type(reason, ' (school confirmed)');
     await user.click(screen.getByRole('button', { name: 'Yes, delete everything' }));
 
     await screen.findByText('rahim@example.com was deleted, with everything that belonged to the account.');
     expect(calls.find((call) => call.method === 'DELETE')?.body).toEqual({
-      reason: 'Uploaded forged licences or certificates (BRTA confirmed)',
+      reason: 'Submitted a false training certificate (school confirmed)',
       blockSeconds: 86_400,
     });
   });
@@ -181,9 +181,9 @@ describe('AdminUsersPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Employers (1)' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
 
-    expect(screen.getByText(/every job post, and the applications job seekers sent to those posts/)).toBeInTheDocument();
+    expect(screen.getByText(/job posts and their applications/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Posted fake or scam job posts' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Fake business or forged trade licence' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'False business information' })).toBeInTheDocument();
   });
 
   it('cancels without deleting, and forgets the reason', async () => {
@@ -236,5 +236,88 @@ describe('AdminUsersPage', () => {
     renderApp('/admin/users');
 
     expect(await screen.findByRole('heading', { name: "This page isn't for your account" })).toBeInTheDocument();
+  });
+});
+
+describe('AdminUsersPage: suspend, reactivate and change the account type', () => {
+  it('suspends a job seeker with a reason, then shows the account as suspended with a reactivate button', async () => {
+    let status: AdminUser['status'] = 'ACTIVE';
+    const { calls } = api({
+      [SEEKERS]: () => ({ status: 200, body: { items: [{ ...rahim, status }], nextCursor: null } }),
+      [`POST /api/v1/admin/users/${rahim.id}/suspend`]: () => {
+        status = 'SUSPENDED';
+        return { status: 200, body: { ...rahim, status } };
+      },
+    });
+    const { user } = renderApp('/admin/users');
+
+    await user.click(await screen.findByRole('button', { name: 'Suspend' }));
+    expect(screen.getByText('Suspend rahim@example.com?')).toBeInTheDocument();
+    expect(screen.getByText(/can't sign in until an admin reactivates the account/)).toBeInTheDocument();
+
+    // A reason is required first, like a deletion's
+    await user.click(screen.getByRole('button', { name: 'Suspend the account' }));
+    expect(await screen.findByText('Write the reason.')).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Threatened an employer in a chat');
+    await user.click(screen.getByRole('button', { name: 'Suspend the account' }));
+
+    expect(await screen.findByText('rahim@example.com is suspended.')).toBeInTheDocument();
+    const posts = calls.filter((call) => call.method === 'POST');
+    expect(posts.map((call) => call.url)).toEqual([`/api/v1/admin/users/${rahim.id}/suspend`]);
+    expect(posts[0].body).toEqual({ reason: 'Threatened an employer in a chat' });
+    expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
+    expect(screen.getByText('Suspended')).toBeInTheDocument();
+  });
+
+  it('tells the admin that reactivating an employer gives their posts back, paused', async () => {
+    const { calls } = api({
+      'GET /api/v1/admin/users?role=EMPLOYER&size=20': {
+        status: 200,
+        body: { items: [{ ...karim, status: 'SUSPENDED' }], nextCursor: null },
+      },
+      [`POST /api/v1/admin/users/${karim.id}/reactivate`]: { status: 200, body: { ...karim, status: 'ACTIVE' } },
+    });
+    const { user } = renderApp('/admin/users');
+
+    await user.click(await screen.findByRole('button', { name: 'Employers (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'Reactivate' }));
+    expect(screen.getByText(/the job posts the suspension took offline come back paused/)).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'The business sent its real licence');
+    await user.click(screen.getByRole('button', { name: 'Reactivate the account' }));
+
+    expect(await screen.findByText('karim@example.com is active again.')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'POST')?.url).toBe(`/api/v1/admin/users/${karim.id}/reactivate`);
+  });
+
+  it("makes a job seeker an employer, or says why it can't", async () => {
+    let refuse = true;
+    const { calls } = api({
+      [`PUT /api/v1/admin/users/${rahim.id}/role`]: () =>
+        refuse
+          ? {
+              status: 409,
+              body: {
+                status: 409,
+                code: 'admin.user.role-has-data',
+                detail: "This account already has a profile, documents, saved jobs or a business, so its role can't change.",
+              },
+            }
+          : { status: 200, body: { ...rahim, role: 'EMPLOYER' } },
+    });
+    const { user } = renderApp('/admin/users');
+
+    await user.click(await screen.findByRole('button', { name: 'Make an employer' }));
+    expect(screen.getByText('Make rahim@example.com an employer?')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Signed up as a job seeker by mistake');
+    await user.click(screen.getByRole('button', { name: 'Change the account type' }));
+    expect(await screen.findByText(/so its role can't change/)).toBeInTheDocument();
+
+    refuse = false;
+    await user.click(screen.getByRole('button', { name: 'Change the account type' }));
+    expect(await screen.findByText('rahim@example.com is now an employer.')).toBeInTheDocument();
+    const puts = calls.filter((call) => call.method === 'PUT');
+    expect(puts.at(-1)?.body).toEqual({ role: 'EMPLOYER', reason: 'Signed up as a job seeker by mistake' });
   });
 });

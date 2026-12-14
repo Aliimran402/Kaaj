@@ -35,7 +35,6 @@ record SentenceFacts(
         String place,
         boolean mentionsHoliday,
         boolean mentionsOvertime,
-        boolean mentionsLicence,
         boolean otherPeriod,
         boolean hasDigits) {
 
@@ -94,7 +93,6 @@ record SentenceFacts(
                 has(text, "holiday|\\bchuti\\b|ছুটি|off day|day off|weekly off|\\bbondho\\b|বন্ধ"
                         + "|\\b(?:friday|saturday|sunday|monday|tuesday|wednesday|thursday|shukrobar)\\s+(?:off|holiday)\\b"),
                 has(text, "overtime|\\bot\\b|ওভারটাইম"),
-                has(text, "licen[cs]e|লাইসেন্স|\\blisence\\b"),
                 otherPeriod,
                 text.chars().anyMatch(Character::isDigit));
     }

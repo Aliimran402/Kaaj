@@ -17,6 +17,15 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only
+  # Spring Modulith's event publication registry (see pom.xml). Its table, event_publication, is Spring Modulith's own
+  # schema, created at start when missing (not a Flyway migration, so it always matches the library's version).
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true
+      completion-mode: delete                       # a finished publication is deleted; unfinished ones stay
+      republish-outstanding-events-on-restart: true # at start, unfinished ones go to their listeners again
   servlet:
     multipart:
       # FileKind.DOCUMENT allows 3 MB and says so in Bangla/English; this outer limit only stops huge uploads early
@@ -129,6 +138,9 @@ kaaj:
     new-match-threshold: 0.7              # a new post is announced to job seekers it scores at least this for
     new-matches-per-day: 3                # new posts one job seeker hears about in a day
     new-matches-per-job: 50               # job seekers one new post is announced to
+  notifications:                          # M3-4 in-app notifications
+    keep-read-days: 90                    # a notification read this long ago is deleted at night; unread ones stay
+    cleanup-cron: "0 30 3 * * *"          # every night at 3:30 (Dhaka time)
   voice:                                  # M3-3 AI voice profile
     per-day: 10                           # voice notes read per job seeker a day (each may be a Gemini call)
     read-timeout: 40s                     # after this the browser's transcript is read by the rules instead

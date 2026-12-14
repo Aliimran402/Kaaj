@@ -23,8 +23,8 @@ export const chatWithKarim: Conversation = {
 };
 
 export const messages: Message[] = [
-  { id: 'm1', body: 'Come on Sunday 10 am. Call … or …', mine: false, masked: true, at: '2026-12-03T04:59:00Z' },
-  { id: 'm2', body: 'Bring your licence', mine: false, masked: false, at: '2026-12-03T05:00:00Z' },
+  { id: 'm1', body: 'Come on Sunday 10 am. Call … or …', mine: false, masked: true, removed: false, at: '2026-12-03T04:59:00Z' },
+  { id: 'm2', body: 'Bring your licence', mine: false, masked: false, removed: false, at: '2026-12-03T05:00:00Z' },
 ];
 
 const base = { read: false, at: '2026-12-03T05:00:00Z' };

@@ -37,11 +37,14 @@ export function useDocumentCounts() {
 }
 
 /** VERIFIED (with what it proves and its last valid day) or REJECTED (with the note the job seeker sees). */
-export function useDocumentDecision() {
+export function useDocumentDecision(onDecision: (result: AdminDocument) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...decision }: DocumentDecision & { id: string }) =>
       apiFetch<AdminDocument>(`${PATH}/${id}/decision`, { method: 'POST', body: decision }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminDocumentsKey }),
+    onSuccess: (result) => {
+      onDecision(result);
+      return queryClient.invalidateQueries({ queryKey: adminDocumentsKey });
+    },
   });
 }

@@ -75,7 +75,7 @@ class JobDraftFlowTests {
                 .andExpect(jsonPath("$.hours").value("08:00-18:00"))
                 .andExpect(jsonPath("$.descriptionEn", containsString("Tk 16,000–20,000 a month")))
                 .andExpect(jsonPath("$.descriptionBn", containsString("টঙ্গী")))
-                .andExpect(jsonPath("$.questions[*].code", hasItems("holiday", "overtime", "licence")))
+                .andExpect(jsonPath("$.questions[*].code", hasItems("holiday", "overtime")))
                 .andExpect(jsonPath("$.findings[*].code", hasItem("long-day")))
                 .andExpect(jsonPath("$.blocked").value(false));
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(10));

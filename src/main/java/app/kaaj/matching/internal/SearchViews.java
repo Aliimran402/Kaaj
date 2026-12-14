@@ -85,10 +85,14 @@ final class SearchViews {
         }
     }
 
-    /** A saved job: the card, when it was saved, and whether the post is OPEN, PAUSED or CLOSED now. */
-    record SavedJobView(JobCardView job, Instant savedAt, JobSearch.SavedState state) {
+    /**
+     * A saved job: the card, when it was saved, whether the post is OPEN, PAUSED or CLOSED now, and whether its public
+     * page can be opened ({@code viewable}: false while it is held for review or after it was blocked).
+     */
+    record SavedJobView(JobCardView job, Instant savedAt, JobSearch.SavedState state, boolean viewable) {
         static CursorPage<SavedJobView> page(CursorPage<JobSearch.Saved> page) {
-            return page.map(saved -> new SavedJobView(JobCardView.of(saved.card()), saved.savedAt(), saved.state()));
+            return page.map(saved -> new SavedJobView(JobCardView.of(saved.card()), saved.savedAt(), saved.state(),
+                    saved.viewable()));
         }
     }
 

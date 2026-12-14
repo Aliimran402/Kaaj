@@ -104,6 +104,12 @@ class NotificationStore {
                 .param("user", userId).param("group", groupKey).update();
     }
 
+    /** Deletes the notifications read before this time; unread ones stay. Returns how many went. */
+    int deleteReadBefore(Instant cutoff) {
+        return jdbc.sql("DELETE FROM notification WHERE read_at < :cutoff")
+                .param("cutoff", Timestamp.from(cutoff)).update();
+    }
+
     boolean exists(UUID userId, UUID id) {
         return jdbc.sql("SELECT count(*) FROM notification WHERE id = :id AND user_id = :user")
                 .param("id", id).param("user", userId).query(Integer.class).single() > 0;

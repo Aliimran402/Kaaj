@@ -5,7 +5,9 @@ import {
   Building,
   CircleCheck,
   Flag,
+  EyeOff,
   Inbox,
+  MessageSquareWarning,
   ShieldExclamationPoint,
   UserX,
   type LucideIcon,
@@ -16,18 +18,35 @@ import { FindingList } from '../../components/FindingList';
 import { VerifiedBadge } from '../../components/VerificationBadges';
 import { Alert, Badge, Button, Card, Container, ErrorAlert, PageBanner, Spinner, TextAreaField } from '../../components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
-import { decisionNoteError, highlightParts, isKnownCode, NOTE_MAX, type CaseDecision } from '../../lib/trust';
+import {
+  decisionNoteError,
+  highlightParts,
+  isKnownCode,
+  JOB_DECISIONS,
+  MESSAGE_DECISIONS,
+  NOTE_MAX,
+  type CaseDecision,
+} from '../../lib/trust';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { JobStatusBadge } from '../employer-jobs/parts';
 import { useJobText } from '../employer-jobs/jobText';
 import type { StatusReason } from '../employer-jobs/types';
 import { useCase, useCaseCounts, useCaseDecision, useCases } from './api';
-import { CASE_STATUSES, type CaseDetail, type CaseStatus, type CaseSummary, type ScamAssessment } from './types';
+import {
+  CASE_STATUSES,
+  type CaseDetail,
+  type CaseStatus,
+  type CaseSummary,
+  type MessageBrief,
+  type PersonBrief,
+  type ScamAssessment,
+} from './types';
 
 /**
- * View: the admin's moderation queue (M3-6): posts that screening held back or blocked, and posts job seekers
- * reported, most reported first. The panel beside it shows the post with its red flags highlighted, the rule hits, the
- * AI check and its reason, the reports and the employer; every decision needs a note, kept in the audit log.
+ * View: the admin's moderation queue (M3-6): posts that screening held back or blocked, posts job seekers reported,
+ * and chat messages the other person reported (M3-4), most reported first. The panel beside it shows the post with its
+ * red flags highlighted, the rule hits, the AI check and its reason, the reports and the employer; or the message with
+ * the few before it and both people. Every decision needs a note, kept in the audit log.
  */
 export function AdminCasesPage() {
   const { t, i18n } = useTranslation();
@@ -136,7 +155,13 @@ export function AdminCasesPage() {
 function CaseRow({ item, selected, onSelect }: { item: CaseSummary; selected: boolean; onSelect: () => void }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
-  const title = (language === 'en' ? item.jobTitleEn : item.jobTitleBn) || item.jobTitleBn || t('cases.noPost');
+  const jobTitle = (language === 'en' ? item.jobTitleEn : item.jobTitleBn) || item.jobTitleBn;
+  const isMessage = item.subjectType === 'MESSAGE';
+  const title = isMessage
+    ? item.messagePreview
+      ? `“${item.messagePreview}”`
+      : t('cases.message.gone')
+    : jobTitle || t('cases.noPost');
   return (
     <button
       type="button"
@@ -147,8 +172,18 @@ function CaseRow({ item, selected, onSelect }: { item: CaseSummary; selected: bo
       }`}
     >
       <span className="block truncate font-semibold text-ink">{title}</span>
-      {item.employerName && <span className="block truncate text-xs text-muted">{item.employerName}</span>}
+      {isMessage
+        ? jobTitle && (
+            <span className="block truncate text-xs text-muted">{t('cases.message.inChat', { job: jobTitle })}</span>
+          )
+        : item.employerName && <span className="block truncate text-xs text-muted">{item.employerName}</span>}
       <span className="flex flex-wrap gap-1">
+        {isMessage && (
+          <Badge tone="brand">
+            <MessageSquareWarning aria-hidden className="size-3" />
+            {t('cases.message.badge')}
+          </Badge>
+        )}
         {item.screening === 'BLOCK' && <Badge tone="danger">{t('cases.screening.BLOCK')}</Badge>}
         {item.screening === 'REVIEW' && <Badge tone="warning">{t('cases.screening.REVIEW')}</Badge>}
         {item.reportCount > 0 && (
@@ -192,12 +227,15 @@ function CaseView({ detail, onDone }: { detail: CaseDetail; onDone: (message: st
   const { t } = useTranslation();
   const text = useJobText();
   const { job, employer } = detail;
+  const isMessage = detail.subjectType === 'MESSAGE';
   // The rule findings' quotes and the AI's red flags, highlighted in the post
   const quotes = [...detail.findings.map((finding) => finding.quote), ...(detail.aiAssessment?.redFlags ?? [])];
 
   return (
     <>
-      {job ? (
+      {isMessage ? (
+        <MessageCase message={detail.message} quotes={quotes} />
+      ) : job ? (
         <section aria-labelledby="case-post" className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 id="case-post" className="min-w-0 text-xl font-bold break-words text-ink">
@@ -230,7 +268,7 @@ function CaseView({ detail, onDone }: { detail: CaseDetail; onDone: (message: st
         </section>
       )}
 
-      <AiCheck assessment={detail.aiAssessment} />
+      {!isMessage && <AiCheck assessment={detail.aiAssessment} />}
 
       <section aria-labelledby="case-reports" className="space-y-2">
         <h3 id="case-reports" className="font-bold text-ink">
@@ -283,6 +321,94 @@ function CaseView({ detail, onDone }: { detail: CaseDetail; onDone: (message: st
         </Alert>
       )}
     </>
+  );
+}
+
+/** A reported chat message: who wrote it to whom, about which job, and the messages before it. */
+function MessageCase({ message, quotes }: { message: MessageBrief | null; quotes: readonly (string | null)[] }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'bn';
+  if (!message) {
+    return (
+      <Alert tone="warning">
+        <p>{t('cases.message.gone')}</p>
+      </Alert>
+    );
+  }
+  const jobTitle = (language === 'en' ? message.jobTitleEn : message.jobTitleBn) || message.jobTitleBn;
+  return (
+    <section aria-labelledby="case-message" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="case-message" className="flex items-center gap-2 text-xl font-bold text-ink">
+          <MessageSquareWarning aria-hidden className="size-5 text-danger" />
+          {t('cases.message.title')}
+        </h2>
+        {jobTitle && <p className="text-sm text-muted">{t('cases.message.inChat', { job: jobTitle })}</p>}
+      </div>
+      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        <Person label={t('cases.message.from')} person={message.sender} />
+        <Person label={t('cases.message.to')} person={message.recipient} />
+      </dl>
+      <div>
+        <h3 className="mb-2 text-sm font-semibold text-muted">{t('cases.message.before')}</h3>
+        {message.before.length === 0 ? (
+          <p className="text-sm text-muted">{t('cases.message.noBefore')}</p>
+        ) : (
+          <ol className="space-y-1.5 text-sm">
+            {message.before.map((line, index) => (
+              <li key={index} className={`flex ${line.fromSender ? 'justify-start' : 'justify-end'}`}>
+                <p className="max-w-[85%] rounded-xl bg-page px-3 py-1.5">
+                  <span className="block text-xs text-muted">
+                    {line.fromSender ? t('cases.message.from') : t('cases.message.to')} ·{' '}
+                    {formatDate(line.createdAt, language)}
+                  </span>
+                  {line.removed ? (
+                    <span className="text-muted italic">{t('cases.message.removed')}</span>
+                  ) : (
+                    <span className="break-words whitespace-pre-wrap text-ink">{line.body}</span>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div className="rounded-xl border-2 border-danger/40 bg-white p-3">
+        <p className="text-xs font-semibold text-danger">
+          {t('cases.message.reported')} · {formatDate(message.createdAt, language)}
+        </p>
+        <p className="mt-1 break-words whitespace-pre-wrap text-ink">
+          <Highlighted text={message.body} quotes={quotes} />
+        </p>
+        {message.masked && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+            <EyeOff aria-hidden className="size-3.5 shrink-0" />
+            {t('messaging.chat.masked')}
+          </p>
+        )}
+        {message.removed && <Badge tone="danger">{t('cases.message.removed')}</Badge>}
+      </div>
+    </section>
+  );
+}
+
+function Person({ label, person }: { label: string; person: PersonBrief }) {
+  const { t } = useTranslation();
+  return (
+    <div className="rounded-lg border border-line px-3 py-2">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="space-y-1">
+        <span className="block font-semibold break-words text-ink">{person.email ?? t('cases.notGiven')}</span>
+        <span className="flex flex-wrap gap-1">
+          <Badge tone="neutral">{t(`cases.message.role.${person.role}`)}</Badge>
+          {person.active ? (
+            <Badge tone="success">{t('account.status.ACTIVE')}</Badge>
+          ) : (
+            <Badge tone="danger">{t('account.status.SUSPENDED')}</Badge>
+          )}
+        </span>
+      </dd>
+    </div>
   );
 }
 
@@ -400,15 +526,19 @@ function AiCheck({ assessment }: { assessment: ScamAssessment | null }) {
 const DECISION_STYLE: Record<CaseDecision, { icon: LucideIcon; variant: 'danger' | 'secondary' }> = {
   REMOVE_POST: { icon: Ban, variant: 'danger' },
   SUSPEND_EMPLOYER: { icon: UserX, variant: 'danger' },
+  REMOVE_MESSAGE: { icon: Ban, variant: 'danger' },
+  SUSPEND_SENDER: { icon: UserX, variant: 'danger' },
   DISMISS: { icon: CircleCheck, variant: 'secondary' },
 };
 
-/** The three decisions; each needs a note of 3 to 500 characters, like on the server. */
+/** The three decisions for a post or a message; each needs a note of 3 to 500 characters, like on the server. */
 function DecisionForm({ detail, onDone }: { detail: CaseDetail; onDone: (message: string) => void }) {
   const { t } = useTranslation();
   const decide = useCaseDecision();
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | undefined>();
+  const isMessage = detail.subjectType === 'MESSAGE';
+  const decisions = isMessage ? MESSAGE_DECISIONS : JOB_DECISIONS;
 
   function send(decision: CaseDecision) {
     if (decide.isPending) return;
@@ -417,7 +547,10 @@ function DecisionForm({ detail, onDone }: { detail: CaseDetail; onDone: (message
       setNoteError(t(problem, { max: NOTE_MAX }));
       return;
     }
-    decide.mutate({ id: detail.id, decision, note: note.trim() }, { onSuccess: () => onDone(t(`cases.done.${decision}`)) });
+    decide.mutate(
+      { id: detail.id, decision, note: note.trim() },
+      { onSuccess: () => onDone(t(`cases.done.${decision}`)) },
+    );
   }
 
   return (
@@ -436,7 +569,7 @@ function DecisionForm({ detail, onDone }: { detail: CaseDetail; onDone: (message
       />
       <ErrorAlert error={decide.error} />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {(['REMOVE_POST', 'SUSPEND_EMPLOYER', 'DISMISS'] as const).map((decision) => {
+        {decisions.map((decision) => {
           const { icon: Icon, variant } = DECISION_STYLE[decision];
           return (
             <Button
@@ -447,12 +580,12 @@ function DecisionForm({ detail, onDone }: { detail: CaseDetail; onDone: (message
               onClick={() => send(decision)}
             >
               <Icon aria-hidden className="size-4" />
-              {t(`cases.actions.${decision}`)}
+              {isMessage && decision === 'DISMISS' ? t('cases.dismissMessage') : t(`cases.actions.${decision}`)}
             </Button>
           );
         })}
       </div>
-      <p className="text-xs text-muted">{t('cases.actionsHint')}</p>
+      <p className="text-xs text-muted">{t(isMessage ? 'cases.messageActionsHint' : 'cases.actionsHint')}</p>
     </div>
   );
 }

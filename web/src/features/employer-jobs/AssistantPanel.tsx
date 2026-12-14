@@ -3,9 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FindingList } from '../../components/FindingList';
 import { Alert, Badge, Button, Card, ErrorAlert, TextAreaField } from '../../components/ui';
-import { LICENCE_CLASSES } from '../documents/types';
 import { useJobDraft } from './api';
-import { EXAMPLES, withLicence, withLine } from './draft';
+import { EXAMPLES, withLine } from './draft';
 import { useJobText } from './jobText';
 import type { DraftQuestion, DraftQuestionCode, JobDraft } from './types';
 
@@ -226,7 +225,6 @@ function Question({
   onAnswer: (change: (draft: JobDraft) => JobDraft) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [professional, setProfessional] = useState(true);
   // An answer goes into both descriptions, whatever language the app is in
   const bn = i18n.getFixedT('bn');
   const en = i18n.getFixedT('en');
@@ -261,26 +259,6 @@ function Question({
             </Chip>
           </Chips>
           <p className="text-xs text-muted">{t('assistant.overtimeHint')}</p>
-        </>
-      ) : question.code === 'licence' ? (
-        <>
-          <Chips>
-            {LICENCE_CLASSES.map((licenceClass) => (
-              <Chip key={licenceClass} onClick={() => onAnswer((draft) => withLicence(draft, licenceClass, professional))}>
-                {t(`credential.classes.${licenceClass}`)}
-              </Chip>
-            ))}
-            <Chip onClick={() => onAnswer((draft) => withLicence(draft, null, false))}>{t('employerJobs.form.noLicence')}</Chip>
-          </Chips>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 accent-brand"
-              checked={professional}
-              onChange={(event) => setProfessional(event.target.checked)}
-            />
-            <span className="text-ink">{t('employerJobs.form.professionalLicence')}</span>
-          </label>
         </>
       ) : (
         question.code !== 'ai' && <p className="text-xs text-muted">{t('assistant.fillInForm')}</p>

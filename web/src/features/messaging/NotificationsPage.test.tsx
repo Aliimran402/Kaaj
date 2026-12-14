@@ -27,7 +27,7 @@ describe('NotificationsPage', () => {
     expect(screen.getByText('“Pickup driver”, a job you applied for, was removed as a scam')).toBeInTheDocument();
     expect(screen.getByText('3 new applicants for “Pickup driver”')).toBeInTheDocument();
     expect(screen.getByText('Sumi Akter withdrew their application for “Pickup driver”')).toBeInTheDocument();
-    expect(screen.getByText('Your driving licence expires on 10 Jan 2027')).toBeInTheDocument();
+    expect(screen.getByText('Your certificate expires on 10 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('Your business is verified! Your job posts now show the “Verified” badge.')).toBeInTheDocument();
     expect(screen.getByText('Reason: The trade licence is unreadable')).toBeInTheDocument();
     // eight unread, the rejection was read already

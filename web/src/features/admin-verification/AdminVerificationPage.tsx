@@ -4,8 +4,6 @@ import {
   CalendarDays,
   CircleCheck,
   CircleX,
-  ExternalLink,
-  FileText,
   Inbox,
   Mail,
   MapPin,
@@ -23,7 +21,7 @@ import { usePageTitle } from '../../lib/usePageTitle';
 import { QUEUE_STATUSES, type AdminEmployer, type QueueStatus } from '../employer-profile/types';
 import { useDecision, useVerificationCounts, useVerificationQueue } from './api';
 
-const QUICK_REASONS = ['unreadable', 'nameMismatch', 'expired', 'address'] as const;
+const QUICK_REASONS = ['address', 'contact'] as const;
 
 /** View: the admin's employer verification queue (oldest first) and the decision panel beside it. */
 export function AdminVerificationPage() {
@@ -159,16 +157,15 @@ function DecisionPanel({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
-  const decide = useDecision();
+  const decide = useDecision((result) => {
+    onDone(t(result.status === 'VERIFIED' ? 'adminVerification.approved' : 'adminVerification.rejected'));
+  });
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>();
 
   function approve() {
     if (decide.isPending) return;
-    decide.mutate(
-      { id: employer.id, decision: 'APPROVE', reason: reason.trim() || null },
-      { onSuccess: () => onDone(t('adminVerification.approved')) },
-    );
+    decide.mutate({ id: employer.id, decision: 'APPROVE', reason: reason.trim() || null });
   }
 
   function reject() {
@@ -177,10 +174,7 @@ function DecisionPanel({
       setReasonError(t('adminVerification.reasonRequired'));
       return;
     }
-    decide.mutate(
-      { id: employer.id, decision: 'REJECT', reason: reason.trim() },
-      { onSuccess: () => onDone(t('adminVerification.rejected')) },
-    );
+    decide.mutate({ id: employer.id, decision: 'REJECT', reason: reason.trim() });
   }
 
   return (
@@ -210,11 +204,6 @@ function DecisionPanel({
         {employer.contactEmail && (
           <Info icon={Mail} label={t('employerProfile.contactEmail')} value={employer.contactEmail} />
         )}
-        <Info
-          icon={FileText}
-          label={t('employerProfile.documentType')}
-          value={employer.documentType && t(`employerProfile.docTypes.${employer.documentType}`)}
-        />
         <Info icon={CalendarDays} label={t('adminVerification.submitted')} value={formatDate(employer.submittedAt, language)} />
       </dl>
 
@@ -222,41 +211,6 @@ function DecisionPanel({
         <MapPicker readOnly value={{ lat: employer.latitude, lng: employer.longitude }} height={180} />
       )}
 
-      <section aria-labelledby="document-heading">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 id="document-heading" className="font-bold text-ink">
-            {t('adminVerification.documentTitle')}
-          </h3>
-          {employer.documentUrl && (
-            <a
-              href={employer.documentUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-brand underline underline-offset-2"
-            >
-              {t('adminVerification.openDocument')}
-              <ExternalLink aria-hidden className="size-4" />
-            </a>
-          )}
-        </div>
-        {employer.documentUrl ? (
-          employer.documentIsPdf ? (
-            <iframe
-              title={employer.documentName ?? t('adminVerification.documentTitle')}
-              src={employer.documentUrl}
-              className="h-96 w-full rounded-xl border border-line"
-            />
-          ) : (
-            <img
-              src={employer.documentUrl}
-              alt={employer.documentName ?? t('adminVerification.documentTitle')}
-              className="max-h-96 w-full rounded-xl border border-line bg-page object-contain"
-            />
-          )
-        ) : (
-          <p className="text-sm text-muted">{t('adminVerification.noDocument')}</p>
-        )}
-      </section>
 
       {employer.verificationNote && (
         <Alert tone={employer.status === 'REJECTED' ? 'error' : 'info'}>

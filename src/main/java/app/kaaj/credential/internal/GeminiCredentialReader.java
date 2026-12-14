@@ -60,7 +60,7 @@ class GeminiCredentialReader implements CredentialReader {
                         .build())
                 .build();
         if (!enabled) {
-            log.warn("GEMINI_API_KEY is not set: licences and certificates are not read automatically, "
+            log.warn("GEMINI_API_KEY is not set: private training certificates are not read automatically, "
                     + "so each one waits for an admin.");
         }
     }

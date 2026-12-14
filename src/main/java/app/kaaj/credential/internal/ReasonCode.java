@@ -19,10 +19,8 @@ enum ReasonCode {
     LOW_CONFIDENCE,
     /** The document number is missing or doesn't have the format of its type. */
     NUMBER_FORMAT,
-    /** The licence classes, licence type or the certificate's trade couldn't be told. */
+    /** The certificate's trade couldn't be told. */
     CATEGORY_UNKNOWN,
-    /** A driving licence without a readable expiry date. */
-    EXPIRY_MISSING,
     /** The document has expired: it can't be verified. */
     EXPIRED,
     /** The same document number is already verified on another account. */

@@ -13,7 +13,6 @@ import app.kaaj.employer.EmployerDirectory;
 import app.kaaj.employer.EmployerSummary;
 import app.kaaj.identity.AuditLog;
 import app.kaaj.shared.ApiException;
-import app.kaaj.shared.FileKind;
 import app.kaaj.shared.FileStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,22 +49,6 @@ class EmployerProfileService implements EmployerDirectory {
         return employers.save(Employer.create(ownerId, details, now));
     }
 
-    /** Stores the trade licence or NID and sends the profile for review. */
-    Employer uploadDocument(UUID ownerId, byte[] content, String originalName, Employer.DocumentType type) {
-        Employer employer = employers.lockByOwnerId(ownerId)
-                .orElseThrow(() -> ApiException.conflict("employer.profile.missing"));
-        FileStore.StoredFile stored = files.store(FileKind.DOCUMENT, content, originalName);
-        String replaced;
-        try {
-            replaced = employer.attachDocument(stored.key(), stored.originalName(), type, Instant.now());
-        } catch (RuntimeException e) {
-            files.delete(stored.key());
-            throw e;
-        }
-        deleteUnusedFileAfterTransaction(stored.key(), replaced);
-        return employer;
-    }
-
     /**
      * The owner's account is being deleted ({@link app.kaaj.identity.AccountDeleted}); the job module has already
      * deleted the posts. The profile goes, the trade licence or NID file after the transaction commits, and so do the
@@ -75,7 +58,7 @@ class EmployerProfileService implements EmployerDirectory {
         employers.lockByOwnerId(ownerId).ifPresent(employer -> {
             employers.delete(employer);
             auditLog.forget(List.of("employer:" + employer.getId()));
-            if (employer.getDocumentKey() != null) deleteUnusedFileAfterTransaction(null, employer.getDocumentKey());
+            if (employer.getDocumentKey() != null) deleteLegacyAttachmentAfterCommit(employer.getDocumentKey());
         });
     }
 
@@ -109,17 +92,12 @@ class EmployerProfileService implements EmployerDirectory {
                 .collect(Collectors.toMap(EmployerSummary::id, Function.identity()));
     }
 
-    /**
-     * Saved: remove the document it replaced ({@code replacedKey}). Not saved (rolled back): remove the new file again
-     * ({@code newKey}). Either key may be null.
-     */
-    private void deleteUnusedFileAfterTransaction(String newKey, String replacedKey) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+    /** Account erasure also removes files attached before profile-only approval. */
+    private void deleteLegacyAttachmentAfterCommit(String key) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
-            public void afterCompletion(int status) {
-                String key = status == STATUS_COMMITTED ? replacedKey : newKey;
-                if (key != null) files.delete(key);
+            public void afterCommit() {
+                files.delete(key);
             }
         });
     }

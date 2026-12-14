@@ -80,8 +80,9 @@ export function results(items: JobSummary[], extra: Partial<SearchResult> = {}):
   return { items, nextCursor: null, total: items.length, origin: null, ...extra };
 }
 
-export function savedJob(job: JobSummary, state: SavedJob['state'], days = 1): SavedJob {
-  return { job, savedAt: daysAgo(days), state };
+/** `viewable`: false for a post held for review or blocked (its page answers 404). */
+export function savedJob(job: JobSummary, state: SavedJob['state'], days = 1, viewable = true): SavedJob {
+  return { job, savedAt: daysAgo(days), state, viewable };
 }
 
 /** The occupation list the filter sheet and the cards show. */

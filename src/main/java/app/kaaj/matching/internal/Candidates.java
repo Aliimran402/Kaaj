@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * statement: the live posts within the job seeker's travel radius (PostGIS {@code ST_DWithin}; remote posts always
  * pass), minus the ones they applied to, with each post's similarity to their profile (pgvector, exact) and what a job
  * card shows. The most similar come first, then the newest; posts without a vector yet come after those with one.
- * Required documents are checked in Java ({@link MatchScorer}), where a heavy licence also meets a light one.
+ * Required documents are checked in Java ({@link MatchScorer}), where the certificate must cover the required trade.
  */
 @Component
 class Candidates {

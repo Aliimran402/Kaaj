@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { parseEnv } from 'node:util';
 import { freePort, localConfig, readPorts } from './local-config.mjs';
-import { mavenCommand, servicePort } from './services.mjs';
+import { mavenCommand, mavenFailure, servicePort } from './services.mjs';
 
 function checkout(t) {
   const root = mkdtempSync(join(tmpdir(), 'Kaaj portable '));
@@ -91,5 +91,22 @@ test('the Maven wrapper works without a Unix executable bit', () => {
   assert.match(mavenCommand('win32'), /^\.\\mvnw\.cmd /);
   for (const platform of ['darwin', 'linux']) {
     assert.match(mavenCommand(platform), /^sh \.\/mvnw /);
+  }
+});
+
+test('a broken Maven cache uses a private replacement while failed downloads only need an update', () => {
+  assert.equal(mavenFailure('error reading lib.jar; zip END header not found'), 'corrupt');
+  assert.equal(mavenFailure('Non-parseable POM C:\\Users\\Me\\.m2\\repository\\lib.pom'), 'corrupt');
+  assert.equal(mavenFailure('/home/me/.m2/wrapper/dists/maven/bin/mvn: not found'), 'corrupt');
+  assert.equal(mavenFailure('Failure was cached in the local repository'), 'resolution');
+  assert.equal(mavenFailure('Could not transfer artifact org.example:lib:jar:1.0'), 'resolution');
+  assert.match(mavenCommand('win32', true), /-Dmaven\.repo\.local=target\/kaaj-maven\/repository/);
+  assert.doesNotMatch(mavenCommand('linux'), /maven\.repo\.local/);
+});
+
+test('application and source errors do not trigger dependency repairs', () => {
+  for (const message of ['Port 8080 was already in use', 'Non-parseable POM /project/pom.xml',
+    'Compilation failure: cannot find symbol', 'Flyway migration failed', 'password authentication failed']) {
+    assert.equal(mavenFailure(message), undefined);
   }
 });

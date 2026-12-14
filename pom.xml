@@ -40,6 +40,9 @@
         <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-core</artifactId></dependency>
         <!-- @ApplicationModuleListener: slow work (AI calls) in the background, after the commit -->
         <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-events-api</artifactId></dependency>
+        <!-- The event publication registry: each after-commit event is saved with the transaction that publishes it
+             (table event_publication), so one whose listener didn't finish (a crash, a restart) is sent again -->
+        <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-jdbc</artifactId></dependency>
         <!-- M1-1: Gemini (free tier) reads licences and certificates; the app also starts without GEMINI_API_KEY -->
         <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-starter-model-google-genai</artifactId></dependency>
         <!-- M1-1: Jaro-Winkler for the name check -->
@@ -84,4 +87,62 @@
             <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- One deployable jar with the web app inside: .\mvnw.cmd -Pweb package (add -DskipTests without Docker).
+             Builds web/ with a Node of its own (downloaded once to target/node), then copies web/dist to the jar's
+             static/, where shared/internal/WebAppConfig serves it. Development keeps two servers (Vite and Spring).
+             npm install, not npm ci: it installs the lockfile's versions too, but doesn't first delete node_modules,
+             which fails half-way on Windows while a Vite dev server holds its native files. -->
+        <profile>
+            <id>web</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>1.15.1</version>
+                        <configuration>
+                            <workingDirectory>web</workingDirectory>
+                            <installDirectory>${project.build.directory}</installDirectory>
+                            <nodeVersion>v24.20.0</nodeVersion>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>install-node</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>install-node-and-npm</goal></goals>
+                            </execution>
+                            <execution>
+                                <id>npm-install</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>install --no-audit --no-fund</arguments></configuration>
+                            </execution>
+                            <execution>
+                                <id>npm-build</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>run build</arguments></configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>web-app</id>
+                                <phase>process-resources</phase>
+                                <goals><goal>copy-resources</goal></goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                                    <resources><resource><directory>web/dist</directory></resource></resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

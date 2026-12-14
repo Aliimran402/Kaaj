@@ -1,4 +1,15 @@
-import { CalendarDays, Inbox, KeyRound, MailCheck, MailWarning, Search, Trash2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Inbox,
+  KeyRound,
+  MailCheck,
+  MailWarning,
+  RefreshCw,
+  Search,
+  ShieldBan,
+  Trash2,
+  UserRoundCog,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,7 +27,8 @@ import {
 } from '../../components/ui';
 import { formatDate, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
-import { useDeleteUser, useUserCounts, useUsers } from './api';
+import { AccountActionPanel } from './AccountActionPanel';
+import { otherRole, useDeleteUser, useUserCounts, useUsers, type AccountAction } from './api';
 import {
   BLOCK_UNITS,
   DELETE_REASON_MAX,
@@ -35,7 +47,10 @@ import {
 const DEFAULT_BLOCK = QUICK_BLOCKS[2];
 const BLOCK_UNIT_NAMES = Object.keys(BLOCK_UNITS) as BlockUnit[];
 
-/** View: the admin's users page. Job seekers and employers, newest first, and deleting one with everything theirs. */
+/**
+ * View: the admin's users page. Job seekers and employers, newest first; suspending or reactivating one, changing a
+ * job seeker into an employer or back, and deleting one with everything theirs. Each needs a reason (audit log).
+ */
 export function AdminUsersPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
@@ -113,10 +128,7 @@ export function AdminUsersPage() {
         <ul className="space-y-3">
           {items.map((user) => (
             <li key={user.id}>
-              <UserRow
-                user={user}
-                onDeleted={() => setNotice(t('adminUsers.deleted', { email: user.email }))}
-              />
+              <UserRow user={user} onNotice={setNotice} />
             </li>
           ))}
         </ul>
@@ -135,11 +147,23 @@ export function AdminUsersPage() {
   );
 }
 
-function UserRow({ user, onDeleted }: { user: AdminUser; onDeleted: () => void }) {
+function UserRow({ user, onNotice }: { user: AdminUser; onNotice: (notice: string) => void }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
   const remove = useDeleteUser();
   const [confirming, setConfirming] = useState(false);
+  const [action, setAction] = useState<AccountAction | null>(null);
+  const onDeleted = () => onNotice(t('adminUsers.deleted', { email: user.email }));
+
+  function actionDone(changed: AdminUser) {
+    setAction(null);
+    onNotice(
+      t(`adminUsers.actions.${action ?? 'suspend'}.done`, {
+        email: changed.email,
+        role: t(`adminUsers.roleName.${changed.role}`),
+      }),
+    );
+  }
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>();
   const [blockAmount, setBlockAmount] = useState(String(DEFAULT_BLOCK.amount));
@@ -204,14 +228,36 @@ function UserRow({ user, onDeleted }: { user: AdminUser; onDeleted: () => void }
         </div>
         <div className="flex items-center gap-2">
           {user.status === 'SUSPENDED' && <Badge tone="warning">{t('adminUsers.suspended')}</Badge>}
-          {!confirming && (
-            <Button variant="danger" onClick={() => setConfirming(true)}>
-              <Trash2 aria-hidden className="size-4" />
-              {t('adminUsers.delete')}
-            </Button>
-          )}
         </div>
       </div>
+
+      {!confirming && !action && (
+        <div className="flex flex-wrap gap-2">
+          {user.status === 'ACTIVE' ? (
+            <Button variant="secondary" onClick={() => setAction('suspend')}>
+              <ShieldBan aria-hidden className="size-4" />
+              {t('adminUsers.suspend')}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => setAction('reactivate')}>
+              <RefreshCw aria-hidden className="size-4" />
+              {t('adminUsers.reactivate')}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => setAction('role')}>
+            <UserRoundCog aria-hidden className="size-4" />
+            {t('adminUsers.changeRole', { role: t(`adminUsers.roleName.${otherRole(user.role)}`) })}
+          </Button>
+          <Button variant="danger" onClick={() => setConfirming(true)}>
+            <Trash2 aria-hidden className="size-4" />
+            {t('adminUsers.delete')}
+          </Button>
+        </div>
+      )}
+
+      {action && (
+        <AccountActionPanel user={user} action={action} onDone={actionDone} onCancel={() => setAction(null)} />
+      )}
 
       {confirming && (
         <Alert tone="warning">

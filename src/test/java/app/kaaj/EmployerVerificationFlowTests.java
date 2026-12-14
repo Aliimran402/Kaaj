@@ -98,15 +98,13 @@ class EmployerVerificationFlowTests {
                 .andExpect(jsonPath("$.status").value("UNVERIFIED"))
                 .andExpect(jsonPath("$.kind").value("SME"))
                 .andExpect(jsonPath("$.contactPhone").value("01712345678"))
-                .andExpect(jsonPath("$.missing[0]").value("document"))
+                .andExpect(jsonPath("$.missing").isEmpty())
                 .andExpect(jsonPath("$.verified").value(false));
 
         // 2. The trade licence: the profile goes to the admin's queue
-        String uploaded = upload(karim, png("licence.png"), "TRADE_LICENCE")
+        String uploaded = submit(karim)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.hasDocument").value(true))
-                .andExpect(jsonPath("$.documentName").value("licence.png"))
                 .andReturn().getResponse().getContentAsString();
         UUID employerId = UUID.fromString(JsonPath.read(uploaded, "$.id"));
         String documentUrl = ADMIN + "/" + employerId + "/document";
@@ -117,16 +115,13 @@ class EmployerVerificationFlowTests {
         mvc.perform(get(ADMIN + "/" + employerId).session(admin.session()))
                 .andExpect(jsonPath("$.name").value("Karim Transport"))
                 .andExpect(jsonPath("$.ownerEmail").value(karim.email()))
-                .andExpect(jsonPath("$.documentType").value("TRADE_LICENCE"))
-                .andExpect(jsonPath("$.documentUrl").value(documentUrl));
+                .andExpect(jsonPath("$.documentUrl").doesNotExist());
 
-        // 3. Only admins can open the document
-        mvc.perform(get(documentUrl).session(admin.session()))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"));
-        mvc.perform(get(documentUrl).session(karim.session())).andExpect(status().isForbidden());
+        mvc.perform(get(documentUrl).session(admin.session())).andExpect(status().isNotFound());
+        mvc.perform(multipart(PROFILE + "/document").file(pdf()).session(karim.session()).with(csrf()))
+                .andExpect(status().is4xxClientError());
 
-        // 4. The admin approves
+        // The admin approves the profile
         mvc.perform(decide(admin, employerId, "{\"decision\":\"APPROVE\",\"reason\":\"All good\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("VERIFIED"));
@@ -145,9 +140,7 @@ class EmployerVerificationFlowTests {
                 .containsEntry("contact_phone", "01712345678");
         assertThat(row.get("verified_at")).isNotNull();
         assertThat(((Number) row.get("trust_score")).floatValue()).isEqualTo(0.8f);
-        String key = (String) row.get("document_key");
-        assertThat(key).matches("document-[0-9a-f-]{36}\\.png");
-        assertThat(UPLOADS.resolve(key)).exists();
+        assertThat(row.get("document_key")).isNull();
 
         List<Map<String, Object>> audit = jdbc.sql("""
                         SELECT actor_id, action, details->>'note' AS note FROM audit_log WHERE target = :target""")
@@ -167,8 +160,7 @@ class EmployerVerificationFlowTests {
         Account shop = account("EMPLOYER");
         Account admin = signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
         mvc.perform(saveProfile(shop, "Tongi Store")).andExpect(status().isOk());
-        UUID employerId = idOf(upload(shop, png("blurry.png"), "NATIONAL_ID").andExpect(status().isOk()));
-        String firstKey = documentKey(employerId);
+        UUID employerId = idOf(submit(shop).andExpect(status().isOk()));
 
         // A rejection needs a reason, and the error comes in the user's language
         mvc.perform(decide(admin, employerId, "{\"decision\":\"REJECT\"}").header(HttpHeaders.ACCEPT_LANGUAGE, "bn"))
@@ -177,21 +169,19 @@ class EmployerVerificationFlowTests {
                 .andExpect(jsonPath("$.detail").value("বাতিলের কারণ লিখুন।"));
         assertThat(verificationStatus(employerId)).isEqualTo("PENDING");   // nothing was saved
 
-        mvc.perform(decide(admin, employerId, "{\"decision\":\"REJECT\",\"reason\":\"The NID is not readable\"}"))
+        mvc.perform(decide(admin, employerId, "{\"decision\":\"REJECT\",\"reason\":\"Please correct the contact details\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"));
         mvc.perform(get(PROFILE).session(shop.session()))
                 .andExpect(jsonPath("$.status").value("REJECTED"))
-                .andExpect(jsonPath("$.verificationNote").value("The NID is not readable"))
+                .andExpect(jsonPath("$.verificationNote").value("Please correct the contact details"))
                 .andExpect(jsonPath("$.verified").value(false));
 
         // A clearer document: back in the queue, the reason is cleared and the old file deleted
-        upload(shop, pdf(), "TRADE_LICENCE")
+        submit(shop)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.verificationNote").value(nullValue()));
-        assertThat(UPLOADS.resolve(firstKey)).doesNotExist();
-        assertThat(UPLOADS.resolve(documentKey(employerId))).exists();
 
         // Approved once; a second decision on the same profile is refused
         mvc.perform(decide(admin, employerId, "{\"decision\":\"APPROVE\"}")).andExpect(status().isOk());
@@ -206,37 +196,6 @@ class EmployerVerificationFlowTests {
 
     // ------------------------------------------------------------------ rules
 
-    @Test
-    void onlyRealPdfJpgOrPngFilesUpToThreeMegabytesAreKept() throws Exception {
-        Account employer = account("EMPLOYER");
-
-        upload(employer, png("licence.png"), "TRADE_LICENCE")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("employer.profile.missing"));
-
-        UUID employerId = idOf(mvc.perform(saveProfile(employer, "Rahman Electric")).andExpect(status().isOk()));
-        MockMultipartFile textAsPng = new MockMultipartFile("file", "licence.png", "image/png",
-                "just some text".getBytes(StandardCharsets.UTF_8));
-        upload(employer, textAsPng, "TRADE_LICENCE")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("file.wrong-type"));
-
-        byte[] big = new byte[3 * 1024 * 1024 + 10];
-        System.arraycopy("%PDF-1.7".getBytes(StandardCharsets.US_ASCII), 0, big, 0, 8);
-        upload(employer, new MockMultipartFile("file", "big.pdf", "application/pdf", big), "TRADE_LICENCE")
-                .andExpect(status().isContentTooLarge())
-                .andExpect(jsonPath("$.code").value("file.too-large"));
-
-        assertThat(verificationStatus(employerId)).isEqualTo("UNVERIFIED");   // nothing was stored
-        assertThat(documentKey(employerId)).isNull();
-
-        upload(employer, pdf(), "TRADE_LICENCE").andExpect(status().isOk());
-        mvc.perform(get(ADMIN + "/" + employerId + "/document").session(signIn(ADMIN_EMAIL, ADMIN_PASSWORD).session()))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("application/pdf"))
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("inline")))
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("licence.pdf")));
-    }
 
     @Test
     void eachRoleOnlyReachesItsOwnPages() throws Exception {
@@ -268,7 +227,7 @@ class EmployerVerificationFlowTests {
         for (int i = 0; i < 3; i++) {
             Account employer = account("EMPLOYER");
             mvc.perform(saveProfile(employer, "Queue Shop " + i)).andExpect(status().isOk());
-            mine.add(idOf(upload(employer, png("licence.png"), "TRADE_LICENCE")).toString());
+            mine.add(idOf(submit(employer)).toString());
         }
 
         List<String> seen = new ArrayList<>();
@@ -347,9 +306,8 @@ class EmployerVerificationFlowTests {
                 .contentType(MediaType.APPLICATION_JSON).content(profileJson(name));
     }
 
-    private ResultActions upload(Account account, MockMultipartFile file, String documentType) throws Exception {
-        return mvc.perform(multipart(PROFILE + "/document").file(file).param("documentType", documentType)
-                .session(account.session()).with(csrf()));
+    private ResultActions submit(Account account) throws Exception {
+        return mvc.perform(post(PROFILE + "/submit").session(account.session()).with(csrf()));
     }
 
     private MockHttpServletRequestBuilder decide(Account admin, UUID employerId, String json) {

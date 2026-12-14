@@ -1,5 +1,4 @@
-import { licenceCode, parseCode } from '../documents/codes';
-import type { LicenceClass } from '../documents/types';
+import { parseCode } from '../documents/codes';
 import type { JobFormValues } from './schema';
 import { MAX_SKILLS, type JobDraft } from './types';
 
@@ -51,11 +50,6 @@ export function draftValues(
   const skills = [...new Set(draft.skills.map((skill) => (english ? skill.en : skill.bn)).filter(Boolean))];
   if (skills.length > 0) values.skills = skills.slice(0, MAX_SKILLS);
   const codes = draft.requiredDocuments.map(parseCode);
-  const licence = codes.find((code) => code?.kind === 'licence');
-  if (licence?.kind === 'licence') {
-    values.licenceClass = licence.licenceClass;
-    values.professionalLicence = licence.professional;
-  }
   if (values.occupation && codes.some((code) => code?.kind === 'certificate')) values.certificate = true;
   return values;
 }
@@ -65,16 +59,6 @@ export function withLine(draft: JobDraft, bn: string, en: string): JobDraft {
   const add = (text: string | null, line: string) => (text?.trim() ? `${text.trim()}\n${line}` : line);
   return { ...draft, descriptionBn: add(draft.descriptionBn, bn), descriptionEn: add(draft.descriptionEn, en) };
 }
-
-/** The driving licence the job needs (the answer to "Which licence?"); null: none. */
-export function withLicence(draft: JobDraft, licenceClass: LicenceClass | null, professional: boolean): JobDraft {
-  const others = draft.requiredDocuments.filter((code) => parseCode(code)?.kind !== 'licence');
-  return {
-    ...draft,
-    requiredDocuments: licenceClass ? [licenceCode(licenceClass, professional), ...others] : others,
-  };
-}
-
 
 /** Made-up sentences an employer might type: Banglish, Bangla and English. */
 export const EXAMPLES = [

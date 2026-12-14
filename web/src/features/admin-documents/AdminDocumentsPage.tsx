@@ -18,7 +18,6 @@ import {
   Card,
   Container,
   ErrorAlert,
-  FieldMessage,
   PageBanner,
   SelectField,
   Spinner,
@@ -29,13 +28,11 @@ import type { Messages } from '../../i18n/bn';
 import { formatDate, formatDay, formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { DocumentStatusBadge } from '../documents/DocumentCard';
-import { certificateCode, licenceCode, licenceParts, parseCode, useCodeLabel } from '../documents/codes';
+import { certificateCode, parseCode, useCodeLabel } from '../documents/codes';
 import {
-  LICENCE_CLASSES,
   QUEUE_STATUSES,
   type AdminDocument,
   type CredentialReading,
-  type LicenceClass,
   type QueueStatus,
 } from '../documents/types';
 import { useOccupations } from '../seeker-profile/api';
@@ -167,12 +164,9 @@ export function AdminDocumentsPage() {
 
 /** The starting values of the decision form: what the rules suggested, or what Gemini read. */
 function initialDecision(document: AdminDocument) {
-  const { classes, professional } = licenceParts(document.codes);
   const trade = document.codes.map(parseCode).find((code) => code?.kind === 'certificate');
   const readExpiry = document.reading?.expiryDate ?? '';
   return {
-    classes,
-    professional: classes.length > 0 ? professional : document.reading?.licenceType === 'PROFESSIONAL',
     trade: trade?.kind === 'certificate' ? trade.trade : '',
     expiresOn: document.expiresOn ?? (ISO_DAY.test(readExpiry) ? readExpiry : ''),
   };
@@ -191,42 +185,29 @@ function ReviewPanel({
   const language = i18n.resolvedLanguage ?? 'bn';
   const english = language === 'en';
   const label = useCodeLabel();
-  const decide = useDocumentDecision();
+  const decide = useDocumentDecision((result) => {
+    onDone(t(result.status === 'VERIFIED' ? 'adminDocuments.verified' : 'adminDocuments.rejected'));
+  });
   const occupations = useOccupations();
-  const isLicence = document.type === 'DRIVING_LICENCE';
   // A retake keeps the photo's address: the version makes the browser load the new one
   const photoUrl = document.fileUrl && `${document.fileUrl}?v=${encodeURIComponent(document.updatedAt)}`;
   const start = initialDecision(document);
-  const [classes, setClasses] = useState<LicenceClass[]>(start.classes);
-  const [professional, setProfessional] = useState(start.professional);
   const [trade, setTrade] = useState(start.trade);
   const [expiresOn, setExpiresOn] = useState(start.expiresOn);
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<{ codes?: string; expiry?: string; note?: string }>({});
 
   function codes(): string[] {
-    if (isLicence) return classes.map((licenceClass) => licenceCode(licenceClass, professional));
     return trade ? [certificateCode(trade)] : [];
-  }
-
-  function toggleClass(licenceClass: LicenceClass) {
-    setClasses((current) =>
-      current.includes(licenceClass) ? current.filter((item) => item !== licenceClass) : [...current, licenceClass],
-    );
-    setErrors((current) => ({ ...current, codes: undefined }));
   }
 
   function verify() {
     if (decide.isPending) return;
     const found: typeof errors = {};
     if (codes().length === 0) found.codes = t('adminDocuments.codesRequired');
-    if (isLicence && !expiresOn) found.expiry = t('adminDocuments.expiryRequired');
     setErrors(found);
     if (found.codes || found.expiry) return;
-    decide.mutate(
-      { id: document.id, decision: 'VERIFIED', note: note.trim() || null, codes: codes(), expiresOn: expiresOn || null },
-      { onSuccess: () => onDone(t('adminDocuments.verified')) },
-    );
+    decide.mutate({ id: document.id, decision: 'VERIFIED', note: note.trim() || null, codes: codes(), expiresOn: expiresOn || null });
   }
 
   function reject() {
@@ -235,10 +216,7 @@ function ReviewPanel({
       setErrors({ note: t('adminDocuments.noteRequired') });
       return;
     }
-    decide.mutate(
-      { id: document.id, decision: 'REJECTED', note: note.trim(), codes: [], expiresOn: null },
-      { onSuccess: () => onDone(t('adminDocuments.rejected')) },
-    );
+    decide.mutate({ id: document.id, decision: 'REJECTED', note: note.trim(), codes: [], expiresOn: null });
   }
 
   return (
@@ -334,7 +312,7 @@ function ReviewPanel({
       {document.note && (
         <Alert tone={document.status === 'REJECTED' ? 'error' : 'info'}>
           <p className="font-semibold">{t('adminDocuments.noteLabel')}</p>
-          <p>{document.note}</p>
+          <p>{document.note === "WRONG_TYPE" ? t("credential.reasons.WRONG_TYPE") : document.note}</p>
         </Alert>
       )}
 
@@ -343,36 +321,6 @@ function ReviewPanel({
           <h3 id="decision-heading" className="font-bold text-ink">
             {t('adminDocuments.decisionTitle')}
           </h3>
-          {isLicence ? (
-            <div className="space-y-3">
-              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-ink">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-brand"
-                  checked={professional}
-                  onChange={(event) => setProfessional(event.target.checked)}
-                />
-                {t('adminDocuments.professional')}
-              </label>
-              <fieldset>
-                <legend className="mb-1.5 text-sm font-semibold text-ink">{t('adminDocuments.classesLabel')}</legend>
-                <div className="flex flex-wrap gap-x-4">
-                  {LICENCE_CLASSES.map((licenceClass) => (
-                    <label key={licenceClass} className="flex min-h-11 items-center gap-2 text-sm text-ink">
-                      <input
-                        type="checkbox"
-                        className="size-5 accent-brand"
-                        checked={classes.includes(licenceClass)}
-                        onChange={() => toggleClass(licenceClass)}
-                      />
-                      {t(`credential.classes.${licenceClass}`)}
-                    </label>
-                  ))}
-                </div>
-                {errors.codes && <FieldMessage>{errors.codes}</FieldMessage>}
-              </fieldset>
-            </div>
-          ) : (
             <SelectField
               label={t('adminDocuments.tradeLabel')}
               className="sm:max-w-sm"
@@ -390,11 +338,10 @@ function ReviewPanel({
                 </option>
               ))}
             </SelectField>
-          )}
           <TextField
             type="date"
             label={t('adminDocuments.expiresOn')}
-            optional={isLicence ? undefined : t('common.optional')}
+            optional={t('common.optional')}
             className="sm:max-w-xs"
             value={expiresOn}
             error={errors.expiry}
@@ -473,7 +420,6 @@ function ReadingTable({ reading }: { reading: CredentialReading }) {
     { key: 'holderNameLatin', value: reading.holderNameLatin },
     { key: 'number', value: reading.number, sure: confidence?.number },
     { key: 'category', value: reading.category, sure: confidence?.category },
-    { key: 'licenceType', value: t(`adminDocuments.licenceTypes.${reading.licenceType}`) },
     { key: 'issueDate', value: formatDay(reading.issueDate, language) || reading.issueDate, sure: confidence?.issueDate },
     { key: 'expiryDate', value: formatDay(reading.expiryDate, language) || reading.expiryDate, sure: confidence?.expiryDate },
   ];

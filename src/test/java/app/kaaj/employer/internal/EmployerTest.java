@@ -23,7 +23,7 @@ class EmployerTest {
 
     static Employer pending() {
         Employer employer = Employer.create(UUID.randomUUID(), details("Karim Transport"), NOW);
-        employer.attachDocument("document-a.pdf", "licence.pdf", Employer.DocumentType.TRADE_LICENCE, NOW);
+        employer.submit(NOW);
         return employer;
     }
 
@@ -31,7 +31,7 @@ class EmployerTest {
     void aNewProfileIsUnverifiedAndOnlyMissesTheDocument() {
         Employer employer = Employer.create(UUID.randomUUID(), details("  Karim Transport "), NOW);
         assertThat(employer.getVerificationStatus()).isEqualTo(VerificationStatus.UNVERIFIED);
-        assertThat(employer.missingForReview()).containsExactly("document");
+        assertThat(employer.missingForReview()).isEmpty();
         assertThat(employer.getName()).isEqualTo("Karim Transport");
         assertThat(employer.getContactPhone()).isEqualTo("01712345678");
         assertThat(employer.getTrustScore()).isEqualTo(Employer.TRUST_UNVERIFIED);
@@ -93,21 +93,11 @@ class EmployerTest {
         assertThat(employer.toSummary().verified()).isFalse();
     }
 
-    @Test
-    void aNewDocumentAfterApprovalNeedsAnotherReviewAndReturnsTheOldKey() {
-        Employer employer = pending();
-        employer.approve(ADMIN, null, NOW);
-        String replaced = employer.attachDocument("document-b.pdf", "nid.pdf", Employer.DocumentType.NATIONAL_ID, NOW);
-        assertThat(replaced).isEqualTo("document-a.pdf");
-        assertThat(employer.getVerificationStatus()).isEqualTo(VerificationStatus.PENDING);
-        assertThat(employer.getDocumentType()).isEqualTo(Employer.DocumentType.NATIONAL_ID);
-    }
 
     @Test
     void refusedMoves() {
         Employer unverified = Employer.create(UUID.randomUUID(), details("Karim Transport"), NOW);
         assertThatThrownBy(() -> unverified.approve(ADMIN, null, NOW)).hasMessage("employer.status.invalid-move");
-        assertThatThrownBy(() -> unverified.submit(NOW)).hasMessage("employer.incomplete");   // no document yet
 
         Employer pending = pending();
         assertThatThrownBy(() -> pending.submit(NOW)).hasMessage("employer.already-pending");

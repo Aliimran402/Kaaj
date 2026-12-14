@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi, renderApp, seeker } from '../../test/utils';
-import { reviewLicence, unreadCertificate } from '../documents/testData';
+import { reviewCertificate, unreadCertificate } from '../documents/testData';
 import type { AdminDocument } from '../documents/types';
 import { adminUser } from '../employer-profile/testData';
 import { taxonomyApi } from '../seeker-profile/testData';
@@ -16,15 +16,15 @@ function api(extra = {}) {
     ...taxonomyApi,
     [`GET ${ADMIN}?status=NEEDS_REVIEW&size=20`]: {
       status: 200,
-      body: { items: [reviewLicence, unreadCertificate], nextCursor: null },
+      body: { items: [reviewCertificate, unreadCertificate], nextCursor: null },
     },
     [`GET ${ADMIN}/counts`]: {
       status: 200,
       body: { PENDING: 0, VERIFIED: 4, NEEDS_REVIEW: 2, REJECTED: 1, EXPIRED: 0 },
     },
-    [decisionUrl(reviewLicence.id)]: (body) => ({
+    [decisionUrl(reviewCertificate.id)]: (body) => ({
       status: 200,
-      body: { ...reviewLicence, status: (body as { decision: string }).decision },
+      body: { ...reviewCertificate, status: (body as { decision: string }).decision },
     }),
     [decisionUrl(unreadCertificate.id)]: (body) => ({
       status: 200,
@@ -47,15 +47,15 @@ describe('AdminDocumentsPage', () => {
     expect(await screen.findByRole('button', { name: 'To review (2)' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(await screen.findByRole('button', { name: /Md\. Rahim Mia/ }));
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Driving licence' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Private training certificate' })).toBeInTheDocument();
     expect(screen.getByText("The name on the document doesn't match your profile.")).toBeInTheDocument();
     expect(screen.getByText('Name match: 62%')).toBeInTheDocument();
     expect(screen.getByText('KARIM UDDIN')).toBeInTheDocument();
     expect(screen.getByText('96% sure')).toBeInTheDocument();
     expect(screen.getByText('rahim@example.com')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'licence.jpg' })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'course.jpg' })).toHaveAttribute(
       'src',
-      `${reviewLicence.fileUrl}?v=${encodeURIComponent(reviewLicence.updatedAt)}`,
+      `${reviewCertificate.fileUrl}?v=${encodeURIComponent(reviewCertificate.updatedAt)}`,
     );
   });
 
@@ -66,18 +66,18 @@ describe('AdminDocumentsPage', () => {
     const { user } = renderApp('/admin/documents');
     expect(await screen.findByText('Nothing here.')).toBeInTheDocument();
 
-    items = [reviewLicence];
+    items = [reviewCertificate];
     await vi.advanceTimersByTimeAsync(QUEUE_REFRESH_MS);
     await user.click(await screen.findByRole('button', { name: /Md\. Rahim Mia/ }));
-    const photo = screen.getByRole('img', { name: 'licence.jpg' }).getAttribute('src');
+    const photo = screen.getByRole('img', { name: 'course.jpg' }).getAttribute('src');
     await user.click(screen.getByRole('button', { name: 'The name does not match your profile' }));
 
     // The job seeker retakes the photo: the same document, a new version
-    items = [{ ...reviewLicence, updatedAt: '2026-11-30T10:05:00Z' }];
+    items = [{ ...reviewCertificate, updatedAt: '2026-11-30T10:05:00Z' }];
     await vi.advanceTimersByTimeAsync(QUEUE_REFRESH_MS);
 
     await waitFor(() =>
-      expect(screen.getByRole('img', { name: 'licence.jpg' }).getAttribute('src')).not.toBe(photo),
+      expect(screen.getByRole('img', { name: 'course.jpg' }).getAttribute('src')).not.toBe(photo),
     );
     expect(screen.getByRole('textbox')).toHaveValue(''); // the half-written decision was about the old photo
   });
@@ -87,16 +87,14 @@ describe('AdminDocumentsPage', () => {
     const { user } = renderApp('/admin/documents');
     await user.click(await screen.findByRole('button', { name: /Md\. Rahim Mia/ }));
 
-    expect(screen.getByRole('checkbox', { name: 'Professional licence' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Light vehicle' })).toBeChecked();
-    expect(screen.getByLabelText('Last valid day')).toHaveValue('2028-11-30');
+    expect(screen.getByLabelText(/Last valid day/)).toHaveValue('2028-11-30');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
 
     expect(await screen.findByText('Verified. The job seeker now has the badge.')).toBeInTheDocument();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       decision: 'VERIFIED',
       note: null,
-      codes: ['DRIVING_PRO_LIGHT'],
+      codes: ['CERT:pickup-driver'],
       expiresOn: '2028-11-30',
     });
   });

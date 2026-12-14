@@ -18,11 +18,11 @@ class EmbeddingTextTest {
     @Test
     void aProfileBecomesOccupationSkillsDocumentsAndShiftWithoutNameOrPlace() {
         SeekerSummary rahim = Personas.rahim();
-        String text = texts.profile(rahim, codes("DRIVING_PRO_LIGHT"));
+        String text = texts.profile(rahim, codes("CERT:pickup-driver"));
 
         assertThat(text).isEqualTo("Occupation: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার (5 years)."
                 + " Skills: Light vehicle driving / হালকা যান চালানো, Route knowledge – Dhaka / রুট জ্ঞান – ঢাকা."
-                + " Documents: professional light vehicle driving licence / পেশাদার হালকা যানের ড্রাইভিং লাইসেন্স."
+                + " Documents: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার certificate / সনদ."
                 + " Shift: day / দিন. Job type: full time / ফুল টাইম.");
         assertThat(text).doesNotContain(rahim.fullName(), "Rahim", "Tongi", "18000", "18,000");
     }
@@ -44,7 +44,7 @@ class EmbeddingTextTest {
 
         assertThat(text).startsWith("Job: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার. Title: Pickup driver / পিকআপ চালক.")
                 .contains(" Skills: Light vehicle driving / হালকা যান চালানো, Heavy vehicle driving / ভারী যান চালানো.")
-                .contains(" Documents: professional light vehicle driving licence / পেশাদার হালকা যানের ড্রাইভিং লাইসেন্স.")
+                .contains(" Documents: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার certificate / সনদ.")
                 .contains(" Experience: 2 years. Shift: day / দিন. Job type: full time / ফুল টাইম.")
                 .contains(" Duties: Drive our pickup between Tongi and Uttara.")
                 .doesNotContain("01712", "345678", "example.com");
@@ -75,8 +75,6 @@ class EmbeddingTextTest {
 
     @Test
     void documentsAreWrittenInWords() {
-        assertThat(texts.document(new app.kaaj.shared.DocumentCode("DRIVING_MOTORCYCLE")))
-                .isEqualTo("motorcycle driving licence / মোটরসাইকেলের ড্রাইভিং লাইসেন্স");
         assertThat(texts.document(new app.kaaj.shared.DocumentCode("CERT:cook"))).isEqualTo("Cook / বাবুর্চি certificate / সনদ");
     }
 

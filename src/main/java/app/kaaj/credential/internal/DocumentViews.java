@@ -43,7 +43,7 @@ final class DocumentViews {
         }
     }
 
-    /** One "Verified Skill/Licence" badge, for the profile page. */
+    /** One "Verified skill" badge, for the profile page. */
     record BadgeView(UUID documentId, DocumentType type, List<String> codes, String category, LocalDate expiresOn) {
 
         static BadgeView of(CredentialBadge badge) {

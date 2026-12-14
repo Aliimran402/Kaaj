@@ -65,11 +65,8 @@ export function useNotificationText() {
         };
       case 'DOCUMENT_EXPIRING': {
         const date = formatDay(p.expiresOn, language);
-        const licence = (p.codes ?? []).some((code) => code.startsWith('DRIVING_'));
         return {
-          title: licence
-            ? t('messaging.notifications.text.expiringLicence', { date })
-            : t('messaging.notifications.text.expiringCertificate', { date }),
+          title: t('messaging.notifications.text.expiringCertificate', { date }),
           detail: t('messaging.notifications.text.expiringHint'),
         };
       }

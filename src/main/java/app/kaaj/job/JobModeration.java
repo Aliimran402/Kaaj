@@ -22,6 +22,7 @@ public interface JobModeration {
     String SCREENING_BLOCKED = "SCREENING_BLOCKED";  // it asks job seekers for money
     String REPORTED = "REPORTED";                    // reports took it out of search until an admin decides
     String REMOVED = "REMOVED";                      // an admin removed it as a scam
+    String EMPLOYER_SUSPENDED = "EMPLOYER_SUSPENDED"; // an admin suspended the employer: offline until reactivated
 
     Optional<JobContent> content(UUID jobId);
 

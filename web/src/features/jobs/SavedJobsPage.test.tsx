@@ -27,7 +27,7 @@ function savedApi(start: SavedJob[]) {
 }
 
 describe('SavedJobsPage', () => {
-  it('lists the saved jobs, and marks the ones that were paused or closed', async () => {
+  it('lists the saved jobs, and marks the ones that were paused or closed (their pages still open)', async () => {
     savedApi([
       savedJob(pickupJob, 'OPEN', 1),
       savedJob(nightGuardJob, 'PAUSED', 2),
@@ -46,12 +46,23 @@ describe('SavedJobsPage', () => {
 
     expect(within(cards[1]).getByText('Paused')).toBeInTheDocument();
     expect(within(cards[1]).getByText(/paused this post for now/)).toBeInTheDocument();
-    expect(within(cards[1]).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(cards[1]).getByRole('link')).toHaveAttribute('href', `/jobs/${nightGuardJob.id}`);
 
     expect(within(cards[2]).getByText('Closed')).toBeInTheDocument();
     expect(within(cards[2]).getByText(/no longer takes applications/)).toBeInTheDocument();
-    expect(within(cards[2]).getByText('Welder')).toBeInTheDocument();
-    expect(within(cards[2]).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(cards[2]).getByRole('link', { name: 'Welder' })).toHaveAttribute('href', `/jobs/${welderJob.id}`);
+  });
+
+  it("doesn't link a post held for review or blocked, whose page isn't shown", async () => {
+    savedApi([savedJob(nightGuardJob, 'PAUSED', 1, false), savedJob(welderJob, 'CLOSED', 2, false)]);
+    renderApp('/seeker/saved-jobs');
+
+    const list = await screen.findByRole('list', { name: 'Saved jobs' });
+    const cards = within(list).getAllByRole('article');
+    expect(within(cards[0]).getByText('Paused')).toBeInTheDocument();
+    expect(within(cards[0]).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(cards[1]).getByText('Welder')).toBeInTheDocument();
+    expect(within(cards[1]).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('removes a job with its bookmark', async () => {

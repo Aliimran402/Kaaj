@@ -44,7 +44,7 @@ final class Personas {
     /** Karim Transport's pickup driver post in Uttara: Tk 16,000–20,000 a month, 2 years, a professional licence. */
     static JobSummary pickupJob() {
         return job("pickup-driver", "পিকআপ চালক", "Pickup driver",
-                List.of("Light vehicle driving", "Heavy vehicle driving"), 2, List.of("DRIVING_PRO_LIGHT"), 20_000,
+                List.of("Light vehicle driving", "Heavy vehicle driving"), 2, List.of("CERT:pickup-driver"), 20_000,
                 WorkShift.DAY, UTTARA_LAT, UTTARA_LNG);
     }
 

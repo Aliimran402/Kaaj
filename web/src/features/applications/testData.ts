@@ -39,6 +39,7 @@ export const shortlisted: MyApplication = {
     wageMax: 20000,
     wagePeriod: 'MONTHLY',
     state: 'OPEN',
+    viewable: true,
   },
   canWithdraw: true,
   canApplyAgain: false,

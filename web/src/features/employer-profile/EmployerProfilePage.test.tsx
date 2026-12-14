@@ -14,15 +14,14 @@ describe('EmployerProfilePage', () => {
     const { calls } = mockApi({
       ...ME,
       'GET /api/v1/employer/profile': { status: 404, body: { status: 404, code: 'employer.profile.missing' } },
+      'POST /api/v1/employer/profile/submit': { status: 200, body: pendingProfile },
       'PUT /api/v1/employer/profile': (body) => ({ status: 200, body: { ...unverifiedProfile, ...(body as object) } }),
     });
     const { user } = renderApp('/employer/profile');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Your business information' })).toBeInTheDocument();
-    expect(await screen.findByText('Save your business information first, then upload the document.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Choose file' })).toBeDisabled();
 
-    await user.type(screen.getByLabelText('Business name'), 'Karim Transport');
+    await user.type(await screen.findByLabelText('Business name'), 'Karim Transport');
     await user.selectOptions(screen.getByLabelText('Business type'), 'COMPANY');
     await user.type(screen.getByLabelText('Address'), 'Station Road, Tongi');
     await user.type(screen.getByLabelText('Contact person'), 'Md. Karim');
@@ -42,7 +41,8 @@ describe('EmployerProfilePage', () => {
       latitude: null,
       longitude: null,
     });
-    expect(screen.getByRole('button', { name: 'Choose file' })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Submit profile for review" }));
+    expect(await screen.findAllByText("Under review")).not.toHaveLength(0);
   });
 
   it('shows what is wrong next to each field and sends nothing', async () => {
@@ -55,55 +55,6 @@ describe('EmployerProfilePage', () => {
     expect(screen.getAllByText('This field is required.')).toHaveLength(3); // address, contact person, phone
     expect(screen.getByLabelText('Business name')).toHaveAttribute('aria-invalid', 'true');
     expect(calls.some((call) => call.method === 'PUT')).toBe(false);
-  });
-
-  it('uploads the trade licence, and the panel shows the profile is under review', async () => {
-    const { calls } = mockApi({
-      ...ME,
-      'GET /api/v1/employer/profile': { status: 200, body: unverifiedProfile },
-      'POST /api/v1/employer/profile/document': { status: 200, body: pendingProfile },
-    });
-    const { user } = renderApp('/employer/profile');
-
-    expect(await screen.findByTestId('verification-banner')).toHaveTextContent('Not verified');
-    await user.upload(screen.getByTestId('file-input'), new File(['%PDF-1.7'], 'licence.pdf', { type: 'application/pdf' }));
-
-    expect(await screen.findByText('Document uploaded. An admin will check it soon.')).toBeInTheDocument();
-    expect(screen.getByTestId('verification-banner')).toHaveTextContent('Under review');
-    const upload = calls.find((call) => call.url === '/api/v1/employer/profile/document');
-    expect(upload).toBeDefined();
-    const form = upload?.rawBody;
-    expect(form).toBeInstanceOf(FormData);
-    expect((form as FormData).get('documentType')).toBe('TRADE_LICENCE');
-    expect(((form as FormData).get('file') as File).name).toBe('licence.pdf');
-    expect(upload?.headers.get('Content-Type')).toBeNull(); // the browser adds the multipart boundary itself
-  });
-
-  it('refuses a file over 3 MB before uploading it', async () => {
-    const { calls } = mockApi({ ...ME, 'GET /api/v1/employer/profile': { status: 200, body: unverifiedProfile } });
-    const { user } = renderApp('/employer/profile');
-
-    const big = new File([new Uint8Array(3 * 1024 * 1024 + 1)], 'big.pdf', { type: 'application/pdf' });
-    await user.upload(await screen.findByTestId('file-input'), big);
-
-    expect(await screen.findByText('The file is larger than 3 MB.')).toBeInTheDocument();
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
-  });
-
-  it('shows the server message when the server refuses the file', async () => {
-    mockApi({
-      ...ME,
-      'GET /api/v1/employer/profile': { status: 200, body: unverifiedProfile },
-      'POST /api/v1/employer/profile/document': {
-        status: 400,
-        body: { status: 400, code: 'file.wrong-type', detail: 'Only PDF, JPG or PNG files can be uploaded.' },
-      },
-    });
-    const { user } = renderApp('/employer/profile');
-
-    await user.upload(await screen.findByTestId('file-input'), new File(['MZ'], 'licence.png', { type: 'image/png' }));
-
-    expect(await screen.findByText('Only PDF, JPG or PNG files can be uploaded.')).toBeInTheDocument();
   });
 
   it('is only for employers', async () => {

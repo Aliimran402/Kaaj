@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mockApi, renderApp } from '../../test/utils';
 import { employerUser } from '../employer-profile/testData';
 import { EXAMPLES } from './draft';
-import { liveJob, pickupDraft, TAXONOMY, verifiedProfile } from './testData';
+import { draftJob, liveJob, pickupDraft, TAXONOMY, verifiedProfile } from './testData';
 import type { JobDraft } from './types';
 
 vi.mock('../../components/MapPicker', () => ({ MapPicker: () => <div data-testid="map" /> }));
@@ -16,6 +16,7 @@ function api(draft: (body: unknown) => { status: number; body?: unknown }) {
     'GET /api/v1/employer/profile': { status: 200, body: verifiedProfile },
     ...TAXONOMY,
     [`GET /api/v1/employer/jobs/${liveJob.id}`]: { status: 200, body: liveJob },
+    [`GET /api/v1/employer/jobs/${draftJob.id}`]: { status: 200, body: draftJob },
     [DRAFTS]: draft,
   });
 }
@@ -44,9 +45,7 @@ describe('The job-post assistant on "Post a job"', () => {
     await user.click(within(draft).getByRole('button', { name: 'Weekly holiday: Friday.' }));
     expect(within(draft).getByText('We need 2 pickup drivers in Tongi. Weekly holiday: Friday.')).toBeInTheDocument();
     expect(within(draft).getByText('টঙ্গীতে ২ জন পিকআপ ড্রাইভার দরকার। সাপ্তাহিক ছুটি: শুক্রবার।')).toBeInTheDocument();
-    await user.click(within(draft).getByRole('button', { name: 'Light vehicle' }));
-    expect(within(draft).getByText('Professional driving licence · Light vehicle')).toBeInTheDocument();
-    expect(within(draft).getAllByText('Added to the draft')).toHaveLength(2);
+    expect(within(draft).getAllByText('Added to the draft')).toHaveLength(1);
     // The rule finding, in plain words
     expect(within(draft).getByText('The working day is longer than 8 hours. Say how overtime is paid.')).toBeInTheDocument();
 
@@ -63,7 +62,7 @@ describe('The job-post assistant on "Post a job"', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByLabelText('Area')).toHaveValue('Tongi');
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByLabelText('Driving licence')).toHaveValue('LIGHT');
+    expect(await screen.findByRole('checkbox', { name: /Ask for a certificate/ })).not.toBeChecked();
     expect(screen.getByRole('button', { name: /Light vehicle driving/ })).toBeInTheDocument();
   });
 
@@ -100,11 +99,27 @@ describe('The job-post assistant on "Post a job"', () => {
     expect(screen.queryByRole('region', { name: 'The draft' })).not.toBeInTheDocument();
   });
 
-  it('is offered for a new post only, not when editing one', async () => {
+  it('is not offered when editing a post that was submitted', async () => {
     api(() => ({ status: 200, body: pickupDraft }));
     renderApp(`/employer/jobs/${liveJob.id}/edit`);
 
     expect(await screen.findByLabelText('Job title')).toHaveValue('পিকআপ ড্রাইভার');
     expect(screen.queryByRole('heading', { name: 'Write the post with the assistant' })).not.toBeInTheDocument();
+  });
+
+  it('helps finish a saved draft: the draft fills the fields it has, the rest stays', async () => {
+    api(() => ({ status: 200, body: pickupDraft }));
+    const { user } = renderApp(`/employer/jobs/${draftJob.id}/edit`);
+
+    expect(await screen.findByLabelText('Job title')).toHaveValue('ওয়েল্ডার');
+    expect(screen.getByRole('heading', { name: 'Write the post with the assistant' })).toBeInTheDocument();
+    await screen.findByRole('option', { name: 'Pickup / truck driver' });
+    await user.type(screen.getByLabelText('The job in one sentence'), EXAMPLES[0]);
+    await user.click(screen.getByRole('button', { name: 'Write the draft' }));
+    await user.click(await screen.findByRole('button', { name: 'Use this draft' }));
+
+    expect(await screen.findByText(/The draft is in the form/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Job title')).toHaveValue('পিকআপ ড্রাইভার');
+    expect(screen.getByLabelText('Job category')).toHaveValue('pickup-driver');
   });
 });

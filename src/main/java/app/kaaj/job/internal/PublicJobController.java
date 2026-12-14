@@ -22,7 +22,7 @@ class PublicJobController {
 
     @GetMapping("/api/v1/jobs/{id}")
     PublicJobView one(@PathVariable UUID id) {
-        Job job = jobs.getLive(id);
-        return PublicJobView.of(job, jobs.employer(job.getEmployerId()).orElse(null));
+        JobService.PublicPost post = jobs.getPublic(id);
+        return PublicJobView.of(post.job(), post.state(), jobs.employer(post.job().getEmployerId()).orElse(null));
     }
 }

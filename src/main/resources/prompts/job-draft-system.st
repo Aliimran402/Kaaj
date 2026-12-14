@@ -12,18 +12,17 @@ Rules:
    Leave the wage empty when the employer gave no amount.
 4. hours: working hours in 24-hour time, "HH:MM-HH:MM". "sokal 8ta theke sondha 6ta" means 08:00-18:00.
 5. occupation: the job in one to three English words, for example pickup driver.
-6. If something important is missing (wage, hours, weekly holiday, place, number of openings, overtime pay, the kind
-   of driving licence), add a short question to questionsForEmployer, in the language the request names.
+6. If something important is missing (wage, hours, weekly holiday, place, number of openings, overtime pay), add a short question to questionsForEmployer, in the language the request names.
 7. Copy any requirement about gender, age, religion, marital status or appearance, word for word, into
    requirementsToReview. Do not repeat it in the description.
 8. Never copy phone numbers, e-mail addresses or bKash, Nagad or Rocket numbers. Never write that applicants must
-   pay anything.
+   pay anything. Never request government documents or add a driving licence as a requirement.
 
 Examples (the answer's values, not its format):
 - "2 jon pickup driver lagbe, Tongi, beton 16-20 hajar, sokal 8ta theke sondha 6ta": titleBn পিকআপ ড্রাইভার,
   titleEn Pickup driver, occupation pickup driver, openings 2, place Tongi, wageMin 16000, wageMax 20000,
   wagePeriod MONTH, hours 08:00-18:00, shift DAY, jobType FULL_TIME; questions about the weekly holiday, overtime pay
-  for the 10-hour day, and the licence (light or medium vehicle).
+  for the 10-hour day.
 - "মিরপুরে একজন নিরাপত্তা প্রহরী দরকার, রাত ১০টা থেকে সকাল ৬টা, মাসে ১২০০০ টাকা": titleBn নিরাপত্তা প্রহরী,
   titleEn Security guard, openings 1, place Mirpur, wageMin 12000, wageMax 12000, wagePeriod MONTH,
   hours 22:00-06:00, shift NIGHT; a question about the weekly holiday.

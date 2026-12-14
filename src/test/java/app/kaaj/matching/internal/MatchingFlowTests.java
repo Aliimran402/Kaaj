@@ -106,14 +106,14 @@ class MatchingFlowTests {
         Account karim = account("EMPLOYER");
         UUID business = employer(karim, "Karim Transport", true);
         UUID pickup = job(business, "pickup-driver", "Pickup driver", "{\"Light vehicle driving\",\"Heavy vehicle driving\"}",
-                "{DRIVING_PRO_LIGHT}", 20_000, "DAY", TONGI.east(4), 2, "PUBLISHED");
+                "{CERT:pickup-driver}", 20_000, "DAY", TONGI.east(4), 2, "PUBLISHED");
         UUID carDriver = job(business, "car-driver", "Private car driver", "{\"Light vehicle driving\"}", "{}", 18_000,
                 "DAY", TONGI.east(8), null, "PUBLISHED");
         UUID cook = job(business, "cook", "Cook", "{\"Bangladeshi cooking\"}", "{}", 15_000, "DAY", TONGI.east(3), null,
                 "PUBLISHED");
         UUID tooFar = job(business, "pickup-driver", "Pickup driver, Narsingdi", "{}", "{}", 22_000, "DAY",
                 TONGI.east(30), null, "PUBLISHED");
-        UUID heavy = job(business, "pickup-driver", "Truck driver", "{}", "{DRIVING_PRO_HEAVY}", 25_000, "DAY",
+        UUID heavy = job(business, "pickup-driver", "Truck driver", "{}", "{CERT:truck-driver}", 25_000, "DAY",
                 TONGI.east(2), null, "PUBLISHED");
         UUID closed = job(business, "pickup-driver", "Pickup driver (filled)", "{}", "{}", 20_000, "DAY",
                 TONGI.east(1), null, "CLOSED");
@@ -121,7 +121,7 @@ class MatchingFlowTests {
                 TONGI.east(1), null, "PUBLISHED");
 
         Account rahim = seeker("Rahim Uddin", "pickup-driver", DRIVING, 5, TONGI, 18_000, "[\"DAY\"]");
-        verifiedDocument(rahim, "DRIVING_PRO_LIGHT");
+        verifiedDocument(rahim, "CERT:pickup-driver");
         apply(rahim, appliedTo).andExpect(status().isCreated());
         embeddings.refreshProfile(rahim.id());
         embeddings.refreshJobs(List.of(pickup, carDriver, cook, tooFar, heavy, closed, appliedTo));
@@ -136,7 +136,7 @@ class MatchingFlowTests {
                 .andExpect(jsonPath("$.items[*].job.id", contains(pickup.toString(), carDriver.toString(),
                         cook.toString())))
                 .andExpect(jsonPath("$.items[0].score", greaterThan(0.8)))
-                .andExpect(jsonPath("$.items[0].reasons[0].code").value("LICENCE_OK"))
+                .andExpect(jsonPath("$.items[0].reasons[0].code").value("CERTIFICATE_OK"))
                 .andExpect(jsonPath("$.items[0].reasons[*].code",
                         hasItems("SKILLS_MATCH", "NEAR_HOME", "WAGE_OK", "EXPERIENCE_OK", "SHIFT_OK", "VERIFIED_EMPLOYER")))
                 .andExpect(jsonPath("$.items[0].reasons[?(@.code == 'SKILLS_MATCH')].values.matched", contains(1)))
@@ -145,7 +145,7 @@ class MatchingFlowTests {
                 .andExpect(jsonPath("$.items[0].job.distanceKm").value(4.0))
                 .andExpect(jsonPath("$.items[0].job.employer.verified").value(true))
                 .andExpect(jsonPath("$.items[2].score", lessThan(0.6)))
-                // The truck driver's post asks for a heavy licence Rahim hasn't verified
+                // Rahim has a pickup driving certificate. The truck post requires truck training.
                 .andExpect(jsonPath("$.needDocuments").value(1))
                 .andExpect(jsonPath("$.nextCursor").doesNotExist());
     }
@@ -238,14 +238,14 @@ class MatchingFlowTests {
     @Test
     void aNewPostIsAnnouncedOnceToTheJobSeekersItSuits() throws Exception {
         Account rahim = seeker("Abdur Rahim", "pickup-driver", DRIVING, 5, SYLHET, 18_000, "[\"DAY\"]");
-        verifiedDocument(rahim, "DRIVING_PRO_LIGHT");
+        verifiedDocument(rahim, "CERT:pickup-driver");
         Account cook = seeker("Rina Begum", "cook", "[\"Bangladeshi cooking\"]", 4, SYLHET.east(1), 12_000, "[\"DAY\"]");
         Account farAway = seeker("Kamal Hossain", "pickup-driver", DRIVING, 5, SYLHET.east(50), 18_000, "[\"DAY\"]");
-        verifiedDocument(farAway, "DRIVING_PRO_LIGHT");
+        verifiedDocument(farAway, "CERT:pickup-driver");
         for (Account person : List.of(rahim, cook, farAway)) embeddings.refreshProfile(person.id());
 
         UUID business = employer(account("EMPLOYER"), "Sylhet Tea Transport", true);
-        UUID post = job(business, "pickup-driver", "Pickup driver", "{\"Light vehicle driving\"}", "{DRIVING_PRO_LIGHT}",
+        UUID post = job(business, "pickup-driver", "Pickup driver", "{\"Light vehicle driving\"}", "{CERT:pickup-driver}",
                 20_000, "DAY", SYLHET.east(3), 2, "PUBLISHED");
 
         assertThat(embeddings.refreshJob(post)).isEqualTo(Embeddings.Outcome.EMBEDDED);
@@ -279,7 +279,7 @@ class MatchingFlowTests {
         Account karim = account("EMPLOYER");
         UUID business = employer(karim, "Khulna Fish Transport", true);
         UUID post = job(business, "pickup-driver", "Pickup driver", "{\"Light vehicle driving\",\"Heavy vehicle driving\"}",
-                "{DRIVING_PRO_LIGHT}", 20_000, "DAY", KHULNA.east(4), 2, "PUBLISHED");
+                "{CERT:pickup-driver}", 20_000, "DAY", KHULNA.east(4), 2, "PUBLISHED");
 
         // Everyone applies; Rahim last, so "best match" and "applied first" differ
         Account sumon = seeker("Sumon Ali", "cook", "[\"Bangladeshi cooking\"]", 1, KHULNA.east(40), 25_000,
@@ -288,7 +288,7 @@ class MatchingFlowTests {
                 "[\"DAY\"]");
         Account mina = seeker("Mina Akter", "pickup-driver", DRIVING, 3, KHULNA, 18_000, "[\"DAY\"]");
         Account rahim = seeker("Rahim Uddin", "pickup-driver", DRIVING, 5, KHULNA, 18_000, "[\"DAY\"]");
-        verifiedDocument(rahim, "DRIVING_PRO_LIGHT");
+        verifiedDocument(rahim, "CERT:pickup-driver");
         UUID sumonApplication = idOf(apply(sumon, post).andExpect(status().isCreated()));
         idOf(apply(babul, post).andExpect(status().isCreated()));
         UUID minaApplication = idOf(apply(mina, post).andExpect(status().isCreated()));
@@ -307,10 +307,10 @@ class MatchingFlowTests {
                         contains("Rahim Uddin", "Babul Mia", "Sumon Ali", "Mina Akter")))
                 .andExpect(jsonPath("$.items[0].applicationId").value(rahimApplication.toString()))
                 .andExpect(jsonPath("$.items[0].match.score", greaterThan(0.8)))
-                .andExpect(jsonPath("$.items[0].match.reasons[0].code").value("LICENCE_OK"))
+                .andExpect(jsonPath("$.items[0].match.reasons[0].code").value("CERTIFICATE_OK"))
                 .andExpect(jsonPath("$.items[0].match.matchedSkills", contains("Light vehicle driving")))
                 .andExpect(jsonPath("$.items[0].match.gaps[*].code", contains("MISSING_SKILL")))
-                .andExpect(jsonPath("$.items[0].badges[0].codes", contains("DRIVING_PRO_LIGHT")))
+                .andExpect(jsonPath("$.items[0].badges[0].codes", contains("CERT:pickup-driver")))
                 .andExpect(jsonPath("$.items[0].applicant.fullName").value("Rahim Uddin"))
                 .andExpect(jsonPath("$.items[0].applicant.phone").doesNotExist())
                 .andExpect(jsonPath("$.items[2].match.gaps[*].code",
@@ -336,7 +336,7 @@ class MatchingFlowTests {
         mvc.perform(get("/api/v1/employer/applications/" + rahimApplication + "/match").session(karim.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPLIED"))
-                .andExpect(jsonPath("$.match.reasons[*].code", hasItems("LICENCE_OK", "EXPERIENCE_OK", "NEAR_HOME")))
+                .andExpect(jsonPath("$.match.reasons[*].code", hasItems("CERTIFICATE_OK", "EXPERIENCE_OK", "NEAR_HOME")))
                 .andExpect(jsonPath("$.match.reasons[?(@.code == 'EXPERIENCE_OK')].values.years", contains(5)))
                 .andExpect(jsonPath("$.match.gaps[0].values.skill").value("Heavy vehicle driving"));
 
@@ -494,11 +494,11 @@ class MatchingFlowTests {
                 .andExpect(status().isOk());
     }
 
-    /** A verified licence or certificate (M1-1), written straight into the database. */
+    /** A verified private training certificate (M1-1), written straight into the database. */
     private void verifiedDocument(Account seeker, String code) {
         jdbc.sql("""
                         INSERT INTO seeker_document (user_id, doc_type, codes, status, checked_at, expires_on)
-                        VALUES (:user, 'DRIVING_LICENCE', CAST(:codes AS text[]), 'VERIFIED', now(),
+                        VALUES (:user, 'PRIVATE_TRAINING_CERT', CAST(:codes AS text[]), 'VERIFIED', now(),
                                 current_date + 365)""")
                 .param("user", seeker.id()).param("codes", "{" + code + "}").update();
     }

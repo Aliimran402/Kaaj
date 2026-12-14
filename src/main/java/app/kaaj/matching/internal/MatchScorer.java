@@ -41,7 +41,7 @@ class MatchScorer {
 
     /** Why a post suits a person: the frontend turns each code and its values into words. */
     enum ReasonCode {
-        LICENCE_OK, CERTIFICATE_OK, SKILLS_MATCH, OCCUPATION_MATCH, SIMILAR_WORK, NEAR_HOME, WAGE_OK, EXPERIENCE_OK,
+        CERTIFICATE_OK, SKILLS_MATCH, OCCUPATION_MATCH, SIMILAR_WORK, NEAR_HOME, WAGE_OK, EXPERIENCE_OK,
         SHIFT_OK, VERIFIED_EMPLOYER
     }
 
@@ -158,9 +158,8 @@ class MatchScorer {
         record Scored(Reason reason, double weight) {}
         List<Scored> found = new ArrayList<>();
         if (!job.requiredDocuments().isEmpty() && unmet.isEmpty()) {
-            boolean licence = job.requiredDocuments().stream().anyMatch(DocumentCode::isLicence);
             // The decisive fact for a driving job: first
-            found.add(new Scored(reason(licence ? ReasonCode.LICENCE_OK : ReasonCode.CERTIFICATE_OK), SKILL + 0.01));
+            found.add(new Scored(reason(ReasonCode.CERTIFICATE_OK), SKILL + 0.01));
         }
         if (askedSkills > 0 && !matched.isEmpty()) {
             found.add(new Scored(reason(ReasonCode.SKILLS_MATCH, "matched", matched.size(), "asked", askedSkills),

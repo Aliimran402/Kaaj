@@ -4,17 +4,17 @@ import type { AdminDocument, CredentialBadge, CredentialReading, SeekerDocument 
 
 const times = { createdAt: '2026-11-30T05:00:00Z', updatedAt: '2026-11-30T05:00:05Z', checkedAt: '2026-11-30T05:00:05Z' };
 
-export const verifiedLicence: SeekerDocument = {
+export const verifiedCertificate: SeekerDocument = {
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d01',
-  type: 'DRIVING_LICENCE',
+  type: 'PRIVATE_TRAINING_CERT',
   status: 'VERIFIED',
   reasons: [],
-  codes: ['DRIVING_PRO_LIGHT'],
-  category: 'Light',
+  codes: ['CERT:pickup-driver'],
+  category: 'Pickup driving',
   expiresOn: '2028-11-30',
   expiringSoon: false,
   readName: 'MD. RAHIM MIA',
-  fileName: 'licence.jpg',
+  fileName: 'course.jpg',
   fileUrl: null,
   fileIsPdf: false,
   note: null,
@@ -22,7 +22,7 @@ export const verifiedLicence: SeekerDocument = {
 };
 
 export const nameMismatch: SeekerDocument = {
-  ...verifiedLicence,
+  ...verifiedCertificate,
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d02',
   status: 'NEEDS_REVIEW',
   reasons: ['NAME_MISMATCH'],
@@ -32,9 +32,9 @@ export const nameMismatch: SeekerDocument = {
 };
 
 export const rejectedCertificate: SeekerDocument = {
-  ...verifiedLicence,
+  ...verifiedCertificate,
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d03',
-  type: 'TRAINING_CERT',
+  type: 'PRIVATE_VOCATIONAL_CERT',
   status: 'REJECTED',
   reasons: ['UNREADABLE'],
   codes: [],
@@ -45,45 +45,44 @@ export const rejectedCertificate: SeekerDocument = {
   note: 'The certificate is cut off: upload the whole page',
 };
 
-export const expiredLicence: SeekerDocument = {
-  ...verifiedLicence,
+export const expiredCertificate: SeekerDocument = {
+  ...verifiedCertificate,
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d04',
   status: 'EXPIRED',
   reasons: ['EXPIRED'],
-  codes: ['DRIVING_MOTORCYCLE'],
+  codes: ['CERT:cook'],
   category: 'Motor Cycle',
   expiresOn: '2026-11-29',
 };
 
-export const pendingLicence: SeekerDocument = {
-  ...verifiedLicence,
+export const pendingCertificate: SeekerDocument = {
+  ...verifiedCertificate,
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d05',
   status: 'PENDING',
   codes: [],
   category: null,
   expiresOn: null,
   readName: null,
-  fileName: 'licence.pdf',
+  fileName: 'course.pdf',
   fileUrl: '/api/v1/seeker/documents/0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d05/file',
   fileIsPdf: true,
   checkedAt: null,
 };
 
 export const rahimBadge: CredentialBadge = {
-  documentId: verifiedLicence.id,
-  type: 'DRIVING_LICENCE',
-  codes: ['DRIVING_PRO_LIGHT'],
-  category: 'Light',
+  documentId: verifiedCertificate.id,
+  type: 'PRIVATE_TRAINING_CERT',
+  codes: ['CERT:pickup-driver'],
+  category: 'Pickup driving',
   expiresOn: '2028-11-30',
 };
 
 export const karimReading: CredentialReading = {
-  kind: 'DRIVING_LICENCE',
+  kind: 'PRIVATE_TRAINING_CERT',
   holderName: 'KARIM UDDIN',
   holderNameLatin: 'Karim Uddin',
   number: 'DK7654321L00009',
-  category: 'Light',
-  licenceType: 'PROFESSIONAL',
+  category: 'Pickup driving',
   issueDate: '2021-06-01',
   expiryDate: '2028-11-30',
   confidence: { holderName: 0.96, number: 0.95, category: 0.93, issueDate: 0.9, expiryDate: 0.94 },
@@ -91,19 +90,19 @@ export const karimReading: CredentialReading = {
 };
 
 /** A licence in the admin's queue: the name doesn't match the profile. */
-export const reviewLicence: AdminDocument = {
+export const reviewCertificate: AdminDocument = {
   id: nameMismatch.id,
-  type: 'DRIVING_LICENCE',
+  type: 'PRIVATE_TRAINING_CERT',
   status: 'NEEDS_REVIEW',
   reasons: ['NAME_MISMATCH'],
-  codes: ['DRIVING_PRO_LIGHT'],
-  category: 'Light',
+  codes: ['CERT:pickup-driver'],
+  category: 'Pickup driving',
   expiresOn: '2028-11-30',
   reading: karimReading,
   profileName: 'Md. Rahim Mia',
   ownerEmail: 'rahim@example.com',
   nameScore: 0.62,
-  fileName: 'licence.jpg',
+  fileName: 'course.jpg',
   fileUrl: `/api/v1/admin/documents/${nameMismatch.id}/file`,
   fileIsPdf: false,
   note: null,
@@ -113,9 +112,9 @@ export const reviewLicence: AdminDocument = {
 
 /** A certificate Gemini couldn't read: the admin fills in the trade. */
 export const unreadCertificate: AdminDocument = {
-  ...reviewLicence,
+  ...reviewCertificate,
   id: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f5d06',
-  type: 'VOCATIONAL_CERT',
+  type: 'PRIVATE_VOCATIONAL_CERT',
   reasons: ['UNREADABLE'],
   codes: [],
   category: null,

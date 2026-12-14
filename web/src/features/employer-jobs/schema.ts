@@ -1,8 +1,7 @@
 import type { FieldErrors } from 'react-hook-form';
 import { z } from 'zod';
 import { toAsciiDigits } from '../../lib/format';
-import { certificateCode, licenceCode, parseCode } from '../documents/codes';
-import { LICENCE_CLASSES } from '../documents/types';
+import { certificateCode, parseCode } from '../documents/codes';
 import type { EmployerProfile } from '../employer-profile/types';
 import { parseAmount } from '../seeker-profile/schema';
 import { JOB_TYPES, SHIFTS, WAGE_PERIODS } from '../seeker-profile/types';
@@ -65,8 +64,6 @@ export const jobSchema = z
     longitude: z.number().nullable(),
     minExperienceYears: count(0, MAX_EXPERIENCE_YEARS, 'validation.experienceYears'),
     skills: z.array(z.string()).max(MAX_SKILLS, 'validation.tooMany'),
-    licenceClass: z.union([z.enum(LICENCE_CLASSES), z.literal('')]),
-    professionalLicence: z.boolean(),
     certificate: z.boolean(),
   })
   .superRefine((job, ctx) => {
@@ -116,7 +113,7 @@ export const STEP_FIELDS: readonly (readonly JobField[])[] = [
   ['titleBn', 'titleEn', 'occupation', 'jobType', 'openings', 'deadline', 'descriptionBn', 'descriptionEn'],
   ['wageMin', 'wageMax', 'wagePeriod', 'shift', 'startTime', 'endTime'],
   ['remote', 'areaName', 'latitude', 'longitude'],
-  ['minExperienceYears', 'skills', 'licenceClass', 'professionalLicence', 'certificate'],
+  ['minExperienceYears', 'skills', 'certificate'],
 ];
 
 export function stepOf(field: string): number {
@@ -146,7 +143,6 @@ const text = (value: string) => value.trim() || null;
 /** The form's values as the API wants them: numbers with ASCII digits, "08:00-18:00", DocumentCodes. */
 export function toInput(values: JobFormValues): JobInput {
   const requiredDocuments: string[] = [];
-  if (values.licenceClass) requiredDocuments.push(licenceCode(values.licenceClass, values.professionalLicence));
   if (values.certificate && values.occupation) requiredDocuments.push(certificateCode(values.occupation));
   return {
     titleBn: text(values.titleBn),
@@ -179,7 +175,6 @@ export function toInput(values: JobFormValues): JobInput {
 export function toFormValues(job: Job | null, profile: EmployerProfile | null | undefined): JobFormValues {
   const [start = '', end = ''] = job?.hours?.split('-') ?? [];
   const codes = (job?.requiredDocuments ?? []).map(parseCode);
-  const licence = codes.find((code) => code?.kind === 'licence');
   const certificate = codes.some((code) => code?.kind === 'certificate');
   return {
     titleBn: job?.titleBn ?? '',
@@ -203,8 +198,6 @@ export function toFormValues(job: Job | null, profile: EmployerProfile | null | 
     longitude: job ? job.longitude : (profile?.longitude ?? null),
     minExperienceYears: job?.minExperienceYears != null ? String(job.minExperienceYears) : '',
     skills: job?.skills ?? [],
-    licenceClass: licence?.kind === 'licence' ? licence.licenceClass : '',
-    professionalLicence: licence?.kind === 'licence' ? licence.professional : false,
     certificate,
   };
 }

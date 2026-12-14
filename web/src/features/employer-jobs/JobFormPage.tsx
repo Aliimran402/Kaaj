@@ -23,7 +23,6 @@ import { ApiError } from '../../lib/api';
 import { formatDay } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { showServerFieldErrors, useFieldErrorText } from '../auth/formErrors';
-import { LICENCE_CLASSES } from '../documents/types';
 import { useEmployerProfile } from '../employer-profile/api';
 import type { EmployerProfile } from '../employer-profile/types';
 import { useOccupationName, useOccupations, useSkillSuggestions } from '../seeker-profile/api';
@@ -206,7 +205,8 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
             <p>{t('employerJobs.notices.reposted')}</p>
           </Alert>
         )}
-        {!job && <AssistantPanel onUse={applyDraft} />}
+        {/* M3-5: for a new post and a saved draft; a post that has been submitted keeps what the employer wrote */}
+        {(!job || job.status === 'DRAFT') && <AssistantPanel onUse={applyDraft} />}
         {drafted && (
           <Alert tone="success">
             <p>{t('assistant.used')}</p>
@@ -428,24 +428,6 @@ function JobForm({ job, profile }: { job: Job | null; profile: EmployerProfile |
                 />
                 <fieldset className="space-y-3">
                   <legend className="mb-1.5 text-sm font-semibold text-ink">{t('employerJobs.form.documents')}</legend>
-                  <SelectField
-                    label={t('employerJobs.form.licence')}
-                    className="sm:max-w-sm"
-                    {...register('licenceClass')}
-                  >
-                    <option value="">{t('employerJobs.form.noLicence')}</option>
-                    {LICENCE_CLASSES.map((licenceClass) => (
-                      <option key={licenceClass} value={licenceClass}>
-                        {t(`credential.classes.${licenceClass}`)}
-                      </option>
-                    ))}
-                  </SelectField>
-                  {values.licenceClass && (
-                    <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                      <input type="checkbox" className="size-5 accent-brand" {...register('professionalLicence')} />
-                      <span className="text-sm text-ink">{t('employerJobs.form.professionalLicence')}</span>
-                    </label>
-                  )}
                   {values.occupation && (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3">
                       <input type="checkbox" className="size-5 accent-brand" {...register('certificate')} />

@@ -475,9 +475,18 @@ class JobSearchFlowTests {
                         UPDATE job SET published_at = now() - interval '40 days', expires_at = now() - interval '1 hour'
                         WHERE id = :id""").param("id", expired).update();
         assertThat(savedStates(seeker)).containsExactly("CLOSED", "PAUSED");   // the last saved first
+        assertThat(savedViewable(seeker)).containsExactly(true, true);         // both still open the public page
 
         jdbc.sql("UPDATE job SET status = 'CLOSED', closed_at = now() WHERE id = :id").param("id", paused).update();
         assertThat(savedStates(seeker)).containsExactly("CLOSED", "CLOSED");
+        assertThat(savedViewable(seeker)).containsExactly(true, true);
+
+        // Held for review or blocked: not shown publicly, so the card doesn't link
+        jdbc.sql("UPDATE job SET status = 'IN_REVIEW', closed_at = NULL WHERE id = :id").param("id", paused).update();
+        assertThat(savedViewable(seeker)).containsExactly(true, false);
+        jdbc.sql("UPDATE job SET status = 'BLOCKED' WHERE id = :id").param("id", paused).update();
+        assertThat(savedStates(seeker)).containsExactly("CLOSED", "CLOSED");
+        assertThat(savedViewable(seeker)).containsExactly(true, false);
         assertThat(search("q", "zinnia").keys()).isEmpty();
         assertThat(search("q", "zinnia").total()).isZero();
         remove(seeker, paused).andExpect(status().isNoContent());   // a closed post can still be removed
@@ -623,6 +632,11 @@ class JobSearchFlowTests {
 
     private List<String> savedStates(Account account) throws Exception {
         return json(mvc.perform(get(SAVED).session(account.session())).andExpect(status().isOk())).read("$.items[*].state");
+    }
+
+    private List<Boolean> savedViewable(Account account) throws Exception {
+        return json(mvc.perform(get(SAVED).session(account.session())).andExpect(status().isOk()))
+                .read("$.items[*].viewable");
     }
 
     // ------------------------------------------------------------------ helpers: the data

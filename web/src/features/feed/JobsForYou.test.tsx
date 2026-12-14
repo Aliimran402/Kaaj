@@ -34,7 +34,7 @@ describe('Jobs for you', () => {
     ]);
     const first = within(cards[0]);
     expect(texts(first.getByRole('list', { name: 'Why "Pickup driver" fits you' }))).toEqual([
-      'Has the required licence',
+      'Has the required certificate',
       'Has 2 of the 3 skills asked for',
       '3.2 km from home',
     ]);
@@ -42,7 +42,7 @@ describe('Jobs for you', () => {
     await user.click(first.getByRole('button', { name: 'Why this job?' }));
     expect(first.getByText('91% match')).toBeInTheDocument();
     expect(texts(first.getByRole('list', { name: 'Why "Pickup driver" fits you' }))).toEqual([
-      'Has the required licence',
+      'Has the required certificate',
       'Has 2 of the 3 skills asked for',
       '3.2 km from home',
       'Pay meets your expectation',
@@ -113,8 +113,8 @@ describe('Jobs for you', () => {
       'href',
       '/seeker/profile/edit#preferences',
     );
-    expect(screen.getByText("2 more jobs ask for a licence or certificate you haven't verified yet.")).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add a licence or certificate' })).toHaveAttribute('href', '/seeker/documents');
+    expect(screen.getByText("2 more jobs ask for training certificates.")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add a training certificate' })).toHaveAttribute('href', '/seeker/documents');
     // Without a home area there is no distance to choose
     expect(screen.queryByRole('button', { name: '10 km' })).not.toBeInTheDocument();
   });

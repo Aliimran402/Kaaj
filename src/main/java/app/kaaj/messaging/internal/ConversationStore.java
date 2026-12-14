@@ -29,7 +29,12 @@ class ConversationStore {
     /** A conversation in someone's list: its last message and how many messages they haven't read. */
     record Listed(Conversation conversation, String lastBody, UUID lastSender, Instant lastAt, int unread) {}
 
-    record Message(UUID id, UUID conversationId, UUID senderUserId, String body, boolean masked, Instant createdAt) {}
+    /** {@code removed}: an admin removed it after a report (M3-6); the people see "removed by Kaaj", not the text. */
+    record Message(UUID id, UUID conversationId, UUID senderUserId, String body, boolean masked, Instant createdAt,
+                   boolean removed) {}
+
+    private static final String MESSAGE_COLUMNS =
+            "id, conversation_id, sender_user_id, body, masked, created_at, removed_at IS NOT NULL AS removed";
 
     private static final String COLUMNS = """
             c.id, c.application_id, c.job_id, c.employer_user_id, c.seeker_user_id, c.created_at, c.last_message_at""";
@@ -71,7 +76,8 @@ class ConversationStore {
                                                                ELSE c.seeker_read_at END, '-infinity')) AS unread
                         FROM conversation c
                         LEFT JOIN LATERAL (SELECT body, sender_user_id, created_at FROM message
-                                           WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1) m ON true
+                                           WHERE conversation_id = c.id AND removed_at IS NULL
+                                           ORDER BY created_at DESC, id DESC LIMIT 1) m ON true
                         WHERE c.employer_user_id = :me OR c.seeker_user_id = :me
                         ORDER BY COALESCE(c.last_message_at, c.created_at) DESC
                         LIMIT 100""")
@@ -85,8 +91,8 @@ class ConversationStore {
     /** Messages before a point (or the latest), newest first; {@code limit} of them. */
     List<Message> messages(UUID conversationId, Instant beforeAt, UUID beforeId, int limit) {
         String after = beforeAt == null ? "" : " AND (created_at < :at OR (created_at = :at AND id < :id))";
-        JdbcClient.StatementSpec sql = jdbc.sql("""
-                        SELECT id, conversation_id, sender_user_id, body, masked, created_at FROM message
+        JdbcClient.StatementSpec sql = jdbc.sql("SELECT " + MESSAGE_COLUMNS + """
+                         FROM message
                         WHERE conversation_id = :conversation""" + after + " ORDER BY created_at DESC, id DESC LIMIT :limit")
                 .param("conversation", conversationId).param("limit", limit);
         if (beforeAt != null) sql = sql.param("at", Timestamp.from(beforeAt)).param("id", beforeId);
@@ -97,13 +103,32 @@ class ConversationStore {
         Message message = jdbc.sql("""
                         INSERT INTO message (conversation_id, sender_user_id, body, masked, created_at)
                         VALUES (:conversation, :sender, :body, :masked, :now)
-                        RETURNING id, conversation_id, sender_user_id, body, masked, created_at""")
+                        RETURNING id, conversation_id, sender_user_id, body, masked, created_at, false AS removed""")
                 .param("conversation", conversationId).param("sender", senderUserId).param("body", body)
                 .param("masked", masked).param("now", Timestamp.from(now))
                 .query(ConversationStore::message).single();
         jdbc.sql("UPDATE conversation SET last_message_at = :now WHERE id = :id")
                 .param("now", Timestamp.from(now)).param("id", conversationId).update();
         return message;
+    }
+
+    Optional<Message> findMessage(UUID messageId) {
+        return jdbc.sql("SELECT " + MESSAGE_COLUMNS + " FROM message WHERE id = :id").param("id", messageId)
+                .query(ConversationStore::message).optional();
+    }
+
+    /** An admin removed the message (M3-6); false if it was already removed or doesn't exist. */
+    boolean removeMessage(UUID messageId, Instant now) {
+        return jdbc.sql("UPDATE message SET removed_at = :now WHERE id = :id AND removed_at IS NULL")
+                .param("now", Timestamp.from(now)).param("id", messageId).update() > 0;
+    }
+
+    /** The ids of every message in the conversations this person takes part in, sent or received. */
+    List<UUID> messageIdsInConversationsOf(UUID userId) {
+        return jdbc.sql("""
+                        SELECT m.id FROM message m JOIN conversation c ON c.id = m.conversation_id
+                        WHERE c.employer_user_id = :me OR c.seeker_user_id = :me""")
+                .param("me", userId).query(UUID.class).list();
     }
 
     /** Everything up to now is read for this person. */
@@ -133,7 +158,7 @@ class ConversationStore {
     private static Message message(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new Message(rs.getObject("id", UUID.class), rs.getObject("conversation_id", UUID.class),
                 rs.getObject("sender_user_id", UUID.class), rs.getString("body"), rs.getBoolean("masked"),
-                instant(rs.getTimestamp("created_at")));
+                instant(rs.getTimestamp("created_at")), rs.getBoolean("removed"));
     }
 
     private static Instant instant(Timestamp timestamp) {

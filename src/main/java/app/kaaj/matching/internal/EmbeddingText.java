@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
  * their vectors compare (context file §10.5):
  * <pre>
  *   Occupation: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার (5 years). Skills: Light vehicle driving / হালকা যান চালানো.
- *   Documents: professional light vehicle driving licence / পেশাদার হালকা যানের ড্রাইভিং লাইসেন্স. Shift: day / দিন.
+ *   Documents: Pickup / truck driver certificate / সনদ. Shift: day / দিন.
  *
  *   Job: Pickup / truck driver / পিকআপ / ট্রাক ড্রাইভার. Title: Pickup driver / পিকআপ চালক. Skills: …. Documents: ….
  *   Experience: 2 years. Shift: day / দিন. Job type: full time / ফুল টাইম. Duties: ….
@@ -130,20 +130,7 @@ class EmbeddingText {
 
     /** A document code in words, in English and Bangla. */
     String document(DocumentCode code) {
-        if (code.isCertificate()) {
-            String trade = code.trade().orElse("");
-            return terms.occupationNames(trade) + " certificate / সনদ";
-        }
-        String[] vehicle = switch (code.licenceClass().orElseThrow()) {
-            case MOTORCYCLE -> new String[] {"motorcycle", "মোটরসাইকেলের"};
-            case THREE_WHEELER -> new String[] {"three-wheeler", "থ্রি-হুইলারের"};
-            case LIGHT -> new String[] {"light vehicle", "হালকা যানের"};
-            case MEDIUM -> new String[] {"medium vehicle", "মাঝারি যানের"};
-            case HEAVY -> new String[] {"heavy vehicle", "ভারী যানের"};
-        };
-        return code.professional()
-                ? "professional " + vehicle[0] + " driving licence / পেশাদার " + vehicle[1] + " ড্রাইভিং লাইসেন্স"
-                : vehicle[0] + " driving licence / " + vehicle[1] + " ড্রাইভিং লাইসেন্স";
+        return terms.occupationNames(code.trade()) + " certificate / সনদ";
     }
 
     private static String shift(WorkShift shift) {

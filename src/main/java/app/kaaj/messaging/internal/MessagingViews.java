@@ -36,10 +36,14 @@ final class MessagingViews {
     }
 
     /** {@code masked}: a phone number, e-mail address or chat-app name in it was replaced by "…". */
-    record MessageView(UUID id, String body, boolean mine, boolean masked, Instant at) {
+    /**
+     * One message. {@code removed}: an admin removed it after a report (M3-6): its text isn't sent ({@code body} is
+     * empty), and both people see "removed by Kaaj".
+     */
+    record MessageView(UUID id, String body, boolean mine, boolean masked, Instant at, boolean removed) {
         static MessageView of(Message message, UUID me) {
-            return new MessageView(message.id(), message.body(), me.equals(message.senderUserId()), message.masked(),
-                    message.createdAt());
+            return new MessageView(message.id(), message.removed() ? "" : message.body(),
+                    me.equals(message.senderUserId()), message.masked(), message.createdAt(), message.removed());
         }
     }
 

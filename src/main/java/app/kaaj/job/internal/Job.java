@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+import app.kaaj.job.JobModeration;
 import app.kaaj.job.JobStatus;
 import app.kaaj.seeker.JobType;
 import app.kaaj.seeker.WagePeriod;
@@ -201,6 +202,34 @@ class Job implements Persistable<UUID> {
         moveTo(JobStatus.PAUSED, now);
     }
 
+    /**
+     * The employer was suspended: a live or paused post goes offline (BLOCKED, reason {@code EMPLOYER_SUSPENDED}). False,
+     * and nothing changes, for any other status: drafts and closed posts aren't public, and a post in review or already
+     * blocked keeps its own reason and decision.
+     */
+    boolean suspendWithEmployer(Instant now) {
+        if (status != JobStatus.PUBLISHED && status != JobStatus.PAUSED) return false;
+        moveTo(JobStatus.BLOCKED, now);
+        statusReason = JobModeration.EMPLOYER_SUSPENDED;
+        return true;
+    }
+
+    /**
+     * The employer was reactivated: a post the suspension took offline comes back PAUSED, for the employer to resume, or
+     * closes if its time ran out meanwhile. False, and nothing changes, for any other post (one an admin removed stays
+     * removed).
+     */
+    boolean reactivateWithEmployer(Instant now) {
+        if (status != JobStatus.BLOCKED || !JobModeration.EMPLOYER_SUSPENDED.equals(statusReason)) return false;
+        if (isExpired(now)) {
+            close(EXPIRED, now);
+            return true;
+        }
+        moveTo(JobStatus.PAUSED, now);
+        statusReason = null;
+        return true;
+    }
+
     /** Puts a paused post back online, or closes it if its time is already over. */
     void resume(Instant now) {
         requireStatus(JobStatus.PAUSED);
@@ -247,6 +276,26 @@ class Job implements Persistable<UUID> {
     boolean isLive(Instant now) {
         return status == JobStatus.PUBLISHED && !isExpired(now);
     }
+
+    /**
+     * How the public job page shows the post, so a saved or applied-to link keeps working after it closes (M2-1):
+     * OPEN while live, PAUSED while the employer has paused it, CLOSED once closed or its time is over. Null for a post
+     * that was never public, is held for review or was blocked: the page answers 404 for those, so a post held as a
+     * possible scam is never shown. Only published and paused posts ever close ({@code closeExpired}, the employer's
+     * CLOSE), so a closed post with a publication date was public.
+     */
+    PublicState publicState(Instant now) {
+        if (publishedAt == null) return null;
+        return switch (status) {
+            case PUBLISHED -> isExpired(now) ? PublicState.CLOSED : PublicState.OPEN;
+            case PAUSED -> isExpired(now) ? PublicState.CLOSED : PublicState.PAUSED;
+            case CLOSED -> PublicState.CLOSED;
+            case DRAFT, IN_REVIEW, BLOCKED -> null;
+        };
+    }
+
+    /** The public job page's state; see {@link #publicState}. */
+    enum PublicState { OPEN, PAUSED, CLOSED }
 
     boolean isAwaitingVerification() {
         return status == JobStatus.DRAFT && AWAITING_VERIFICATION.equals(statusReason);

@@ -57,8 +57,6 @@ describe('the job post form rules', () => {
       startTime: '20:00',
       endTime: '06:00',
       shift: 'NIGHT',
-      licenceClass: 'HEAVY',
-      professionalLicence: true,
       certificate: true,
     });
     expect(input).toMatchObject({
@@ -69,7 +67,7 @@ describe('the job post form rules', () => {
       openings: 3,
       hours: '20:00-06:00',
       shift: 'NIGHT',
-      requiredDocuments: ['DRIVING_PRO_HEAVY', 'CERT:pickup-driver'],
+      requiredDocuments: ['CERT:pickup-driver'],
     });
     expect(toInput({ ...complete, remote: true })).toMatchObject({ remote: true, latitude: null, longitude: null });
     expect(toInput(toFormValues(null, null))).toMatchObject({ hours: null, openings: 1, wageMin: null, requiredDocuments: [] });
@@ -82,9 +80,7 @@ describe('the job post form rules', () => {
       startTime: '08:00',
       endTime: '18:00',
       wageMin: '15000',
-      licenceClass: 'LIGHT',
-      professionalLicence: true,
-      certificate: false,
+      certificate: true,
     });
     // A title the server copied to the other language is shown once
     expect(toFormValues({ ...draftJob, titleEn: draftJob.titleBn }, null).titleEn).toBe('');

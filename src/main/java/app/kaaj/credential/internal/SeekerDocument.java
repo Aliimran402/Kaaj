@@ -26,18 +26,20 @@ import jakarta.persistence.Transient;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.SQLRestriction;
 import org.springframework.data.domain.Persistable;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Model: a job seeker's licence or certificate and its check (table {@code seeker_document}, migration V110). Every
+ * Model: a job seeker's private certificate and its check (table {@code seeker_document}, migration V110). Every
  * status change goes through this class (see {@link DocumentStatus} for the flow), so the rules the database CHECKs
  * enforce always hold. A method that makes the result final returns the photo's key, for the caller to delete the file
  * once the transaction has committed.
  */
 @Entity
 @Table(name = "seeker_document")
+@SQLRestriction("doc_type in ('PRIVATE_VOCATIONAL_CERT', 'PRIVATE_TRAINING_CERT')")
 class SeekerDocument implements Persistable<UUID> {
     /** Dates are Bangladesh dates: a licence valid "until 31 May" is valid all of 31 May in Dhaka. */
     static final ZoneId BANGLADESH = ZoneId.of("Asia/Dhaka");
@@ -58,6 +60,7 @@ class SeekerDocument implements Persistable<UUID> {
     private LocalDate expiresOn;
     private String fileKey;
     private String fileName;
+    private UUID uploadKey;
     @Enumerated(EnumType.STRING) private DocumentStatus status;
     @JdbcTypeCode(SqlTypes.ARRAY) private String[] reasons = {};
     @Column(name = "reading") @ColumnTransformer(write = "?::jsonb") private String readingJson;
@@ -107,13 +110,14 @@ class SeekerDocument implements Persistable<UUID> {
      */
     String recordCheck(CredentialReading reading, CredentialVerifier.Decision decision, Instant now) {
         requireStatus(DocumentStatus.PENDING);
-        readingJson = reading == null ? null : JSON.writeValueAsString(reading);
+        readingJson = reading == null || decision.status() == DocumentStatus.REJECTED ? null : JSON.writeValueAsString(reading);
         reasons = decision.reasons().stream().map(Enum::name).toArray(String[]::new);
         codes = decision.codes().stream().map(DocumentCode::value).toArray(String[]::new);
         category = shorten(decision.category(), 200);
         docNumber = shorten(decision.numberKey(), 40);
         expiresOn = decision.expiresOn();
         status = decision.status();
+        if (status == DocumentStatus.REJECTED) note = ReasonCode.WRONG_TYPE.name();
         checkedAt = now;
         updatedAt = now;
         return releaseFileIfDone();
@@ -152,10 +156,6 @@ class SeekerDocument implements Persistable<UUID> {
                    LocalDate today, Instant now) {
         requireStatus(DocumentStatus.NEEDS_REVIEW);
         if (confirmedCodes.isEmpty()) throw ApiException.badRequest("credential.codes.required");
-        for (DocumentCode code : confirmedCodes) {
-            if (code.isLicence() != type.isLicence()) throw ApiException.badRequest("credential.code.invalid", code.value());
-        }
-        if (type.isLicence() && confirmedExpiry == null) throw ApiException.badRequest("credential.expiry.required");
         if (confirmedExpiry != null && confirmedExpiry.isBefore(today)) throw ApiException.conflict("credential.expired");
         codes = confirmedCodes.stream().map(DocumentCode::value).distinct().toArray(String[]::new);
         expiresOn = confirmedExpiry;
@@ -249,6 +249,9 @@ class SeekerDocument implements Persistable<UUID> {
     LocalDate getExpiresOn() { return expiresOn; }
     String getFileKey() { return fileKey; }
     String getFileName() { return fileName; }
+    /** The Idempotency-Key of the request that sent the current photo (upload or retake), if it had one. */
+    UUID getUploadKey() { return uploadKey; }
+    void setUploadKey(UUID uploadKey) { this.uploadKey = uploadKey; }
     DocumentStatus getStatus() { return status; }
     List<ReasonCode> getReasons() { return Arrays.stream(reasons).map(ReasonCode::valueOf).toList(); }
     Optional<CredentialReading> getReading() {

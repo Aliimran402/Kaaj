@@ -47,4 +47,13 @@ public record JobSummary(
     public boolean openForApplications(Instant now) {
         return status == JobStatus.PUBLISHED && expiresAt != null && expiresAt.isAfter(now);
     }
+
+    /**
+     * The public job page ({@code /jobs/{id}}) shows the post: it was published once and is now live, paused or closed.
+     * A post held for review or blocked isn't shown (404), so links to it are left out.
+     */
+    public boolean publicPage() {
+        return publishedAt != null
+                && (status == JobStatus.PUBLISHED || status == JobStatus.PAUSED || status == JobStatus.CLOSED);
+    }
 }

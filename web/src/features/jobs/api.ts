@@ -120,16 +120,25 @@ export function useSavedJobs() {
 export const REPORT_REASONS = ['ASKED_FOR_MONEY', 'FAKE_JOB', 'HARASSMENT', 'OTHER'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
+/** What can be reported: a job post (M3-6), or a chat message by the person who got it (M3-4). */
+export type ReportSubject = 'JOB' | 'MESSAGE';
+
 /**
- * "Report this post" (M3-6), for any signed-in user, through TrustController. 409 report.duplicate for a second report
- * of the same post, 429 report.limit after too many reports in a day, 400 report.own-post for one's own post.
+ * A report to the admins, for any signed-in user, through TrustController. 409 report.duplicate (or
+ * report.message-duplicate) for a second report of the same thing, 429 report.limit after too many reports in a day,
+ * 400 report.own-post or report.own-message for one's own.
  */
-export function useReportPost(jobId: string) {
+export function useReport(subjectType: ReportSubject, subjectId: string) {
   return useMutation({
     mutationFn: ({ reason, details }: { reason: ReportReason; details: string | null }) =>
       apiFetch<{ received: boolean }>('/api/v1/reports', {
         method: 'POST',
-        body: { subjectType: 'JOB', subjectId: jobId, reason, details },
+        body: { subjectType, subjectId, reason, details },
       }),
   });
+}
+
+/** "Report this post" (M3-6). */
+export function useReportPost(jobId: string) {
+  return useReport('JOB', jobId);
 }

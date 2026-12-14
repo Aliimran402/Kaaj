@@ -3,7 +3,6 @@ import {
   Building,
   CalendarDays,
   Clock,
-  FileText,
   MessageSquare,
   ShieldCheck,
   ShieldExclamationPoint,
@@ -57,12 +56,11 @@ export function VerificationPanel({ profile, onResubmit, resubmitting = false }:
         <div className="rounded-xl border border-danger/30 bg-white p-4 text-sm">
           <p className="font-semibold text-danger">{t('verification.reason')}</p>
           <p className="mt-1 text-ink">{profile.verificationNote}</p>
-          {onResubmit && profile.hasDocument && (
-            <Button variant="secondary" className="mt-3" loading={resubmitting} onClick={onResubmit}>
-              {t('verification.resubmit')}
-            </Button>
-          )}
         </div>
+      )}
+
+      {profile && onResubmit && (status === 'UNVERIFIED' || status === 'REJECTED') && missing.length === 0 && (
+        <Button loading={resubmitting} onClick={onResubmit}>{t('verification.resubmit')}</Button>
       )}
 
       {profile && missing.length > 0 && status !== 'VERIFIED' && (
@@ -113,11 +111,6 @@ export function VerificationPanel({ profile, onResubmit, resubmitting = false }:
                 {profile.verificationNote}
               </Row>
             )}
-            <Row icon={FileText} label={t('verification.document')}>
-              {profile.hasDocument && profile.documentType
-                ? `${t(`employerProfile.docTypes.${profile.documentType}`)} · ${profile.documentName ?? ''}`
-                : t('verification.noDocument')}
-            </Row>
           </dl>
         </div>
       )}

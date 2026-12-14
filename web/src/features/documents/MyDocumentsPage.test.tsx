@@ -4,7 +4,7 @@ import { mockApi, renderApp, seeker } from '../../test/utils';
 import { employerUser } from '../employer-profile/testData';
 import { rakib, taxonomyApi } from '../seeker-profile/testData';
 import { CHECK_POLL_MS } from './api';
-import { expiredLicence, nameMismatch, pendingLicence, rejectedCertificate, verifiedLicence } from './testData';
+import { expiredCertificate, nameMismatch, pendingCertificate, rejectedCertificate, verifiedCertificate } from './testData';
 
 const DOCS = '/api/v1/seeker/documents';
 const ME = { 'GET /api/v1/me': { status: 200, body: seeker } };
@@ -22,18 +22,18 @@ describe('MyDocumentsPage', () => {
       ...ME,
       ...PROFILE,
       ...taxonomyApi,
-      [`GET ${DOCS}`]: { status: 200, body: [verifiedLicence, nameMismatch, rejectedCertificate, expiredLicence] },
+      [`GET ${DOCS}`]: { status: 200, body: [verifiedCertificate, nameMismatch, rejectedCertificate, expiredCertificate] },
     });
     renderApp('/seeker/documents');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Licences & certificates' })).toBeInTheDocument();
-    expect(await screen.findAllByRole('heading', { level: 3, name: 'Driving licence' })).toHaveLength(3); // the list has loaded
+    expect(await screen.findByRole('heading', { level: 1, name: 'Training certificates' })).toBeInTheDocument();
+    expect(await screen.findAllByRole('heading', { level: 3, name: 'Private training certificate' })).toHaveLength(3); // the list has loaded
 
-    const verified = documentCard('Driving licence', 0);
-    expect(await verified.findByText('Professional driving licence · Light vehicle')).toBeInTheDocument();
+    const verified = documentCard('Private training certificate', 0);
+    expect(await verified.findByText('Certificate · pickup-driver')).toBeInTheDocument();
     expect(verified.getByText('Valid until 30 Nov 2028')).toBeInTheDocument();
 
-    const review = documentCard('Driving licence', 1);
+    const review = documentCard('Private training certificate', 1);
     expect(review.getByText('Needs a look')).toBeInTheDocument();
     expect(review.getByText("The name on the document doesn't match your profile.")).toBeInTheDocument();
     expect(review.getByText('Name we read: KARIM UDDIN')).toBeInTheDocument();
@@ -41,12 +41,12 @@ describe('MyDocumentsPage', () => {
     expect(review.getByText('Or wait: an admin will take a look.')).toBeInTheDocument();
     expect(review.getByRole('link', { name: /View the photo/ })).toHaveAttribute('href', nameMismatch.fileUrl);
 
-    const rejected = documentCard('Training certificate');
+    const rejected = documentCard('Private vocational certificate');
     expect(rejected.getByText('Rejected')).toBeInTheDocument();
     expect(rejected.getByText('The certificate is cut off: upload the whole page')).toBeInTheDocument();
 
-    const expired = documentCard('Driving licence', 2);
-    expect(expired.getByText('Driving licence · Motorcycle')).toBeInTheDocument();
+    const expired = documentCard('Private training certificate', 2);
+    expect(expired.getByText('Certificate · Cook')).toBeInTheDocument();
     expect(expired.getByText('Expired after 29 Nov 2026')).toBeInTheDocument();
   });
 
@@ -60,29 +60,30 @@ describe('MyDocumentsPage', () => {
       [`GET ${DOCS}`]: () => {
         lists += 1;
         if (lists === 1) return { status: 200, body: [] };
-        if (lists === 2) return { status: 200, body: [pendingLicence] };
-        return { status: 200, body: [{ ...pendingLicence, ...verifiedLicence, id: pendingLicence.id }] };
+        if (lists === 2) return { status: 200, body: [pendingCertificate] };
+        return { status: 200, body: [{ ...pendingCertificate, ...verifiedCertificate, id: pendingCertificate.id }] };
       },
-      [`POST ${DOCS}`]: { status: 202, body: pendingLicence },
+      [`POST ${DOCS}`]: { status: 202, body: pendingCertificate },
     });
     const { user } = renderApp('/seeker/documents');
 
-    expect(await screen.findByText('No documents yet. Add your first licence or certificate.')).toBeInTheDocument();
+    expect(await screen.findByText('Add your first private training certificate.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Document type')).toBeEnabled()); // the profile has loaded
-    await user.selectOptions(screen.getByLabelText('Document type'), 'DRIVING_LICENCE');
-    await user.upload(screen.getByTestId('file-input'), new File(['%PDF-1.7'], 'licence.pdf', { type: 'application/pdf' }));
+    await user.selectOptions(screen.getByLabelText('Document type'), 'PRIVATE_TRAINING_CERT');
+    await user.upload(screen.getByTestId('file-input'), new File(['%PDF-1.7'], 'course.pdf', { type: 'application/pdf' }));
 
     expect(await screen.findByText('Uploaded. We are checking it now.')).toBeInTheDocument();
     expect(await screen.findByText('Checking… This usually takes a few seconds.')).toBeInTheDocument();
     const upload = calls.find((call) => call.method === 'POST');
     const form = upload?.rawBody as FormData;
-    expect(form.get('type')).toBe('DRIVING_LICENCE');
-    expect((form.get('file') as File).name).toBe('licence.pdf');
+    expect(form.get('type')).toBe('PRIVATE_TRAINING_CERT');
+    expect((form.get('file') as File).name).toBe('course.pdf');
     expect(upload?.headers.get('X-XSRF-TOKEN')).toBe('token-123');
+    expect(upload?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
 
     // The list asks again while the document is being checked
     expect(
-      await screen.findByText('Professional driving licence · Light vehicle', {}, { timeout: CHECK_POLL_MS + 3000 }),
+      await screen.findByText(/Certificate · (pickup-driver|Pickup \/ truck driver)/, {}, { timeout: CHECK_POLL_MS + 3000 }),
     ).toBeInTheDocument();
   }, 15_000);
 
@@ -106,6 +107,38 @@ describe('MyDocumentsPage', () => {
     const form = retake?.rawBody;
     expect(form).toBeInstanceOf(FormData);
     expect(((form as FormData).get('file') as File).name).toBe('clearer.jpg');
+    expect(retake?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('sends the same key again when an upload is retried after an error, and a new one after a success', async () => {
+    let posts = 0;
+    const { calls } = mockApi({
+      ...ME,
+      ...PROFILE,
+      ...taxonomyApi,
+      [`GET ${DOCS}`]: { status: 200, body: [] },
+      [`POST ${DOCS}`]: () => {
+        posts += 1;
+        return posts === 1
+          ? { status: 503, body: { code: 'server.unavailable', detail: 'Try again.' } }
+          : { status: 202, body: pendingCertificate };
+      },
+    });
+    const { user } = renderApp('/seeker/documents');
+    await waitFor(() => expect(screen.getByLabelText('Document type')).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText('Document type'), 'PRIVATE_TRAINING_CERT');
+    const file = new File(['%PDF-1.7'], 'course.pdf', { type: 'application/pdf' });
+
+    await user.upload(screen.getByTestId('file-input'), file);
+    expect(await screen.findByText('Try again.')).toBeInTheDocument();
+    await user.upload(screen.getByTestId('file-input'), file);
+    expect(await screen.findByText('Uploaded. We are checking it now.')).toBeInTheDocument();
+    await user.upload(screen.getByTestId('file-input'), file);
+    await waitFor(() => expect(posts).toBe(3));
+
+    const keys = calls.filter((call) => call.method === 'POST').map((call) => call.headers.get('Idempotency-Key'));
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[1]);
   });
 
   it('removes a document only after asking', async () => {
@@ -113,8 +146,8 @@ describe('MyDocumentsPage', () => {
       ...ME,
       ...PROFILE,
       ...taxonomyApi,
-      [`GET ${DOCS}`]: { status: 200, body: [verifiedLicence] },
-      [`DELETE ${DOCS}/${verifiedLicence.id}`]: { status: 204 },
+      [`GET ${DOCS}`]: { status: 200, body: [verifiedCertificate] },
+      [`DELETE ${DOCS}/${verifiedCertificate.id}`]: { status: 204 },
     });
     const { user } = renderApp('/seeker/documents');
 
@@ -124,7 +157,7 @@ describe('MyDocumentsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Yes, remove' }));
     await waitFor(() =>
-      expect(calls.some((call) => call.method === 'DELETE' && call.url === `${DOCS}/${verifiedLicence.id}`)).toBe(true),
+      expect(calls.some((call) => call.method === 'DELETE' && call.url === `${DOCS}/${verifiedCertificate.id}`)).toBe(true),
     );
   });
 
