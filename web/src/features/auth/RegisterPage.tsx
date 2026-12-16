@@ -80,13 +80,13 @@ export function RegisterPage() {
             {ROLE_OPTIONS.map(({ value, icon: Icon }) => (
               <label
                 key={value}
-                className="group relative flex cursor-pointer items-start gap-3 rounded-xl border-2 border-line-strong bg-white p-4 transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+                className="group relative flex cursor-pointer items-start gap-2 rounded-control border-2 border-line-strong bg-white p-3 transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
               >
                 <input type="radio" value={value} className="sr-only" {...register('role')} />
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand group-has-checked:bg-white">
+                <span className="mt-0.5 shrink-0 text-brand">
                   <Icon aria-hidden className="size-5" />
                 </span>
-                <span className="min-w-0 pr-6">
+                <span className="min-w-0 pr-4">
                   <span className="block font-semibold text-ink">{t(`auth.register.roles.${value}.title`)}</span>
                   <span className="block text-sm text-muted">{t(`auth.register.roles.${value}.text`)}</span>
                 </span>
@@ -131,7 +131,7 @@ export function RegisterPage() {
         </Button>
 
         <p className="text-center text-sm text-muted">
-          {t('auth.register.haveAccount')} <TextLink to="/login">{t('auth.register.signIn')}</TextLink>
+          {t('auth.register.haveAccount')} <TextLink to="/login" className="inline-flex min-h-touch items-center">{t('auth.register.signIn')}</TextLink>
         </p>
       </form>
     </AuthShell>

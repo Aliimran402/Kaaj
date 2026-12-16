@@ -66,9 +66,15 @@ export function PublicJobPage() {
             <VerifiedBadge verified={post.employer.verified} />
           </p>
         )}
-        {wage && <p className="mt-3 text-2xl font-bold text-brand">{wage}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+          {wage && <p className="text-xl font-bold text-brand sm:text-2xl">{wage}</p>}
+          <p className="flex items-center gap-1.5 font-semibold text-ink">
+            <MapPin aria-hidden className="size-5 text-brand" />
+            {text.place(post) || t('common.notSet')}
+          </p>
+        </div>
       </PageBanner>
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <Container className="grid grid-cols-1 gap-4 py-4 sm:gap-6 sm:py-7 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <Card className="space-y-6">
           {notice && (
             <Alert tone={notice === 'CLOSED' ? 'warning' : 'info'}>
@@ -78,22 +84,22 @@ export function PublicJobPage() {
               </ButtonLink>
             </Alert>
           )}
-          <JobFacts job={post} />
+          <JobFacts job={post} summaryShown />
           {description && (
             <section>
-              <h2 className="font-bold text-ink">{t('publicJob.about')}</h2>
+              <h2 className="section-title">{t('publicJob.about')}</h2>
               <p className="mt-2 whitespace-pre-line text-ink">{description}</p>
             </section>
           )}
           <JobRequirements job={post} />
           {!post.remote && post.latitude != null && post.longitude != null && (
             <section>
-              <h2 className="mb-2 font-bold text-ink">{t('publicJob.where')}</h2>
+              <h2 className="section-title mb-3">{t('publicJob.where')}</h2>
               <MapPicker value={{ lat: post.latitude, lng: post.longitude }} readOnly height={220} />
             </section>
           )}
         </Card>
-        <aside className="space-y-4 lg:sticky lg:top-6">
+        <aside className={open ? 'max-lg:order-first lg:sticky lg:top-6' : ''}>
           <Card className="space-y-3 text-sm">
             <ApplyButton jobId={post.id} open={open} />
             {user?.role === 'SEEKER' && (

@@ -62,14 +62,14 @@ export function ApplyButton({ jobId, open = true }: { jobId: string; open?: bool
   const application = mine.data;
   if (application && application.status !== 'WITHDRAWN') {
     return (
-      <div className="space-y-2 rounded-xl border border-success/30 bg-success-soft p-3">
+      <div role="status" className="space-y-2 rounded-xl border border-success/30 bg-success-soft p-3">
         <p className="flex flex-wrap items-center gap-2 font-semibold text-success">
           <CircleCheck aria-hidden className="size-5" />
           {t('applications.apply.applied')}
           {application.status !== 'APPLIED' && <ApplicationStatusBadge status={application.status} />}
         </p>
         {apply.isSuccess && <p className="text-sm text-ink">{t('applications.apply.done')}</p>}
-        <TextLink to="/seeker/applications">{t('applications.apply.track')}</TextLink>
+        <TextLink className="inline-flex min-h-touch items-center" to="/seeker/applications">{t('applications.apply.track')}</TextLink>
       </div>
     );
   }

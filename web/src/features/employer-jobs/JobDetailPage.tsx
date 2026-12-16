@@ -64,7 +64,7 @@ function JobDetail({ job }: { job: Job }) {
           </span>
         </div>
       </PageBanner>
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <Container className="workspace lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
           <Link
             to="/employer/jobs"
@@ -83,14 +83,14 @@ function JobDetail({ job }: { job: Job }) {
             <JobFacts job={job} />
             {description && (
               <section>
-                <h2 className="font-bold text-ink">{t('employerJobs.detail.description')}</h2>
+                <h2 className="section-title">{t('employerJobs.detail.description')}</h2>
                 <p className="mt-2 whitespace-pre-line text-ink">{description}</p>
               </section>
             )}
             <JobRequirements job={job} />
             {!job.remote && job.latitude != null && job.longitude != null && (
               <section>
-                <h2 className="mb-2 font-bold text-ink">{t('employerJobs.detail.map')}</h2>
+                <h2 className="section-title mb-3">{t('employerJobs.detail.map')}</h2>
                 <MapPicker value={{ lat: job.latitude, lng: job.longitude }} readOnly height={220} />
               </section>
             )}
@@ -99,7 +99,7 @@ function JobDetail({ job }: { job: Job }) {
 
         <aside className="space-y-4 lg:sticky lg:top-6">
           <Card className="space-y-4">
-            <h2 className="font-bold text-ink">{t('employerJobs.detail.statusTitle')}</h2>
+            <h2 className="section-title">{t('employerJobs.detail.statusTitle')}</h2>
             <p className="text-sm text-ink">
               <StatusText job={job} />
             </p>
@@ -186,7 +186,7 @@ function ScreeningCard({ job }: { job: Job }) {
   if (findings.length === 0 && !note) return null;
   return (
     <Card className="space-y-3">
-      <h2 className="font-bold text-ink">{t('employerJobs.screening.title')}</h2>
+      <h2 className="section-title">{t('employerJobs.screening.title')}</h2>
       <FindingList findings={findings} />
       {note && (
         <Alert tone="error">

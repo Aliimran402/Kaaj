@@ -4,17 +4,17 @@ One story through all 12 features, about 15 minutes. Karim runs a transport busi
 Rahim drives a pickup and lives nearby. Jamal is a cook in Sylhet, a poor fit. An admin keeps everyone safe. Each step
 names its feature, what to click, and what to point out.
 
-**14 December 2026.** All 12 web features are implemented on `Important-fixes`. Use that branch while
-[PR #14](https://github.com/Aliimran402/Kaaj/pull/14) is open. All five live Gemini evaluations passed.
-The remaining demo task is a timed rehearsal on the presentation machine, including the microphone, chat
-and admin actions.
+Use `main` for the demo. It includes all 12 web features and the [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
+changes merged on 14 December 2026. Time a rehearsal on the presentation machine, including the microphone,
+chat and admin actions.
 
 ## Prepare for the rehearsal
 
 1. From the project folder, run `.\start.cmd` on Windows or `sh start.sh` on macOS or Linux.
    Open the **Frontend ready** URL. See [local setup](README.md#start-kaaj-locally) or
    [run as one app](README.md#run-as-one-app).
-2. For live AI features, set `GEMINI_API_KEY` in the root `.env`. Check the admin settings there too.
+2. For live AI features, set `GEMINI_API_KEY` in the root `.env`. If this database has no admin,
+   [configure the first admin](README.md#local-settings) with `KAAJ_ADMIN_EMAIL` and `KAAJ_ADMIN_PASSWORD`.
    Restart the backend after changing settings. Keep the file and keys off the presentation screen.
    Use fictional data throughout. Kaaj accepts private certificates and reviews employer profile details.
    Government documents and driving licences are outside this demo.
@@ -23,7 +23,7 @@ and admin actions.
    alone cannot confirm that the microphone works.
    - Give Karim an employer account. Reserve a fresh test email address for Rahim's sign-up.
    - Give Jamal a cook's profile in Sylhet and no applications to Karim's post.
-   - Sign in as the admin (`KAAJ_ADMIN_EMAIL`). Keep a spare account without a profile for the role change.
+   - Sign in as the existing admin. Keep a spare account without a profile for the role change.
    - Have [Rahim’s fictional private training certificate](demo/rahim-training-certificate.pdf) ready.
      Use **Rahim Uddin** as his profile name.
 4. In local log-only mode, look for `[DEV EMAIL]` in `target/generator-backend.log` when using the launcher,
@@ -37,7 +37,7 @@ and admin actions.
 ### 1. Sign-up and Bangla first (Module 1)
 
 - Rahim opens Kaaj. It is in Bangla by default; switch to English and back.
-- **Sign-up** — Rahim creates a job seeker account, enters the six-digit code and signs in.
+- **Sign-up** — Rahim creates a job seeker account and enters the six-digit code. Kaaj signs him in automatically.
 
 ### 2. Profile by voice (M3-3, M1-2)
 
@@ -106,9 +106,9 @@ Show the closed notice and confirm that applications are unavailable.
 
 ## Close with the tests
 
-The regular checks passed with 330 backend tests, 268 frontend tests, 18 startup and generator tests
-and [5 browser tests in Edge](web/e2e/README.md). `ModuleThreeFlowTests` exercises the cross-module API flow.
-Playwright runs without Gemini.
+The [14 December 2026 checks](PROJECT_CONTEXT.md#verification-results) recorded 330 passing backend tests,
+268 frontend tests, 18 startup and generator tests and [5 browser tests in Edge](web/e2e/README.md).
+`ModuleThreeFlowTests` exercises the cross-module API flow. Playwright runs without Gemini.
 
 Use these figures from the separate live Gemini run with fictional samples.
 

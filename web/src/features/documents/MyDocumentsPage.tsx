@@ -16,7 +16,7 @@ export function MyDocumentsPage() {
   return (
     <>
       <PageBanner title={t('documents.title')} subtitle={t('documents.subtitle')} />
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+      <Container className="workspace lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-6">
           <AddDocumentCard hasProfile={profile.data != null} profileLoading={profile.isPending} />
         </div>

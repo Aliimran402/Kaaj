@@ -156,9 +156,9 @@ export function VerifyPage() {
         </div>
 
         <div className="flex flex-col gap-2 text-sm text-muted sm:flex-row sm:justify-between">
-          {knownEmail && <TextLink to="/register">{t('auth.verify.changeEmail')}</TextLink>}
+          {knownEmail && <TextLink className="inline-flex min-h-touch items-center" to="/register">{t('auth.verify.changeEmail')}</TextLink>}
           <p>
-            {t('auth.verify.alreadyConfirmed')} <TextLink to="/login">{t('auth.verify.signIn')}</TextLink>
+            {t('auth.verify.alreadyConfirmed')} <TextLink className="inline-flex min-h-touch items-center" to="/login">{t('auth.verify.signIn')}</TextLink>
           </p>
         </div>
       </div>

@@ -57,7 +57,7 @@ export function JobStatusBadge({ status, reason }: { status: JobStatus; reason?:
 function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+      <span className="mt-1 shrink-0 text-brand">
         <Icon aria-hidden className="size-5" />
       </span>
       <div className="min-w-0">
@@ -69,15 +69,17 @@ function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string
 }
 
 /** Wage, openings, category, job type, shift and hours, place and experience, as a list of facts. */
-export function JobFacts({ job }: { job: JobContent }) {
+export function JobFacts({ job, summaryShown = false }: { job: JobContent; summaryShown?: boolean }) {
   const { t } = useTranslation();
   const text = useJobText();
   const wage = text.wage(job);
   return (
-    <dl className="grid gap-4 sm:grid-cols-2">
-      <Fact icon={Banknote} label={t('employerJobs.facts.wage')}>
-        {wage ?? t('employerJobs.facts.noWage')}
-      </Fact>
+    <dl className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+      {!summaryShown && (
+        <Fact icon={Banknote} label={t('employerJobs.facts.wage')}>
+          {wage ?? t('employerJobs.facts.noWage')}
+        </Fact>
+      )}
       <Fact icon={Users} label={t('employerJobs.facts.openings')}>
         {text.openings(job.openings)}
       </Fact>
@@ -92,9 +94,11 @@ export function JobFacts({ job }: { job: JobContent }) {
       <Fact icon={Clock} label={t('employerJobs.facts.shift')}>
         {text.shift(job)}
       </Fact>
-      <Fact icon={MapPin} label={t('employerJobs.facts.place')}>
-        {text.place(job) || t('common.notSet')}
-      </Fact>
+      {!summaryShown && (
+        <Fact icon={MapPin} label={t('employerJobs.facts.place')}>
+          {text.place(job) || t('common.notSet')}
+        </Fact>
+      )}
       <Fact icon={Award} label={t('employerJobs.facts.experience')}>
         {text.experience(job.minExperienceYears)}
       </Fact>

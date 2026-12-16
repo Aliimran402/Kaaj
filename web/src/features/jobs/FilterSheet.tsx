@@ -16,6 +16,7 @@ type From = 'HOME' | 'MAP';
 
 type FilterSheetProps = {
   filters: JobFilters;
+  startOnMap?: boolean;
   /** The job seeker's home area with its pin; null for guests and job seekers without one. */
   home: HomeArea | null;
   /** A signed-in job seeker, who can pin their home area on their profile. */
@@ -32,7 +33,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * and shift. Changes apply with "Show results"; closing the sheet (×, Escape, a tap outside) drops them.
  * Mount it only while it is open: it starts from `filters` each time.
  */
-export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: FilterSheetProps) {
+export function FilterSheet({ filters, startOnMap, home, isSeeker, onApply, onClose }: FilterSheetProps) {
   const { t, i18n } = useTranslation();
   const english = i18n.resolvedLanguage === 'en';
   const searchText = useSearchText();
@@ -41,8 +42,9 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
   const sliderId = useId();
   const placeHintId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const distance = useRef<HTMLFieldSetElement>(null);
   const [draft, setDraft] = useState<JobFilters>(filters);
-  const [from, setFrom] = useState<From>(filters.point || !home ? 'MAP' : 'HOME');
+  const [from, setFrom] = useState<From>(startOnMap || filters.point || !home ? 'MAP' : 'HOME');
   const [wageText, setWageText] = useState(filters.wageMin != null ? searchText.number(filters.wageMin, { useGrouping: false }) : '');
   const [wageError, setWageError] = useState<string | null>(null);
   const [placeError, setPlaceError] = useState<string | null>(null);
@@ -63,7 +65,8 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    panel.current?.focus();
+    if (startOnMap) distance.current?.focus();
+    else panel.current?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -90,7 +93,7 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
       document.body.style.overflow = overflow;
       opener?.focus();
     };
-  }, []);
+  }, [startOnMap]);
 
   function clearAll() {
     setDraft(withoutFilters(draft));
@@ -129,7 +132,7 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl outline-none motion-safe:animate-sheet-up sm:max-h-none sm:w-[26rem] sm:rounded-none sm:rounded-l-2xl sm:motion-safe:animate-sheet-in"
+        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl outline-none motion-safe:animate-sheet-up sm:max-h-none sm:w-[30rem] sm:rounded-none sm:rounded-l-2xl sm:motion-safe:animate-sheet-in"
       >
         <div aria-hidden className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-line-strong sm:hidden" />
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
@@ -162,7 +165,7 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
               ))}
             </SelectField>
 
-            <fieldset className="space-y-3">
+            <fieldset ref={distance} tabIndex={-1} className="space-y-3 focus:outline-none">
               <legend className="text-sm font-semibold text-ink">{t('jobSearch.filters.distance')}</legend>
               {home && (
                 <ChoiceGroup
@@ -186,14 +189,14 @@ export function FilterSheet({ filters, home, isSeeker, onApply, onClose }: Filte
                 </p>
               )}
               {from === 'MAP' && (
-                <Suspense fallback={<div className="h-[200px] animate-pulse rounded-xl bg-page" />}>
+                <Suspense fallback={<div className="h-[240px] motion-safe:animate-pulse rounded-xl bg-page" />}>
                   <MapPicker
                     value={draft.point}
                     onChange={(point) => {
-                      set({ point });
+                      set({ point, radiusKm: point ? draft.radiusKm : null });
                       setPlaceError(null);
                     }}
-                    height={200}
+                    height={240}
                   />
                 </Suspense>
               )}

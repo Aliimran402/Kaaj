@@ -48,7 +48,7 @@ export function NotificationsPage() {
           </Button>
         )}
       </PageBanner>
-      <Container className="max-w-3xl space-y-4 py-8">
+      <Container className="max-w-3xl space-y-4 py-5 sm:py-7">
         <ErrorAlert error={readAll.error} />
         {list.isPending ? (
           <Spinner />
@@ -60,7 +60,7 @@ export function NotificationsPage() {
             <p className="mt-3 text-muted">{t('messaging.notifications.empty')}</p>
           </Card>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-line overflow-hidden rounded-panel border border-line bg-white">
             {items.map((item) => (
               <li key={item.id}>
                 <NotificationRow notification={item} />
@@ -107,15 +107,15 @@ function NotificationRow({ notification }: { notification: Notification }) {
       {!notification.read && <Badge tone="brand">{t('messaging.notifications.new')}</Badge>}
     </>
   );
-  const className = `focus-ring flex items-start gap-3 rounded-2xl border p-4 transition-colors ${
-    notification.read ? 'border-line bg-white' : 'border-brand/30 bg-brand-soft/40'
+  const className = `focus-ring flex items-start gap-3 p-4 transition-colors focus-visible:-outline-offset-2 ${
+    notification.read ? 'bg-white' : 'bg-brand-soft/60'
   }`;
   const markRead = () => {
     if (!notification.read) read.mutate(notification.id);
   };
 
   return notification.link ? (
-    <Link to={notification.link} onClick={markRead} className={`${className} hover:border-brand/50`}>
+    <Link to={notification.link} onClick={markRead} className={`${className} hover:bg-brand-soft`}>
       {body}
     </Link>
   ) : (

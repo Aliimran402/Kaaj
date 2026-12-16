@@ -108,25 +108,21 @@ export const en: Messages = {
   },
   home: {
     title: 'Home',
+    pending: 'Waiting for review',
+    recent: 'Recent job posts',
+    reviewApplicants: 'Review applicants ({{number}})',
     hero: {
       badge: 'Always free for workers',
-      title: 'Tell us what you can do. Find work near you.',
-      subtitle:
-        'Kaaj connects job seekers with verified employers across Bangladesh. Every job shows its wage up front, and your phone number stays private.',
+      title: 'Tell us what you can do.',
+      nearby: 'Find work near you.',
+      subtitle: 'Compare pay, location and shifts at verified businesses across Bangladesh.',
+      latest: 'Latest jobs',
+      all: 'See all jobs',
+      hiring: 'Hiring? Post a job',
+      waiting: 'There are no open jobs right now. Create a profile to get ready for new openings.',
       primary: 'Create a free account',
       secondary: 'Sign in',
       browse: 'Browse jobs without an account',
-    },
-    example: {
-      label: 'Example: what a job card will look like',
-      title: 'Pickup driver',
-      employer: 'Karim Transport',
-      verified: 'Verified',
-      place: 'Tongi, Gazipur · {{km}} km away',
-      perMonth: '/ month',
-      fullTime: 'Full-time',
-      dayShift: 'Day shift',
-      reason: "Matches your driving skills",
     },
     how: {
       title: 'How Kaaj works',
@@ -138,7 +134,7 @@ export const en: Messages = {
         },
         step2: {
           title: 'See jobs that fit',
-          text: 'Every job shows the wage, the shift and how far it is from your home.',
+          text: 'Check pay and shifts. Pin your home area to see distances.',
         },
         step3: {
           title: 'Apply with one tap',
@@ -150,7 +146,7 @@ export const en: Messages = {
         title: 'For employers',
         step1: {
           title: 'Get verified',
-          text: 'Add your business details once and earn the "Verified" badge.',
+          text: 'Send your business details to an admin for review.',
         },
         step2: {
           title: 'Post a job easily',
@@ -174,7 +170,7 @@ export const en: Messages = {
       status: 'Status',
     },
     next: {
-      title: "What you'll be able to do soon",
+      title: "Quick links",
       open: 'Open',
       SEEKER: {
         one: 'Build your profile: your skills, work area and expected pay.',
@@ -219,12 +215,12 @@ export const en: Messages = {
         text: 'Every job post must show its pay.',
       },
       safe: {
-        title: 'Protected from scams',
-        text: 'Every post is checked. Job seekers never pay a fee.',
+        title: 'No fees to apply',
+        text: 'Kaaj checks every post. Report anyone asking for money.',
       },
       private: {
-        title: 'Your number stays private',
-        text: 'Talk to employers inside Kaaj.',
+        title: 'Contact details in chat',
+        text: 'Chat hides phone numbers. Employers can see your number when they open your application.',
       },
     },
     login: {
@@ -1033,7 +1029,7 @@ export const en: Messages = {
     titleFor: '"{{q}}": job search',
     subtitle: 'Type in Bangla, Banglish or English: "ড্রাইভার", "draiver" and "driver" all find the same jobs.',
     searchLabel: 'What work are you looking for?',
-    searchPlaceholder: 'e.g. driver, electrician, Mirpur',
+    searchPlaceholder: 'Job or area',
     searchButton: 'Search',
     sort: {
       label: 'Sort',
@@ -1734,9 +1730,16 @@ export const en: Messages = {
     tooLarge: 'The file is larger than {{mb}} MB.',
   },
   map: {
+    choose: 'Search by map',
+    locating: 'Finding your location…',
+    failed: 'We couldn’t get your location. Check location access or choose a point on the map.',
+    unavailable: 'Some map tiles could not load. Check your connection and try again.',
+    keyboard: 'Move the map with the arrow keys. Press Enter to pin the centre.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
     label: 'Map',
     hint: 'Tap the map to place the pin.',
-    pinned: 'Pinned at {{lat}}, {{lng}}',
+    pinned: 'Pinned at {{lat}}, {{longitude}}',
     myLocation: 'Use my location',
     clear: 'Remove pin',
   },

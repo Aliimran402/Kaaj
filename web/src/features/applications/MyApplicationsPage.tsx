@@ -1,10 +1,11 @@
+import { StatusTabs } from './StatusTabs';
 import { Building, ChevronDown, MapPin, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { VerifiedBadge } from '../../components/VerificationBadges';
 import { Alert, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
-import { formatDate, formatNumber } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useJobText } from '../employer-jobs/jobText';
 import { MessageButton } from '../messaging/MessageButton';
@@ -24,8 +25,7 @@ function countOf(group: Group, counts: StatusCounts | undefined): number | null 
 
 /** View: "My applications": every job applied to, where each one stands, and withdrawing or applying again. */
 export function MyApplicationsPage() {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'bn';
+  const { t } = useTranslation();
   usePageTitle(t('applications.mine.title'));
   const [params, setParams] = useSearchParams();
   const group = (GROUPS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Group) : 'ACTIVE';
@@ -38,67 +38,54 @@ export function MyApplicationsPage() {
   return (
     <>
       <PageBanner title={t('applications.mine.title')} subtitle={t('applications.mine.subtitle')} />
-      <Container className="space-y-5 py-8 sm:py-10">
+      <Container className="space-y-4 py-5 sm:py-7">
         {withdrawnNotice && (
           <Alert tone="success">
             <p>{t('applications.mine.withdrawnNotice')}</p>
           </Alert>
         )}
-        <div role="tablist" aria-label={t('applications.mine.tabs')} className="flex gap-2 overflow-x-auto pb-1">
-          {GROUPS.map((tab) => {
-            const count = countOf(tab, counts.data);
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={tab === group}
-                onClick={() => {
-                  setWithdrawnNotice(false);
-                  setParams(tab === 'ACTIVE' ? {} : { tab }, { replace: true });
-                }}
-                className={`focus-ring min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-                  tab === group ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-ink hover:bg-brand-soft'
-                }`}
-              >
-                {/* One text, so the count is read as part of the tab's name: "In progress (2)" */}
-                {count == null
-                  ? t(`applications.mine.groups.${tab}`)
-                  : `${t(`applications.mine.groups.${tab}`)} (${formatNumber(count, language)})`}
-              </button>
-            );
-          })}
-        </div>
+        <StatusTabs
+          label={t('applications.mine.tabs')}
+          options={GROUPS}
+          selected={group}
+          title={(tab) => t(`applications.mine.groups.${tab}`)}
+          count={(tab) => countOf(tab, counts.data)}
+          onSelect={(tab) => {
+            setWithdrawnNotice(false);
+            setParams(tab === 'ACTIVE' ? {} : { tab }, { replace: true });
+          }}
+        >
 
-        {list.isPending ? (
-          <Spinner />
-        ) : list.isError ? (
-          <ErrorAlert error={list.error} />
-        ) : items.length === 0 ? (
-          <Card className="mx-auto max-w-xl text-center">
-            <Search aria-hidden className="mx-auto size-9 text-brand" />
-            <h2 className="mt-3 text-lg font-bold text-ink">{t(`applications.mine.empty.${group}`)}</h2>
-            <p className="mt-1 text-muted">{t('applications.mine.emptyText')}</p>
-            <ButtonLink to="/jobs" className="mt-5">
-              {t('applications.mine.findJobs')}
-            </ButtonLink>
-          </Card>
-        ) : (
-          <ul className="space-y-4">
-            {items.map((application) => (
-              <li key={application.id}>
-                <ApplicationCard application={application} onWithdrawn={() => setWithdrawnNotice(true)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {list.hasNextPage && (
-          <div className="flex justify-center">
-            <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-              {t('common.loadMore')}
-            </Button>
-          </div>
-        )}
+          {list.isPending ? (
+            <Spinner />
+          ) : list.isError ? (
+            <ErrorAlert error={list.error} />
+          ) : items.length === 0 ? (
+            <Card className="mx-auto max-w-xl text-center">
+              <Search aria-hidden className="mx-auto size-9 text-brand" />
+              <h2 className="mt-3 text-lg font-bold text-ink">{t(`applications.mine.empty.${group}`)}</h2>
+              <p className="mt-1 text-muted">{t('applications.mine.emptyText')}</p>
+              <ButtonLink to="/jobs" className="mt-5">
+                {t('applications.mine.findJobs')}
+              </ButtonLink>
+            </Card>
+          ) : (
+            <ul className="space-y-4">
+              {items.map((application) => (
+                <li key={application.id}>
+                  <ApplicationCard application={application} onWithdrawn={() => setWithdrawnNotice(true)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {list.hasNextPage && (
+            <div className="flex justify-center">
+              <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+                {t('common.loadMore')}
+              </Button>
+            </div>
+          )}
+        </StatusTabs>
       </Container>
     </>
   );
@@ -124,7 +111,7 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
         <div className="min-w-0 space-y-1">
           <h2 className="text-lg font-bold text-ink">
             {job?.viewable ? (
-              <Link to={`/jobs/${job.id}`} className="focus-ring rounded hover:text-brand hover:underline">
+              <Link to={`/jobs/${job.id}`} className="focus-ring inline-flex min-h-touch items-center rounded hover:text-brand hover:underline">
                 {title}
               </Link>
             ) : (
@@ -139,7 +126,7 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
             </p>
           )}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            {wage && <span className="font-semibold text-brand">{wage}</span>}
+            {wage && <span className="text-base font-bold text-brand">{wage}</span>}
             {job && (
               <span className="inline-flex items-center gap-1">
                 <MapPin aria-hidden className="size-4" />

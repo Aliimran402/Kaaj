@@ -58,7 +58,7 @@ export function VoiceReview({
         ) : (
           <>
             <p className="text-sm text-muted">{t('voiceProfile.review.choose')}</p>
-            <ul className="divide-y divide-line rounded-xl border border-line">
+            <ul className="divide-y divide-line border-y border-line">
               {heard.map((field) => {
                 const now = valueText(field, profile);
                 const suggested = valueText(field, result.fields);
@@ -72,7 +72,7 @@ export function VoiceReview({
                         onChange={() => toggle(field)}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold text-muted">{t(`voiceProfile.fieldNames.${field}`)}</span>
+                        <span className="block text-sm font-semibold text-muted">{t(`voiceProfile.fieldNames.${field}`)}</span>
                         <span className="block font-semibold break-words text-ink">{suggested}</span>
                         {profile && (
                           <span className="block text-xs text-muted">
@@ -97,7 +97,7 @@ export function VoiceReview({
         )}
 
         <details className="rounded-xl bg-page p-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-ink">{t('voiceProfile.review.words')}</summary>
+          <summary className="min-h-touch cursor-pointer py-2 font-semibold text-ink">{t('voiceProfile.review.words')}</summary>
           <p className="mt-2 whitespace-pre-line text-ink">{result.transcript}</p>
         </details>
 

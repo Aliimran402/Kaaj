@@ -1,22 +1,30 @@
 # End-to-end tests (Playwright)
 
-**5 of 5 tests passed in Microsoft Edge** on the packaged `Important-fixes` app in the 14 December 2026 status check.
+**8 of 8 tests passed in Microsoft Edge** on 14 December 2026 using the packaged app with the frontend changes.
+
+The earlier run covered five scenarios on `a11c5b2`.
+Only Markdown files changed between that [recorded run](../../PROJECT_CONTEXT.md#verification-results)
+and the merge into `main` at `1579bf4`.
 
 | Browser scenario | What the test checks |
 | --- | --- |
 | Account access | Sign up with the email code, sign out and sign back in |
 | Incorrect password | Reject a failed login |
+| Mobile search | Start in Bangla, switch to English, pin a place with touch and keyboard, and apply a radius |
+| Employer sign-up | Open registration from the hiring link and keep the role and language after a reload |
 | Job discovery | Show a matching post in “Jobs for you” and apply with one click |
 | Applicant ranking | Compare best fit with application order |
 | Private certificate | Upload a training certificate, approve it as an admin and show the badge on the profile |
+| Chat and moderation | Navigate status tabs by keyboard, shortlist, mask contact details, report a fee request and verify removal for both participants |
 
 Playwright runs with Gemini disabled. The [five live Gemini evaluations](../../PROJECT_CONTEXT.md#live-gemini-evaluations)
-passed separately. The [demo rehearsal](../../DEMO.md) still needs live speech input, chat and moderation across
-browser sessions. These interactions are outside the five automated scenarios.
+passed separately in an earlier run. The [demo rehearsal](../../DEMO.md) still needs live speech input. The chat test
+uses three independent browser sessions and covers one moderation decision. The map test checks point selection
+and the resulting query even when external map tiles are unavailable.
 
 ## Run the tests
 
-Start Docker and configure the root `.env` using the [local setup instructions](../../README.md#start-kaaj-locally).
+Start Docker and configure the root `.env` using the [manual setup instructions](../../README.md#manual-startup).
 Use a PowerShell session with Java 25, Node.js 24 or later and npm available. Run these commands from the repository root.
 If the launcher has already started PostgreSQL, skip the `docker compose up -d` command.
 

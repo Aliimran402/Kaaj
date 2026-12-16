@@ -63,19 +63,17 @@ export function AdminDocumentsPage() {
   return (
     <>
       <PageBanner title={t('adminDocuments.title')} subtitle={t('adminDocuments.subtitle')} />
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+      <Container className="queue-layout">
         {/* On phones the list and the selected document take turns; on wide screens they sit side by side. */}
         <Card className={`p-3 sm:p-4 ${selected ? 'max-lg:hidden' : ''}`}>
-          <div role="group" aria-label={t('adminDocuments.queueLabel')} className="grid grid-cols-3 gap-1 rounded-xl bg-page p-1">
+          <div role="group" aria-label={t('adminDocuments.queueLabel')} className="queue-options">
             {QUEUE_STATUSES.map((tab) => (
               <button
                 key={tab}
                 type="button"
                 aria-pressed={status === tab}
                 onClick={() => chooseTab(tab)}
-                className={`focus-ring min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors ${
-                  status === tab ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-                }`}
+                className="focus-ring"
               >
                 {t(`adminDocuments.tabs.${tab}`)}{' '}
                 <span className="font-normal">({formatNumber(counts.data?.[tab] ?? 0, language)})</span>
@@ -95,12 +93,12 @@ export function AdminDocumentsPage() {
             </div>
           )}
           {queue.isSuccess && items.length === 0 && (
-            <p className="flex flex-col items-center gap-2 py-12 text-sm text-muted">
+            <p className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted">
               <Inbox aria-hidden className="size-8" />
               {t('adminDocuments.empty')}
             </p>
           )}
-          <ul className="mt-3 space-y-2">
+          <ul className="queue-rows">
             {items.map((document) => (
               <li key={document.id}>
                 <button
@@ -110,12 +108,10 @@ export function AdminDocumentsPage() {
                     setSelectedId(document.id);
                     setNotice(null);
                   }}
-                  className={`focus-ring w-full rounded-xl border p-3 text-left transition-colors ${
-                    selectedId === document.id ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:border-brand/40'
-                  }`}
+                  className="focus-ring space-y-1.5"
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-ink">
+                    <span className="font-semibold text-ink">
                       {document.profileName ?? document.ownerEmail ?? '—'}
                     </span>
                     <DocumentStatusBadge status={document.status} />
@@ -152,7 +148,7 @@ export function AdminDocumentsPage() {
             }}
           />
         ) : (
-          <Card className="flex flex-col items-center gap-3 py-16 text-center text-muted max-lg:hidden">
+          <Card className="flex flex-col items-center gap-3 border-dashed bg-transparent py-16 text-center text-muted max-lg:hidden">
             <FileBadge aria-hidden className="size-10" />
             <p>{t('adminDocuments.select')}</p>
           </Card>

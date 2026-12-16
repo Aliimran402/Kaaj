@@ -4,9 +4,9 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 
 ## Implementation status
 
-As of **14 December 2026**, all 12 web features are implemented. The original features reached `main` by PR #12.
-`Important-fixes` includes PR #13 and the changes under review in [PR #14](https://github.com/Aliimran402/Kaaj/pull/14).
-This document describes that branch, including private certificates, employer profile review and the startup scripts.
+As of **14 December 2026**, all 12 web features are on `main`. The original features landed by PR #12.
+PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
+merged at `1579bf4` with the audit fixes, private certificate workflow, employer profile review and startup scripts.
 
 [Current test results](PROJECT_CONTEXT.md#verification-results) include five passing live Gemini evaluations.
 The [open points](#open-points) cover submission and optional follow-up. Dated test notes under each feature record
@@ -22,7 +22,8 @@ earlier development runs. Use the current results for the report and presentatio
 - Database: PostgreSQL 18 + pgvector + PostGIS + pg_trgm in Docker (compose.yaml, docker/db/Dockerfile), Flyway migrations
   (V1 creates the three extensions; M2-1's search uses PostGIS and pg_trgm, M3-1's matching pgvector)
 - Frontend: web/ — React 19.3 + TypeScript 7.0 (Vite 8.3), Tailwind CSS 4.3, React Router 8.5, TanStack Query 5.108, React Hook Form 7.92 + Zod 4.6, i18next 27 (bn/en), lucide-react 1.74, Leaflet 1.9 (OpenStreetMap tiles), Vitest 5.1, oxlint
-  - Exact versions are pinned in web/package.json (the same ones Member-3 uses). Install with `npm ci`, not `npm install`.
+  - `web/package.json` pins the versions. For manual development, run `npm ci` in `web/`.
+    The Maven `-Pweb` build runs `npm install` and `npm run build` automatically.
 
 ## Local setup and tests
 
@@ -43,7 +44,7 @@ earlier development runs. Use the current results for the report and presentatio
 - For optional [Google sign-in](README.md#sign-in-with-google), use `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
   Register the callback for the origin you open, such as `http://localhost:5173/login/oauth2/code/google`.
 - The launcher preserves an existing root `.env` and generates missing database and code secrets for a fresh checkout.
-  Keep `.env` private. `.env.example` lists the settings.
+  Keep `.env` private. See [local settings](README.md#local-settings) for first admin creation and port selection.
   - Optional `KAAJ_FILES_DIR`: where uploads (documents, photos) are kept (default data/uploads, git-ignored).
   - `GEMINI_API_KEY` enables private certificate extraction, voice profile assistance, job drafting, scam review
     and matching embeddings. Use fictional data for tests and demos. Without the key, private certificates wait for
@@ -57,8 +58,9 @@ earlier development runs. Use the current results for the report and presentatio
 - Every UI text goes in both src/i18n/bn.ts and src/i18n/en.ts. bn.ts defines the keys; en.ts is typed against it, so a missing key fails the type check.
 - Flyway: never edit a merged migration. Shared setup uses V1–V9; feature MX-Y uses VXY0–VXY9.
   - A migration that changes another feature's table needs a version above that table's, because a new database runs the versions in order: M2-1's search migration is V240, since it alters M2-3's `job` (V230). The same goes for M2-2 (V22x would run before `job` exists).
-  - M1-1's V110 and M1-2's V120 are numbered below M1-3's V130, so a database that already ran V130 needs out-of-order migration to get them. Only the dev profile turns that on (application-dev.yml): start the app once with the dev profile after pulling.
-  - The same goes for M3-1's V310 and M3-2's V320 on a database that already ran M3-6's V360.
+  - When upgrading an existing database, enable out-of-order migration if a lower version is missing.
+    Examples include V110 and V120 after V130, V310 and V320 after V360, and PR #14's V111 and V131
+    after later migrations. The `dev` profile enables this in `application-dev.yml`. Fresh databases run in order.
 - UI style follows our Figma: blue #2459A5, light-blue banner #EDF1FA, page background #F6F5F1, white rounded cards.
 - Session login with CSRF (XSRF-TOKEN cookie → X-XSRF-TOKEN header).
 - Frontend conventions:
@@ -175,7 +177,7 @@ and national IDs, are outside the project scope.
   - Tests: 20 new backend tests (`SeekerProfileTest`, `StaticTaxonomyTest`, 5 in `SeekerProfileFlowTests` (Docker) and one
     more in `DiskFileStoreTest`) and 14 new web tests in `features/seeker-profile/`. `MvcLayersTest` also checks the seeker
     controller. No new libraries.
-- M1-1 Private certificate review (Member-1, Imran). PR #4 merged on 2026-11-30. PR #14 revises the scope.
+- M1-1 Private certificate review (Member-1, Imran). PR #4 merged on 2026-11-30. PR #14 limited review to private certificates.
   - Flyway V110 (`seeker_document`, with CHECKs for the status rules); module `credential` (public: `CredentialBadges`
     (one or many people's badges), `CredentialBadge`, `DocumentType`, events `CredentialVerified`, `CredentialExpiring`,
     `CredentialExpired`, `CredentialRemoved`). Matching refreshes after verification, expiry or removal.
@@ -625,7 +627,7 @@ and national IDs, are outside the project scope.
     notification leads to the chat; Karim's message with a phone number arrives live with the number hidden; Rakib
     answers in Bangla with a number in Bangla digits (hidden too) and Karim sees it live; phone width; Rakib withdraws,
     and the chat closes for Karim at once and he is told. No errors in the console.
-- [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) contains the audit fixes on `Important-fixes`, which includes the generator from PR #13.
+- [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) merged the following audit fixes into `main` on 2026-12-14.
   - Closed-post page (M2-3, M2-1, M2-2): `GET /api/v1/jobs/{id}` now answers for a closed or paused post too, with
     `state` (OPEN, PAUSED, CLOSED) and `closedAt`. It still answers 404 for a post that was never live, or that is held
     or blocked. `/jobs/:id` shows a notice instead of the apply button. "My applications" and "Saved jobs" link to
@@ -711,8 +713,9 @@ and national IDs, are outside the project scope.
 
 ## Current verification
 
-The 14 December 2026 checks passed with **330 regular backend tests, 268 frontend tests, 18 startup and generator
-tests, and 5 Edge browser tests**. The five live Gemini tests skipped by the regular Maven run passed separately.
+The 14 December 2026 checks on `a11c5b2` passed with **330 regular backend tests, 268 frontend tests,
+18 startup and generator tests, and 5 Edge browser tests**. The five live Gemini tests skipped by the
+regular Maven run passed separately.
 Lint, type checking, the `-Pweb` jar build and a populated migration rehearsal also passed.
 [Detailed results and scores](PROJECT_CONTEXT.md#verification-results) describe what each check measured.
 
@@ -720,10 +723,9 @@ Lint, type checking, the `-Pweb` jar build and a populated migration rehearsal a
 
 ### Submission
 
-1. Review and merge [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) into `main`. Check the changes by member above.
-2. Rehearse the [full demo](DEMO.md) with fictional accounts, the private training certificate, live microphone
+1. Rehearse the [full demo](DEMO.md) from `main` with fictional accounts, the private training certificate, live microphone
    capture in Chrome or Edge, chat and moderation. The live voice evaluation used text transcripts.
-3. Finish the report and slides with the measured scores and check them against the course rubric.
+2. Finish the report and slides with the measured scores and check them against the course rubric.
 
 ### Deployment and optional follow-up
 

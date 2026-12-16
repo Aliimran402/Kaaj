@@ -42,18 +42,18 @@ export function StatusTracker({ steps, status }: { steps: readonly Step[]; statu
   const lastReached = PROGRESS.reduce((last, step, index) => (reached.has(step) ? index : last), 0);
   const shown = ended ? PROGRESS.slice(0, lastReached + 1) : PROGRESS;
   return (
-    <ol className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label={t('applications.tracker')}>
+    <ol className="flex flex-col items-start gap-1 border-y border-line py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2" aria-label={t('applications.tracker')}>
       {shown.map((step, index) => {
         const done = reached.has(step);
         return (
-          <li key={step} className="flex items-center gap-1">
-            {index > 0 && <span aria-hidden className={`h-0.5 w-4 sm:w-6 ${done ? 'bg-brand' : 'bg-line-strong'}`} />}
+          <li key={step} aria-current={status === step ? 'step' : undefined} className="flex items-center gap-1">
+            {index > 0 && <span aria-hidden className={`hidden h-0.5 w-4 sm:block sm:w-6 ${done ? 'bg-brand' : 'bg-line-strong'}`} />}
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                done ? 'bg-brand text-white' : 'border border-line-strong bg-white text-muted'
+              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${
+                status === step ? 'bg-brand text-white' : done ? 'text-success' : 'text-muted'
               }`}
             >
-              {done && <Check aria-hidden className="size-3" />}
+              {done ? <Check aria-hidden className="size-4" /> : <span aria-hidden className="mx-0.5 size-3 rounded-full border border-field" />}
               {t(`applications.status.${step}`)}
               <span className="sr-only">{done ? t('applications.reached') : t('applications.notReached')}</span>
             </span>
@@ -62,9 +62,9 @@ export function StatusTracker({ steps, status }: { steps: readonly Step[]; statu
       })}
       {ended && (
         <li className="flex items-center gap-1">
-          <span aria-hidden className="h-0.5 w-4 bg-line-strong sm:w-6" />
+          <span aria-hidden className="hidden h-0.5 w-4 sm:block bg-line-strong sm:w-6" />
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${
               status === 'NOT_SELECTED' ? 'bg-danger-soft text-danger' : 'bg-page text-muted'
             }`}
           >

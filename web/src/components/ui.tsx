@@ -25,13 +25,13 @@ const variantClass: Record<Variant, string> = {
 };
 
 const sizeClass: Record<Size, string> = {
-  md: 'min-h-11 px-4 text-sm',
+  md: 'min-h-touch px-4 text-sm',
   lg: 'min-h-12 px-6 text-base',
 };
 
 function buttonClass(variant: Variant, size: Size, className: string) {
   return [
-    'focus-ring inline-flex items-center justify-center gap-2 rounded-lg py-2 text-center font-semibold transition-colors',
+    'focus-ring inline-flex items-center justify-center gap-2 rounded-control py-2 text-center font-semibold motion-safe:transition-colors active:brightness-95',
     'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-80',
     variantClass[variant],
     sizeClass[size],
@@ -80,7 +80,7 @@ export function ButtonLink({ variant = 'primary', size = 'md', className = '', .
 export function TextLink({ className = '', ...rest }: LinkProps) {
   return (
     <Link
-      className={`focus-ring rounded font-semibold text-brand underline underline-offset-2 hover:text-brand-hover ${String(className)}`}
+      className={`focus-ring rounded font-semibold text-brand underline decoration-brand/50 underline-offset-4 hover:text-brand-hover ${String(className)}`}
       {...rest}
     />
   );
@@ -92,7 +92,7 @@ export function Container({ className = '', children }: { className?: string; ch
 
 export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={`rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6 ${className}`}>
+    <div className={`surface ${className}`}>
       {children}
     </div>
   );
@@ -109,10 +109,10 @@ export function PageBanner({
   children?: ReactNode;
 }) {
   return (
-    <section className="border-b border-line-strong/50 bg-brand-soft">
-      <Container className="py-8 sm:py-10">
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-muted">{subtitle}</p>}
+    <section className="border-b border-line bg-brand-soft">
+      <Container className="py-5 sm:py-7">
+        <h1 className="page-title">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-2xl text-sm text-muted sm:text-base">{subtitle}</p>}
         {children}
       </Container>
     </section>
@@ -132,7 +132,7 @@ const badgeToneClass: Record<BadgeTone, string> = {
 export function Badge({ tone = 'brand', children }: { tone?: BadgeTone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${badgeToneClass[tone]}`}
+      className={`inline-flex items-center max-w-full gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${badgeToneClass[tone]}`}
     >
       {children}
     </span>
@@ -159,7 +159,7 @@ export function Alert({
 }) {
   const { box, icon: Icon } = alertStyle[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-xl border px-4 py-3 text-sm ${box} ${className}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-2.5 rounded-control border px-3.5 py-3 text-sm ${box} ${className}`}>
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 space-y-2">{children}</div>
     </div>
@@ -185,9 +185,9 @@ export function ErrorAlert({ error, children }: { error: unknown; children?: Rea
 export function Spinner({ label }: { label?: string }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="flex items-center justify-center gap-3 py-24 text-muted">
-      <LoaderCircle aria-hidden className="size-7 animate-spin text-brand" />
-      <span className="sr-only">{label ?? t('common.loading')}</span>
+    <div role="status" className="flex items-center justify-center gap-3 py-14 text-sm font-medium text-muted">
+      <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin text-brand" />
+      <span>{label ?? t('common.loading')}</span>
     </div>
   );
 }
@@ -202,8 +202,7 @@ export function TextDivider({ children }: { children: ReactNode }) {
   );
 }
 
-const inputBase =
-  'focus-ring block w-full rounded-lg border bg-white px-3.5 text-base text-ink placeholder:text-muted/70 min-h-12';
+const inputBase = 'control focus-ring';
 
 function describedBy(...ids: (string | undefined)[]) {
   return ids.filter(Boolean).join(' ') || undefined;
@@ -365,7 +364,7 @@ export function TextAreaField({ label, hint, error, optional, className = '', ..
 
 export function FieldMessage({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-danger">
+    <p id={id} role="alert" className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-danger">
       <CircleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>

@@ -22,12 +22,12 @@ export function MessagesPage() {
   usePageTitle(t('messaging.chat.title'));
 
   return (
-    <Container className="py-6 sm:py-8">
+    <Container className={id ? 'py-3 lg:py-7' : 'py-5 sm:py-7'}>
       <div className={id ? 'max-lg:sr-only' : ''}>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{t('messaging.chat.title')}</h1>
+        <h1 className="page-title">{t('messaging.chat.title')}</h1>
         <p className="mt-1 text-muted">{t('messaging.chat.subtitle')}</p>
       </div>
-      <div className="mt-5 grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className={`grid grid-cols-1 items-start gap-4 lg:mt-5 lg:grid-cols-[21rem_minmax(0,1fr)] ${id ? '' : 'mt-5'}`}>
         <div className={id ? 'max-lg:hidden' : ''}>
           <ConversationList selectedId={id} />
         </div>
@@ -35,7 +35,7 @@ export function MessagesPage() {
           {id ? (
             <Thread key={id} id={id} />
           ) : (
-            <Card className="flex flex-col items-center gap-3 py-16 text-center text-muted">
+            <Card className="flex flex-col items-center gap-3 border-dashed bg-transparent py-16 text-center text-muted">
               <MessageCircle aria-hidden className="size-10 text-brand" />
               <p>{t('messaging.chat.pick')}</p>
             </Card>
@@ -95,15 +95,15 @@ function ConversationItem({ conversation, selected }: { conversation: Conversati
       <Initial name={name} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className={`truncate text-ink ${conversation.unread > 0 ? 'font-bold' : 'font-semibold'}`}>{name}</span>
+          <span className={`wrap-anywhere text-ink ${conversation.unread > 0 ? 'font-bold' : 'font-semibold'}`}>{name}</span>
           <span className="shrink-0 text-xs text-muted">{formatWhen(conversation.lastAt, language)}</span>
         </span>
-        <span className="block truncate text-xs text-muted">
+        <span className="block wrap-anywhere text-xs text-muted">
           {t(`messaging.chat.role.${conversation.otherRole}`)}
           {title && ` · ${title}`}
         </span>
         <span className="mt-0.5 flex items-center justify-between gap-2">
-          <span className={`truncate text-sm ${conversation.unread > 0 ? 'font-medium text-ink' : 'text-muted'}`}>
+          <span className={`line-clamp-3 wrap-anywhere text-sm ${conversation.unread > 0 ? 'font-medium text-ink' : 'text-muted'}`}>
             {last
               ? conversation.lastMine
                 ? t('messaging.chat.you', { text: last })
@@ -164,8 +164,8 @@ function Thread({ id }: { id: string }) {
   const title = jobTitle(chat, language);
 
   return (
-    <Card className="flex flex-col gap-4 p-0 sm:p-0">
-      <header className="flex flex-wrap items-start gap-3 border-b border-line px-4 py-3 sm:px-5">
+    <Card className="flex flex-col p-0 sm:p-0">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 sm:px-5">
         <Link
           to="/messages"
           className="focus-ring -ml-1 inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-brand lg:hidden"
@@ -173,11 +173,11 @@ function Thread({ id }: { id: string }) {
           <ArrowLeft aria-hidden className="size-4" />
           {t('messaging.chat.back')}
         </Link>
-        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
+        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 max-sm:order-last sm:basis-auto">
           <Initial name={name} />
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold text-ink">{name}</h2>
-            <p className="truncate text-sm text-muted">
+            <h2 className="text-lg font-bold text-ink">{name}</h2>
+            <p className="text-sm text-muted">
               {t(`messaging.chat.role.${chat.otherRole}`)}
               {title && ` · ${t('messaging.chat.about', { job: title })}`}
             </p>
@@ -186,7 +186,7 @@ function Thread({ id }: { id: string }) {
         <ApplicationStatusBadge status={chat.status} />
       </header>
 
-      <div ref={listRef} className="max-h-[60vh] min-h-64 overflow-y-auto px-4 sm:px-5" aria-live="polite">
+      <div ref={listRef} className="max-h-[max(15rem,50dvh)] min-h-52 overflow-y-auto overscroll-contain bg-brand-soft/35 p-4 sm:min-h-64 sm:p-5" aria-live="polite">
         {messages.hasNextPage && (
           <div className="pb-3 text-center">
             <Button variant="ghost" loading={messages.isFetchingNextPage} onClick={() => void messages.fetchNextPage()}>
@@ -215,7 +215,7 @@ function Thread({ id }: { id: string }) {
         )}
       </div>
 
-      <div className="space-y-3 border-t border-line px-4 py-4 sm:px-5">
+      <div className="space-y-2 border-t border-line px-3 py-3 sm:px-5">
         <p className="flex items-start gap-2 text-xs text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
           {t('messaging.chat.privacy')}
@@ -261,7 +261,7 @@ function Bubble({
             ? 'border border-dashed border-line bg-white text-muted'
             : message.mine
               ? 'rounded-br-sm bg-brand text-white'
-              : 'rounded-bl-sm bg-page text-ink'
+              : 'rounded-bl-sm border border-line bg-white text-ink'
         }`}
       >
         <span className="sr-only">{message.mine ? t('messaging.chat.mine') : otherName}: </span>
@@ -279,14 +279,14 @@ function Bubble({
             {t('messaging.chat.masked')}
           </p>
         )}
-        <p className="mt-0.5 text-right text-[11px] opacity-75">{formatWhen(message.at, language)}</p>
+        <p className="mt-0.5 text-right text-xs">{formatWhen(message.at, language)}</p>
       </div>
       {reportable && !reporting && (
         <button
           type="button"
           onClick={() => onReport(true)}
           aria-label={t('messaging.chat.reportThis', { name: otherName })}
-          className="focus-ring inline-flex min-h-8 items-center gap-1 rounded px-1 text-xs font-semibold text-muted hover:text-danger"
+          className="focus-ring inline-flex min-h-touch items-center gap-1 rounded px-1 text-xs font-semibold text-muted hover:text-danger"
         >
           <Flag aria-hidden className="size-3.5" />
           {t('messaging.chat.report')}
@@ -350,7 +350,7 @@ function Composer({ id }: { id: string }) {
           placeholder={t('messaging.chat.write')}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          className="focus-ring min-h-12 w-full flex-1 resize-y rounded-xl border border-field bg-white px-3 py-2.5 text-base text-ink placeholder:text-muted"
+          className="control focus-ring flex-1 resize-y border-field"
         />
         <Button type="submit" loading={send.isPending} disabled={text.trim() === ''} className="shrink-0">
           <Send aria-hidden className="size-4" />

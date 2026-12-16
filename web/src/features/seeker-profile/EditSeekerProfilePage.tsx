@@ -155,7 +155,7 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
       )}
 
       {/* On phones one column, with the photo and completeness first (see SeekerProfilePage for the trick). */}
-      <Container className="flex flex-col gap-6 py-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <Container className="flex flex-col gap-5 py-5 sm:py-7 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="max-lg:contents lg:space-y-6">
           <Section id="basic" title={t('seekerProfile.form.basicTitle')} aside={t('seekerProfile.form.requiredNote')}>
             <div className="grid gap-4 md:grid-cols-2">
@@ -270,7 +270,7 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
                         type="button"
                         onClick={() => setValue('otherOccupations', others.filter((other) => other !== code), { shouldDirty: true })}
                         aria-label={t('seekerProfile.form.removeItem', { name: occupationName(code) })}
-                        className="focus-ring grid size-8 place-items-center rounded-md text-muted hover:bg-white hover:text-danger"
+                        className="focus-ring grid size-11 shrink-0 place-items-center rounded-md text-muted hover:bg-white hover:text-danger"
                       >
                         <X aria-hidden className="size-4" />
                       </button>
@@ -423,7 +423,7 @@ function ProfileForm({ profile }: { profile: SeekerProfile | null }) {
       </Container>
 
       {/* The Save bar stays at the bottom of the screen while the long form scrolls. */}
-      <div className="sticky bottom-0 z-10 border-t border-line bg-white/95 backdrop-blur">
+      <div className="sticky bottom-0 z-10 border-t border-line bg-white">
         <Container className="space-y-3 py-3">
           {isSubmitted && hasErrors && <Alert tone="error">{t('errors.validation')}</Alert>}
           <ErrorAlert error={save.error} />
@@ -479,7 +479,7 @@ function Section({
     <section id={id} aria-labelledby={headingId} className="scroll-mt-6">
       <Card>
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id={headingId} className="text-lg font-bold text-ink">
+          <h2 id={headingId} className="section-title">
             {title}
           </h2>
           {gain ? (

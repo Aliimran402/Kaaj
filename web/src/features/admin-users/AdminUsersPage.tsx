@@ -71,8 +71,8 @@ export function AdminUsersPage() {
   return (
     <>
       <PageBanner title={t('adminUsers.title')} subtitle={t('adminUsers.subtitle')} />
-      <Container className="space-y-4 py-8 sm:py-10">
-        <div role="group" aria-label={t('adminUsers.tabsLabel')} className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 sm:max-w-md">
+      <Container className="space-y-4 py-5 sm:py-7">
+        <div role="group" aria-label={t('adminUsers.tabsLabel')} className="status-options">
           {MANAGED_ROLES.map((name) => (
             <button
               key={name}
@@ -82,9 +82,7 @@ export function AdminUsersPage() {
                 setRole(name);
                 setNotice(null);
               }}
-              className={`focus-ring min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                role === name ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
-              }`}
+              className="focus-ring"
             >
               {t(`adminUsers.tabs.${name}`)}{' '}
               <span className="font-normal">({formatNumber(counts.data?.[name] ?? 0, language)})</span>
@@ -102,7 +100,7 @@ export function AdminUsersPage() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={t('adminUsers.searchPlaceholder')}
-            className="focus-ring block min-h-12 w-full min-w-0 rounded-lg border border-field bg-white px-3.5 text-base text-ink placeholder:text-muted/70"
+            className="control focus-ring border-field"
           />
           <Button type="submit" variant="secondary" className="shrink-0">
             <Search aria-hidden className="size-4" />
@@ -204,7 +202,7 @@ function UserRow({ user, onNotice }: { user: AdminUser; onNotice: (notice: strin
     <Card className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="font-semibold break-all text-ink">{user.email}</p>
+          <p className="font-semibold text-ink">{user.email}</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
             <span className="inline-flex items-center gap-1">
               <CalendarDays aria-hidden className="size-4" />

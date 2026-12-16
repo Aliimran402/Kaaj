@@ -1,19 +1,23 @@
 # Kaaj
 
+Kaaj connects job seekers in Bangladesh with verified employers. Job seekers can find nearby work,
+apply with their profile and chat with employers. Employers can post jobs and compare applicants.
+The web app opens in Bangla and also supports English.
+
 ## Project status
 
-**14 December 2026 · 12 of 12 web features implemented.** [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
-is open for review. Use `Important-fixes` for the latest fixes, private certificate workflow and startup scripts
-until the team merges it into `main`.
+**All 12 web features are on `main`.** [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) merged on
+14 December 2026 at `1579bf4`. It updated private certificate and employer reviews, added moderation
+tools and introduced the Windows, macOS and Linux launchers.
 
-Employers submit business and contact details for admin review. Job seekers can upload private vocational
-or training certificates. Kaaj does not retrieve or verify government documents or require a driving licence.
+- **Recorded checks on 14 December** — 330 backend tests, 268 frontend tests, 18 startup and job generator
+  tests and 5 Edge browser tests passed. All 5 live Gemini evaluations passed separately.
+  See [results and test conditions](PROJECT_CONTEXT.md#verification-results).
+- **Before submission** — rehearse the [15-minute demo](DEMO.md) with a live microphone and separate user
+  sessions, then finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work).
 
-- **Passed** — 330 backend tests, 268 frontend tests, 18 startup and job generator tests, and 5 browser tests in Edge.
-  All 5 live Gemini evaluations passed in a separate run. See the [scores and test conditions](PROJECT_CONTEXT.md#verification-results).
-- **Before submission** — review and merge PR #14, rehearse the [15-minute demo](DEMO.md) with the microphone
-  and separate user sessions, and finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work)
-  for optional deployment and platform checks.
+See the [feature list and architecture](PROJECT_CONTEXT.md#at-a-glance), [implementation requirements](requirement.md)
+and [test commands](requirement.md#local-setup-and-tests).
 
 ## Start Kaaj locally
 
@@ -28,7 +32,12 @@ From the project folder, run the command for your machine.
 Open the **Frontend ready** URL printed by the launcher. It starts Docker, waits for PostgreSQL,
 starts the Spring Boot API with the `dev` profile, then checks the Vite page and its connection to the API.
 Rerunning the command reuses healthy services. The launcher creates an empty development database on
-first use. Run the job generator separately if you want sample posts.
+first use.
+
+To try the app, choose **Create account**. By default, the development server writes the six-digit
+sign-up code to `target/generator-backend.log` under `[DEV EMAIL]`. If you enabled
+[Gmail delivery](#email-verification-with-gmail), check your inbox instead. For employer approval,
+[configure the first admin](#local-settings). To add sample posts, run the [job generator](#submit-20-bilingual-jobs-as-an-employer).
 
 The first run needs internet access for any missing dependencies.
 
@@ -56,11 +65,18 @@ on later launches. The original startup log is saved with a `.failed` suffix bef
 
 ### Local settings
 
-The launcher keeps your existing `.env`. On a fresh checkout it generates random values for missing
-`DB_PASSWORD` and `KAAJ_CODE_SECRET`. Restore your original settings before reconnecting to an existing
-database. Optional mail, Google, AI and initial admin settings are in `.env.example`.
-For live Gemini features, set `GEMINI_API_KEY` in the root `.env` and restart the backend. Keep this file out of Git.
-The [evaluation instructions](PROJECT_CONTEXT.md#live-gemini-evaluations) explain how to rerun the five tests.
+On a fresh checkout without a `.env`, the launcher generates `DB_PASSWORD` and `KAAJ_CODE_SECRET`
+if needed. It preserves an existing `.env`. If either setting is missing, supply it in the root
+`.env` or shell. Restore the original settings before reconnecting to an existing database.
+Keep `.env` out of Git. See [`.env.example`](.env.example) for the available settings.
+
+- **First admin** — set `KAAJ_ADMIN_EMAIL` and `KAAJ_ADMIN_PASSWORD` to your own values. Use at least
+  eight characters for the password. At startup, Kaaj creates the account only if no admin exists.
+  Changing these settings later leaves the existing account unchanged.
+- **Live AI** — set `GEMINI_API_KEY` to enable Gemini. Without a key, admins review certificates and
+  the app uses rules or templates for other features. See the [live evaluation guide](PROJECT_CONTEXT.md#live-gemini-evaluations).
+
+Restart the backend after changing these settings. Rerunning the launcher alone can reuse the running backend.
 
 The default ports are 5433 for PostgreSQL, 8080 or 8081 for the API and 5173 for the frontend.
 The launcher remembers available ports in `target/generator-ports.json`. To pin ports, set
@@ -70,9 +86,16 @@ for startup details.
 
 ## Employer approval and training certificates
 
-Employers save their business and contact details, then submit the profile for admin review. Seekers can upload private vocational or training certificates. Job requirements and badges use the trade covered by the certificate. Kaaj excludes government-issued documents from these workflows.
+Employers save their business and contact details, then submit the profile for admin review. Job seekers
+can upload private vocational or training certificates. Job requirements and badges use the trade covered
+by the certificate. Kaaj excludes government-issued documents and does not require a driving licence.
+The [demo script](DEMO.md) includes a fictional private certificate.
 
-When upgrading a database that already ran migrations above V131, enable Flyway out-of-order migration for the upgrade (the dev profile does this locally). V131 enables profile-only review. V370 retires older document types, removes licence requirements from existing posts, and clears affected reminders and matching data. Historical attachments remain inaccessible through the app. The [demo script](DEMO.md) includes a fictional private certificate.
+**Upgrading an existing database** — if Flyway has already applied higher versions and skipped `V111`
+or `V131`, enable out-of-order migration for the upgrade. The `dev` profile enables it automatically.
+`V111` makes certificate uploads safe to retry. `V131` allows employer review without attachments.
+`V370` retires older document types, removes licence requirements from posts and clears affected
+reminders and matching data. Historical attachments remain inaccessible through the app.
 
 ## Submit 20 bilingual jobs as an employer
 
@@ -104,11 +127,18 @@ if either title already exists. The whole batch commits together. Earlier posts 
 
 Pay and coordinates are illustrative. Edit `scripts/jobs/catalog.mjs` to customize the examples.
 
-### Manual startup
+## Manual startup
 
-The launcher normally handles startup. To start the services manually, first configure your
-`.env`, start Docker and run `docker compose up -d db` in `Kaaj`. Then use the commands for your
-shell in separate terminals. These examples assume ports 8081 and 5173 are free.
+For manual startup, use JDK 25, Node.js 24 or later, npm and Docker with Compose.
+If you have no `.env`, copy [`.env.example`](.env.example) to `.env` in the repository root.
+Set `DB_PASSWORD` and a random `KAAJ_CODE_SECRET` of at least 16 characters. Replace the sample
+admin credentials with your own or leave both admin settings blank. Keep existing database settings
+when reusing a database.
+
+Start Docker and run `docker compose up -d db` from the repository root. Then run the backend
+and frontend in separate terminals, each starting in the repository root. These examples use ports
+8081 and 5173. Open [the frontend](http://localhost:5173). In log-only mode, the sign-up code
+appears in the backend terminal.
 
 **Windows PowerShell**
 
@@ -118,7 +148,7 @@ $env:SERVER_PORT = '8081'
 ```
 
 ```powershell
-cd web
+Set-Location web
 if (!(Test-Path node_modules\vite)) { npm ci }
 $env:KAAJ_BACKEND = 'http://127.0.0.1:8081'
 npm run dev
@@ -136,8 +166,9 @@ test -d node_modules/vite || npm ci
 KAAJ_BACKEND=http://127.0.0.1:8081 npm run dev
 ```
 
-Run the generator in a third terminal from `Kaaj`. For different manual ports, set the matching
-port preferences in that terminal.
+To add sample jobs, run the [generator](#submit-20-bilingual-jobs-as-an-employer) in a third terminal
+from the repository root. For different manual ports, set the matching [port settings](#local-settings)
+in that terminal.
 
 Run the generator checks without writing to the database with
 `node --test scripts/jobs/generate.test.mjs scripts/jobs/startup.test.mjs`.

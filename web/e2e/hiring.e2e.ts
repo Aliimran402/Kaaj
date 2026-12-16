@@ -125,3 +125,57 @@ test('a private course certificate can earn a badge through admin review', async
     await admin.api.dispose();
   }
 });
+
+test('a shortlisted worker can report a fee request and both sides see the moderator’s removal', async ({ browser }) => {
+  const admin = await signInAsAdmin();
+  const windows = await Promise.all([employer, strong, admin].map((user) => windowFor(browser, user)));
+  try {
+    const [business, worker, reviewer] = await Promise.all(windows.map((context) => context.newPage()));
+    await worker.setViewportSize({ width: 360, height: 800 });
+    await business.goto(`/employer/jobs/${jobId}/applicants`);
+    const firstTab = business.getByRole('tab', { name: /^To review/ });
+    const lastTab = business.getByRole('tab', { name: /^Withdrawn/ });
+    await firstTab.press('End');
+    await expect(lastTab).toBeFocused();
+    await expect(lastTab).toHaveAttribute('aria-selected', 'true');
+    await lastTab.press('Home');
+    await expect(firstTab).toBeFocused();
+    await business.getByRole('button', { name: STRONG }).click();
+    await business.getByRole('button', { name: 'Shortlist', exact: true }).click();
+    await business.getByRole('button', { name: 'Message', exact: true }).click();
+
+    await worker.goto('/seeker/applications');
+    await worker.getByRole('button', { name: 'Message the employer' }).click();
+    await expect(worker.getByRole('textbox', { name: 'Write a message' })).toBeVisible();
+
+    const composer = business.getByRole('textbox', { name: 'Write a message' });
+    await composer.fill('Call me on 01712-999888');
+    await composer.press('Enter');
+    await expect(worker.getByText('A phone number or contact was hidden')).toBeVisible();
+    await expect(worker.getByRole('main')).not.toContainText('01712-999888');
+
+    const request = 'Pay a registration fee of Tk 500 before starting.';
+    await composer.fill(request);
+    await business.getByRole('button', { name: 'Send', exact: true }).click();
+    const message = worker.getByRole('listitem').filter({ hasText: request });
+    await message.getByRole('button', { name: /Report this message/ }).click();
+    const form = worker.getByRole('region', { name: 'Report this message' });
+    await form.getByRole('radio', { name: 'They asked me for money' }).check();
+    await form.getByRole('button', { name: 'Send report' }).click();
+    await expect(worker.getByText('Thank you. A Kaaj admin will check this message.')).toBeVisible();
+
+    await reviewer.goto('/admin/cases');
+    await reviewer.getByRole('button', { name: /Pay a registration fee/ }).click();
+    await expect(reviewer.getByRole('heading', { name: 'Reported chat message' })).toBeVisible();
+    await reviewer.getByLabel('Note', { exact: true }).fill('Asked the applicant to pay a fee.');
+    await reviewer.getByRole('button', { name: 'Remove the message', exact: true }).click();
+    await expect(reviewer.getByText('The message is removed.')).toBeVisible();
+    for (const page of [worker, business]) {
+      await expect(page.getByText('Kaaj removed this message after a report.')).toBeVisible();
+      await expect(page.getByRole('main')).not.toContainText(request);
+    }
+  } finally {
+    await Promise.all(windows.map((context) => context.close()));
+    await admin.api.dispose();
+  }
+});

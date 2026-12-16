@@ -59,20 +59,20 @@ export function UserMenu({ user }: { user: Me }) {
         aria-controls={panelId}
         aria-label={t('account.menu')}
         onClick={() => setOpen((value) => !value)}
-        className="focus-ring flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-white py-1 pr-2.5 pl-1 text-sm font-semibold text-ink hover:bg-brand-soft"
+        className="focus-ring flex min-h-touch min-w-touch items-center justify-center gap-1.5 rounded-full bg-white sm:px-1.5 text-sm font-semibold text-ink hover:bg-brand-soft"
       >
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-brand text-sm font-bold text-white uppercase">
           {user.email.charAt(0)}
         </span>
         {/* From xl the header also has the links and (M3-4) the messages and notifications icons: the avatar is enough */}
         <span className="hidden whitespace-nowrap md:inline xl:hidden">{t('account.menu')}</span>
-        <ChevronDown aria-hidden className={`size-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown aria-hidden className={`hidden size-4 text-muted transition-transform sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-2 shadow-lg"
+          className="absolute right-0 z-40 mt-2 max-h-[75dvh] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-2 shadow-lg"
         >
           <div className="space-y-1.5 px-3 py-2">
             <p className="text-xs text-muted">{t('account.signedInAs')}</p>

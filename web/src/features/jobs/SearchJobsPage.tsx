@@ -1,5 +1,5 @@
-import { ListFilter, MapPin, Search, SearchX, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { ListFilter, MapPin, SearchX, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Button, Card, Container, ErrorAlert, PageBanner } from '../../components/ui';
@@ -12,7 +12,6 @@ import { useHomeArea, useJobSearch } from './api';
 import { FilterSheet } from './FilterSheet';
 import {
   countFilters,
-  MAX_SEARCH_TEXT,
   readFilters,
   toSearchParams,
   widerRadius,
@@ -20,6 +19,7 @@ import {
   type JobFilters,
 } from './filters';
 import { JobCardSkeletons, JobResultCard } from './JobResultCard';
+import { JobSearchForm } from './JobSearchForm';
 import { SaveJobButton } from './SaveJobButton';
 import { useSearchText } from './searchText';
 import { SEARCH_SORTS, type HomeArea, type SearchSort } from './types';
@@ -40,7 +40,7 @@ export function SearchJobsPage() {
   const searchText = useSearchText();
   const jobText = useJobText();
   const chips = useFilterChips(filters, home);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheet, setSheet] = useState<'filters' | 'map' | null>(null);
   const more = useRef<HTMLDivElement>(null);
 
   const pages = search.data?.pages ?? [];
@@ -59,38 +59,13 @@ export function SearchJobsPage() {
     setParams(toSearchParams(next));
   }
 
-  function submitWords(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const words = new FormData(event.currentTarget).get('q');
-    apply({ ...filters, q: typeof words === 'string' ? words.trim() : '' });
-  }
-
   return (
     <>
       <PageBanner title={t('jobSearch.title')} subtitle={t('jobSearch.subtitle')}>
-        <form role="search" onSubmit={submitWords} className="mt-5 flex max-w-3xl gap-2">
-          <label htmlFor="job-search-words" className="sr-only">
-            {t('jobSearch.searchLabel')}
-          </label>
-          <input
-            key={filters.q}
-            id="job-search-words"
-            name="q"
-            type="search"
-            defaultValue={filters.q}
-            maxLength={MAX_SEARCH_TEXT}
-            enterKeyHint="search"
-            placeholder={t('jobSearch.searchPlaceholder')}
-            className="focus-ring block min-h-12 w-full min-w-0 rounded-lg border border-field bg-white px-3.5 text-base text-ink placeholder:text-muted/70"
-          />
-          <Button type="submit" size="lg" className="shrink-0 px-4 sm:px-6">
-            <Search aria-hidden className="size-5" />
-            <span className="max-sm:sr-only">{t('jobSearch.searchButton')}</span>
-          </Button>
-        </form>
+        <JobSearchForm value={filters.q} onSearch={(q) => apply({ ...filters, q })} />
       </PageBanner>
 
-      <Container className="space-y-4 py-6 sm:py-8">
+      <Container className="space-y-3 py-4 sm:py-6">
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="secondary"
@@ -100,7 +75,7 @@ export function SearchJobsPage() {
                 ? `${t('jobSearch.filters.button')} ${t('jobSearch.filters.inUse', { count: inUse, number: searchText.number(inUse) })}`
                 : undefined
             }
-            onClick={() => setSheetOpen(true)}
+            onClick={() => setSheet('filters')}
           >
             <ListFilter aria-hidden className="size-4" />
             {t('jobSearch.filters.button')}
@@ -110,15 +85,15 @@ export function SearchJobsPage() {
               </span>
             )}
           </Button>
-          <div className="ml-auto flex items-center gap-2">
-            <label htmlFor="job-search-sort" className="text-sm text-muted">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <label htmlFor="job-search-sort" className="text-sm text-muted max-sm:sr-only">
               {t('jobSearch.sort.label')}
             </label>
             <select
               id="job-search-sort"
               value={filters.sort}
               onChange={(event) => apply({ ...filters, sort: event.target.value as SearchSort })}
-              className="focus-ring min-h-11 rounded-lg border border-field bg-white px-3 text-sm font-semibold text-ink"
+              className="focus-ring min-h-11 max-w-[52vw] rounded-lg border border-field bg-white px-2 text-sm font-semibold text-ink"
             >
               {SEARCH_SORTS.map((sort) => {
                 const unavailable = sort === 'NEAREST' && !canMeasure;
@@ -157,7 +132,7 @@ export function SearchJobsPage() {
           </ul>
         )}
 
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p role="status" className="font-semibold text-ink">
             {search.isPending
               ? t('jobSearch.results.loading')
@@ -165,21 +140,25 @@ export function SearchJobsPage() {
                 ? t('jobSearch.results.count', { count: total, number: searchText.number(total) })
                 : ''}
           </p>
-          {search.isSuccess && origin && (
-            <p className="flex items-center gap-1.5 text-sm text-muted">
-              <MapPin aria-hidden className="size-4 shrink-0 text-brand" />
-              {origin.source === 'HOME'
-                ? t('jobSearch.results.fromHome', { area: origin.area ?? '' })
-                : t('jobSearch.results.fromMap')}
-            </p>
-          )}
+          <Button variant="ghost" aria-haspopup="dialog" onClick={() => setSheet('map')} className="px-2">
+            <MapPin aria-hidden className="size-4" />{t('map.choose')}
+          </Button>
         </div>
+        {search.isSuccess && origin && (
+          <p className="flex items-center gap-1.5 text-sm text-muted">
+            <MapPin aria-hidden className="size-4 shrink-0 text-brand" />
+            {origin.source === 'HOME'
+              ? t('jobSearch.results.fromHome', { area: origin.area ?? '' })
+              : t('jobSearch.results.fromMap')}
+          </p>
+        )}
 
         {search.isPending && <JobCardSkeletons />}
         {search.isError && !search.isFetchNextPageError && (
           <ErrorAlert error={search.error}>
+            {!needsPlace && <Button variant="secondary" onClick={() => void search.refetch()}>{t('common.tryAgain')}</Button>}
             {needsPlace && (
-              <Button variant="secondary" onClick={() => setSheetOpen(true)}>
+              <Button variant="secondary" onClick={() => setSheet('filters')}>
                 {t('jobSearch.filters.choosePlace')}
               </Button>
             )}
@@ -188,7 +167,7 @@ export function SearchJobsPage() {
         {search.isSuccess && items.length === 0 && <NoResults filters={filters} chips={chips} onApply={apply} />}
 
         {items.length > 0 && (
-          <ul aria-label={t('jobSearch.results.label')} className="space-y-3">
+          <ul aria-label={t('jobSearch.results.label')} className="job-list">
             {items.map((job) => (
               <li key={job.id}>
                 <JobResultCard
@@ -217,14 +196,15 @@ export function SearchJobsPage() {
         )}
       </Container>
 
-      {sheetOpen && (
+      {sheet && (
         <FilterSheet
+          startOnMap={sheet === 'map'}
           filters={filters}
           home={home}
           isSeeker={user?.role === 'SEEKER'}
-          onClose={() => setSheetOpen(false)}
+          onClose={() => setSheet(null)}
           onApply={(next) => {
-            setSheetOpen(false);
+            setSheet(null);
             apply(next);
           }}
         />

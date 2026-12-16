@@ -67,7 +67,7 @@ export function VoiceProfilePage() {
           {profile.data ? t('seekerProfile.backToProfile') : t('voiceProfile.backToForm')}
         </Link>
       </PageBanner>
-      <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <Container className="workspace lg:grid-cols-[minmax(0,1fr)_20rem]">
         {read.data ? (
           <VoiceReview result={read.data} profile={profile.data ?? null} onRetry={retry} />
         ) : (
@@ -84,7 +84,7 @@ export function VoiceProfilePage() {
                       checked={language === code}
                       onChange={() => setLanguage(code)}
                     />
-                    <span className="rounded-lg border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:text-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand">
+                    <span className="inline-flex min-h-touch items-center rounded-control border border-line-strong bg-white px-3 py-2 text-sm font-semibold text-ink peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:text-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand">
                       {t(`voiceProfile.language.${code}`)}
                     </span>
                   </label>
@@ -106,8 +106,8 @@ export function VoiceProfilePage() {
                     }
                   }}
                   aria-label={recording ? t('voiceProfile.stop') : recorder.state === 'done' ? t('voiceProfile.again') : t('voiceProfile.record')}
-                  className={`focus-ring grid size-24 place-items-center rounded-full text-white shadow-lg transition-colors ${
-                    recording ? 'animate-pulse bg-danger hover:bg-danger/90' : 'bg-brand hover:bg-brand-hover'
+                  className={`focus-ring grid size-24 place-items-center rounded-full text-white motion-safe:transition-colors ${
+                    recording ? 'bg-danger hover:brightness-95' : 'bg-brand hover:bg-brand-hover'
                   }`}
                 >
                   {recording ? <Square aria-hidden className="size-9" /> : <Mic aria-hidden className="size-10" />}
@@ -123,7 +123,7 @@ export function VoiceProfilePage() {
                   {t('voiceProfile.timer', { elapsed: clock(recorder.seconds, i18n.resolvedLanguage ?? 'bn'), max: clock(maxSeconds, i18n.resolvedLanguage ?? 'bn') })}
                 </p>
                 <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-brand-soft" aria-hidden>
-                  <div className="h-full bg-brand transition-[width]" style={{ width: `${(recorder.seconds / maxSeconds) * 100}%` }} />
+                  <div className="h-full bg-brand motion-safe:transition-[width]" style={{ width: `${(recorder.seconds / maxSeconds) * 100}%` }} />
                 </div>
               </div>
             )}
@@ -154,7 +154,7 @@ export function VoiceProfilePage() {
               />
             ) : (
               !recording && (
-                <Button variant="ghost" className="-ml-2 px-2" onClick={() => setTyping(true)}>
+                <Button variant="secondary" className="w-full" onClick={() => setTyping(true)}>
                   <Keyboard aria-hidden className="size-4" />
                   {t('voiceProfile.typeInstead')}
                 </Button>
@@ -172,7 +172,7 @@ export function VoiceProfilePage() {
 
         <aside className="space-y-4">
           <Card className="space-y-3">
-            <h2 className="font-bold text-ink">{t('voiceProfile.tips.title')}</h2>
+            <h2 className="section-title">{t('voiceProfile.tips.title')}</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
               {TIPS.map((tip) => (
                 <li key={tip}>{t(`voiceProfile.tips.${tip}`)}</li>
@@ -183,7 +183,7 @@ export function VoiceProfilePage() {
               {t(`voiceProfile.example.${language}`)}
             </p>
           </Card>
-          <div className="rounded-2xl border border-brand/15 bg-brand-soft p-4 text-sm text-ink">
+          <div className="px-2 py-1 text-sm text-muted">
             <p className="flex items-center gap-2 font-bold">
               <ShieldCheck aria-hidden className="size-5 text-brand" />
               {t('voiceProfile.privacyTitle')}

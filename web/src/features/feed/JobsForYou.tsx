@@ -1,4 +1,4 @@
-import { ChevronDown, Search, Sparkles, UserRound } from 'lucide-react';
+import { ChevronDown, Search, UserRound } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, ButtonLink, Card, ErrorAlert, TextLink } from '../../components/ui';
@@ -42,7 +42,6 @@ export function JobsForYou() {
     <section aria-labelledby="jobs-for-you-title" className="min-w-0 space-y-4">
       <div>
         <h2 id="jobs-for-you-title" className="flex items-center gap-2 text-xl font-bold text-ink sm:text-2xl">
-          <Sparkles aria-hidden className="size-5 text-brand" />
           {t('feed.title')}
         </h2>
         <p className="mt-1 text-sm text-muted">{t('feed.subtitle')}</p>
@@ -56,7 +55,9 @@ export function JobsForYou() {
           <JobCardSkeletons />
         </>
       ) : !first ? (
-        <ErrorAlert error={feed.error} />
+        <ErrorAlert error={feed.error}>
+          <Button variant="secondary" onClick={() => void feed.refetch()}>{t('common.tryAgain')}</Button>
+        </ErrorAlert>
       ) : !first.ready ? (
         <NoProfile />
       ) : (
@@ -71,7 +72,7 @@ export function JobsForYou() {
           {items.length === 0 ? (
             <EmptyFeed canWiden={first.origin != null} />
           ) : (
-            <ul aria-label={t('feed.list')} className="space-y-3">
+            <ul aria-label={t('feed.list')} className="job-list">
               {items.map((item) => (
                 <li key={item.job.id}>
                   <FeedCard item={item} />
@@ -159,7 +160,7 @@ function RadiusChoice({ radiusKm, area }: { radiusKm: number; area: string | nul
             onClick={() => {
               if (km !== radiusKm) setRadius.mutate(km);
             }}
-            className={`focus-ring min-h-11 rounded-full border px-4 text-sm font-semibold disabled:cursor-wait ${
+            className={`focus-ring min-h-touch rounded-control border px-2.5 text-sm sm:px-4 font-semibold disabled:cursor-wait ${
               km === current ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-ink hover:bg-brand-soft'
             }`}
           >

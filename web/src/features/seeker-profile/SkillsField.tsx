@@ -59,7 +59,7 @@ export function SkillsField({ value, onChange, suggestions, error }: Props) {
                 type="button"
                 onClick={() => onChange(value.filter((chosen) => chosen !== skill))}
                 aria-label={t('seekerProfile.form.removeItem', { name: skill })}
-                className="focus-ring grid size-8 place-items-center rounded-md text-muted hover:bg-white hover:text-danger"
+                className="focus-ring grid size-11 shrink-0 place-items-center rounded-md text-muted hover:bg-white hover:text-danger"
               >
                 <X aria-hidden className="size-4" />
               </button>
@@ -96,7 +96,7 @@ export function SkillsField({ value, onChange, suggestions, error }: Props) {
                 <button
                   type="button"
                   onClick={() => add(skill)}
-                  className="focus-ring inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-brand/40 px-3 text-sm font-medium text-brand hover:bg-brand-soft"
+                  className="focus-ring inline-flex min-h-touch items-center gap-1 rounded-control border border-dashed border-brand/40 px-3 text-sm font-medium text-brand hover:bg-brand-soft"
                 >
                   <Plus aria-hidden className="size-3.5" />
                   {skill}

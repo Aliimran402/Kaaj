@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarDays, Clock, MapPin } from 'lucide-react';
+import { BriefcaseBusiness, CalendarDays, ChevronRight, Clock, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -34,14 +34,14 @@ export function JobResultCard({ job, link = true, action, badges, footer }: JobR
   const distance = job.distanceKm != null ? searchText.distance(job.distanceKm) : null;
   const posted = searchText.posted(job.publishedAt);
   return (
-    <article className="relative rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:border-brand/40 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-lg font-bold break-words text-ink">
+    <article className="group relative px-4 py-4 transition-colors has-[a]:hover:bg-brand-soft/50 has-[:focus-visible]:bg-brand-soft/60 sm:px-6 sm:py-5">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-2 sm:gap-x-5 md:grid-cols-[1fr_auto_auto]">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg font-bold break-words sm:text-xl text-ink">
             {link ? (
               <Link
                 to={`/jobs/${job.id}`}
-                className="focus-ring rounded after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:text-brand"
+                className="focus-ring rounded after:absolute after:inset-0 after:rounded-panel after:content-[''] group-hover:text-brand"
               >
                 {title}
               </Link>
@@ -54,13 +54,17 @@ export function JobResultCard({ job, link = true, action, badges, footer }: JobR
             <VerifiedBadge verified={job.employer.verified} />
           </p>
         </div>
-        {action && <div className="relative z-10 shrink-0">{action}</div>}
+        <p className="col-span-2 row-start-2 text-lg font-bold text-brand md:col-span-1 md:col-start-2 md:row-start-1 md:pt-0.5 md:text-right">
+          {wage ?? t('employerJobs.facts.noWage')}
+        </p>
+        {action ? <div className="relative z-10 shrink-0">{action}</div> : link && (
+          <ChevronRight aria-hidden className="mt-1 size-5 shrink-0 text-brand" />
+        )}
       </div>
       {badges && <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div>}
-      <p className="mt-3 text-xl font-bold text-brand">{wage ?? t('employerJobs.facts.noWage')}</p>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         {(place || distance) && (
-          <li className="flex items-center gap-1.5">
+          <li className="flex items-center gap-1.5 font-medium text-ink">
             <MapPin aria-hidden className="size-4 shrink-0" />
             <span>
               {place}

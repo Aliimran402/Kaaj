@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { useCurrentUser } from '../features/auth/api';
 import { HeaderInbox } from '../features/messaging/HeaderInbox';
 import { formatNumber } from '../lib/format';
@@ -56,24 +56,38 @@ function Header() {
   const { t } = useTranslation();
   const { user, isLoading } = useCurrentUser();
   const links = useNavLinks();
+  const { hash } = useLocation();
+  // Other role links remain available in the account menu on small screens.
+  const mobileLinkCount = user?.role === 'SEEKER' ? 3 : 2;
   return (
     <header className="border-b border-line bg-white">
-      <Container className="flex min-h-16 items-center gap-3 py-2">
+      <Container className="flex min-h-16 flex-wrap items-center gap-x-1 gap-y-1 py-2 sm:gap-x-4 sm:py-3 xl:flex-nowrap">
         <Logo />
-        {/* From lg: a job seeker has five links. Below that they are in the account menu. */}
-        {/* From 1280 px: a job seeker has six links, which need that much room on one line (below, the account menu has them) */}
-        <nav aria-label={t('nav.label')} className="mx-auto hidden xl:block">
-          <ul className="flex items-center gap-5">
-            {links.map((link) => (
-              <li key={link.to}>
-                <Link to={link.to} className="focus-ring rounded text-sm font-medium whitespace-nowrap text-muted hover:text-brand">
+        <nav
+          aria-label={t('nav.label')}
+          className={`min-w-0 flex-1 ${
+            user ? 'max-xl:order-last max-xl:basis-full max-xl:border-t max-xl:border-line max-xl:pt-1' : 'max-md:hidden'
+          }`}
+        >
+          <ul className="flex flex-wrap items-center max-sm:justify-between">
+            {links.map((link, index) => (
+              <li
+                key={link.to}
+                className={link.to.includes('#') ? (user ? 'max-[1400px]:hidden' : 'max-lg:hidden') :
+                  index >= mobileLinkCount ? 'max-sm:hidden' : ''}
+              >
+                <NavLink
+                  to={link.to}
+                  aria-current={link.to.includes('#') && !hash ? false : 'page'}
+                  className={`focus-ring nav-link focus-visible:-outline-offset-2 ${user?.role === 'SEEKER' ? 'xl:px-1.5 xl:text-[.875rem]' : ''}`}
+                >
                   {link.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0">
+        <div className="ml-auto flex items-center gap-0 sm:gap-2">
           {/* M3-4: messages and notifications, with their unread counts */}
           {user && <HeaderInbox user={user} />}
           <LanguageSwitch />
@@ -83,7 +97,7 @@ function Header() {
             <UserMenu user={user} />
           ) : (
             <>
-              <ButtonLink to="/login" variant="secondary" className="px-3 whitespace-nowrap sm:px-4">
+              <ButtonLink to="/login" variant="secondary" className="ml-2 px-3 whitespace-nowrap sm:px-4">
                 {t('account.signIn')}
               </ButtonLink>
               {/* max-sm:hidden, not "hidden sm:inline-flex": the button's own inline-flex would win over hidden */}
@@ -107,7 +121,7 @@ function ServerUnreachableNotice() {
     <div role="status" className="border-b border-warning/30 bg-warning-soft text-warning">
       <Container className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
         <p className="font-medium">{t('errors.serverUnreachable')}</p>
-        <Button variant="ghost" className="min-h-9 px-2 text-warning" onClick={() => void refetch()}>
+        <Button variant="ghost" className="min-h-touch px-2 text-warning" onClick={() => void refetch()}>
           {t('common.tryAgain')}
         </Button>
       </Container>

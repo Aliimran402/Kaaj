@@ -22,7 +22,7 @@ import { formatNumber, localDigits } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { MyBadges, ProfileBadgesCard } from '../documents/VerifiedSkillBadges';
 import { useOccupationName, useSeekerProfile } from './api';
-import { Avatar, CompletenessRing, MissingList } from './parts';
+import { Avatar, CompletenessMeter, MissingList } from './parts';
 import { useExperienceText, useMonthText, useWageText } from './profileText';
 import type { SeekerProfile } from './types';
 
@@ -81,7 +81,7 @@ function ProfileScreen({ profile, justSaved }: { profile: SeekerProfile; justSav
   return (
     // Two columns on wide screens. On phones one column, where the columns' cards are reordered (the column divs are
     // display: contents there) so the completeness meter comes right after the name instead of at the very end.
-    <Container className="flex flex-col gap-6 py-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <Container className="flex flex-col gap-5 py-5 sm:py-7 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="max-lg:contents lg:space-y-6">
         {justSaved && (
           <Alert tone="success" className="max-lg:order-first">
@@ -120,15 +120,13 @@ function HeaderCard({ profile }: { profile: SeekerProfile }) {
     .filter(Boolean)
     .join(' · ');
   return (
-    // Not <Card>: this one has no padding around the light-blue strip at the top.
-    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <div aria-hidden className="h-20 bg-brand-soft" />
-      <div className="flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:px-6">
-        <div className="-mt-14 self-start">
+    <section className="surface">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
+        <div className="self-start">
           <Avatar photoUrl={profile.photoUrl} name={profile.fullName} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="text-2xl font-bold break-words text-ink">{profile.fullName}</h2>
+          <h2 className="text-xl font-bold break-words text-ink sm:text-2xl">{profile.fullName}</h2>
           <p className="font-medium text-ink">{headline}</p>
           <p className="flex items-center gap-1.5 text-sm text-muted">
             <MapPin aria-hidden className="size-4 shrink-0" />
@@ -142,7 +140,7 @@ function HeaderCard({ profile }: { profile: SeekerProfile }) {
             <MyBadges />
           </div>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto">
+        <div className="col-span-full flex w-full flex-col gap-2 sm:col-span-1 sm:w-auto">
           <ButtonLink to="/seeker/profile/edit" size="lg" className="w-full sm:w-auto">
             <Pencil aria-hidden className="size-4" />
             {t('seekerProfile.edit')}
@@ -276,8 +274,8 @@ function StrengthCard({ profile }: { profile: SeekerProfile }) {
   return (
     <Card className="space-y-4">
       <h2 className="text-lg font-bold text-ink">{t('seekerProfile.strength.title')}</h2>
-      <div className="flex items-center gap-4">
-        <CompletenessRing percent={profile.completeness} />
+      <div className="space-y-3">
+        <CompletenessMeter percent={profile.completeness} />
         <div>
           <p className="font-semibold text-ink">
             {complete ? t('seekerProfile.strength.complete') : t('seekerProfile.strength.almost')}
@@ -385,7 +383,7 @@ function Detail({ icon: Icon, label, children }: { icon: LucideIcon; label: stri
 function NotSet({ to }: { to: string }) {
   const { t } = useTranslation();
   return (
-    <Link to={to} className="focus-ring rounded font-normal text-muted underline underline-offset-2 hover:text-brand">
+    <Link to={to} className="focus-ring inline-flex min-h-touch items-center rounded font-normal text-muted underline underline-offset-2 hover:text-brand">
       {t('seekerProfile.view.addNow')}
     </Link>
   );
@@ -396,7 +394,7 @@ function EmptyLine({ to, children }: { to: string; children: ReactNode }) {
   return (
     <p className="mt-3 text-sm text-muted">
       {children}{' '}
-      <Link to={to} className="focus-ring rounded font-semibold text-brand underline underline-offset-2">
+      <Link to={to} className="focus-ring inline-flex min-h-touch items-center rounded font-semibold text-brand underline underline-offset-2">
         {t('seekerProfile.view.addNow')}
       </Link>
     </p>
