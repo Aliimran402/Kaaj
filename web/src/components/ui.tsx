@@ -5,6 +5,7 @@ import {
   EyeOff,
   Info,
   LoaderCircle,
+  type LucideIcon,
   TriangleExclamationPoint,
 } from 'lucide-react';
 import { useId, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
@@ -210,6 +211,7 @@ function describedBy(...ids: (string | undefined)[]) {
 
 type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   label: string;
+  leadingIcon?: LucideIcon;
   hint?: ReactNode;
   error?: string;
   inputClassName?: string;
@@ -217,20 +219,46 @@ type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   optional?: string;
 };
 
-export function TextField({ label, hint, error, optional, className = '', inputClassName = '', ...input }: TextFieldProps) {
+function FieldIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <Icon
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-[1.125rem] text-muted peer-focus:text-brand peer-aria-invalid:text-danger motion-safe:transition motion-safe:peer-focus:scale-110"
+    />
+  );
+}
+
+export function TextField({
+  label,
+  leadingIcon,
+  hint,
+  error,
+  optional,
+  className = '',
+  inputClassName = '',
+  ...input
+}: TextFieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const field = (
+    <input
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(errorId, hintId)}
+      className={`${inputBase} ${error ? 'border-danger' : 'border-field'} ${leadingIcon ? 'peer pl-11' : ''} ${inputClassName}`}
+      {...input}
+    />
+  );
   return (
     <div className={className}>
       <FieldLabel htmlFor={id} label={label} optional={optional} />
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(errorId, hintId)}
-        className={`${inputBase} ${error ? 'border-danger' : 'border-field'} ${inputClassName}`}
-        {...input}
-      />
+      {leadingIcon ? (
+        <div className="relative">
+          {field}
+          <FieldIcon icon={leadingIcon} />
+        </div>
+      ) : field}
       {hint && (
         <p id={hintId} className="mt-1.5 text-sm text-muted">
           {hint}
@@ -243,6 +271,7 @@ export function TextField({ label, hint, error, optional, className = '', inputC
 
 export function PasswordField({
   label,
+  leadingIcon,
   hint,
   error,
   className = '',
@@ -264,16 +293,17 @@ export function PasswordField({
           type={visible ? 'text' : 'password'}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(errorId, hintId)}
-          className={`${inputBase} pr-12 ${error ? 'border-danger' : 'border-field'}`}
+          className={`${inputBase} pr-12 ${leadingIcon ? 'peer pl-11' : ''} ${error ? 'border-danger' : 'border-field'}`}
           {...input}
         />
+        {leadingIcon && <FieldIcon icon={leadingIcon} />}
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-pressed={visible}
           aria-controls={id}
           aria-label={t('common.showPassword')}
-          className="focus-ring absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-muted hover:text-ink"
+          className="focus-ring absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-muted hover:text-brand aria-pressed:text-brand motion-safe:transition-colors"
         >
           {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
         </button>

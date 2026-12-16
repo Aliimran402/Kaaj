@@ -8,7 +8,7 @@ export function GoogleButton({ href, onClick }: { href: string; onClick?: (event
     <a
       href={href}
       onClick={onClick}
-      className="focus-ring flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-field bg-white px-4 font-semibold text-ink transition-colors hover:bg-page"
+      className="focus-ring flex min-h-12 w-full items-center justify-center gap-3 rounded-control border border-field bg-white px-4 font-semibold text-ink hover:border-brand hover:bg-brand-soft/60 motion-safe:transition-colors"
     >
       <GoogleLogo />
       {t('auth.google')}

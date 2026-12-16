@@ -1,0 +1,72 @@
+.auth-scene[data-active='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.auth-choice:has(:checked) {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+}
+
+.auth-choice:has(:checked) .auth-check {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: white;
+}
+
+.auth-choice:not(:has(:checked)) .auth-check svg {
+  visibility: hidden;
+}
+
+.auth-form .control:focus {
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each illustration has a sun in the upper right. Clear the old
+     portrait as the next one opens from that point. */
+  .auth-scene {
+    clip-path: circle(0% at 84% 12%);
+    transition: opacity 120ms ease-out, clip-path 250ms ease-in;
+  }
+
+  .auth-scene[data-active='true'] {
+    z-index: 1;
+    clip-path: circle(112% at 84% 12%);
+    transition: clip-path 480ms cubic-bezier(0.25, 0.6, 0.25, 1);
+  }
+
+  @starting-style {
+    .auth-scene[data-active='true'] {
+      clip-path: circle(0% at 84% 12%);
+    }
+  }
+
+  /* On phones the illustration sits below the form. Only the introduction
+     moves into view, so all controls are ready in their final positions. */
+  @media (width < 58rem) {
+    .auth-heading {
+      transition: translate 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out;
+    }
+    @starting-style {
+      .auth-heading {
+        translate: 0 0.75rem;
+        opacity: 0.55;
+      }
+    }
+  }
+
+  .auth-choice, .auth-check {
+    transition: background-color 160ms, border-color 160ms;
+  }
+
+  .auth-check svg {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset 240ms ease-out;
+  }
+
+  .auth-choice:has(:checked) .auth-check svg {
+    stroke-dashoffset: 0;
+  }
+}

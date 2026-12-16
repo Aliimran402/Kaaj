@@ -3,6 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { mockApi, renderApp } from '../../test/utils';
 
 describe('RegisterPage', () => {
+  it('shows the default illustration until a role is chosen and follows keyboard changes', async () => {
+    mockApi();
+    const { user } = renderApp('/register');
+    const panel = await screen.findByRole('complementary', { name: 'Why Kaaj?' });
+    const activeScene = () => panel.querySelector('img[data-active="true"]');
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-workers'));
+
+    await user.click(screen.getByRole('radio', { name: /^Job seeker/ }));
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-profile'));
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: /^Employer/ })).toBeChecked();
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-hiring'));
+  });
+
   it('checks the role, the email and the password before calling the server', async () => {
     const { calls } = mockApi();
     const { user } = renderApp('/register');
@@ -79,6 +93,7 @@ describe('RegisterPage', () => {
     expect(await screen.findByText('Choose job seeker or employer.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /^Job seeker/ }));
+    expect(screen.queryByText('Choose job seeker or employer.')).not.toBeInTheDocument();
     expect(google).toHaveAttribute('href', '/api/v1/auth/google?role=SEEKER');
   });
 

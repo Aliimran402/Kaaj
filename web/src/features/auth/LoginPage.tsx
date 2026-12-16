@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LockKeyhole, Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -6,7 +7,7 @@ import { Alert, Button, ErrorAlert, PasswordField, TextDivider, TextField, TextL
 import { ApiError } from '../../lib/api';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { googleSignInUrl, useLogin, useResendCode } from './api';
-import { AuthShell } from './AuthShell';
+import { AuthShell, AuthSubmit } from './AuthShell';
 import { banWaitText } from './banWait';
 import { showServerFieldErrors, useFieldErrorText } from './formErrors';
 import { GoogleButton } from './GoogleButton';
@@ -84,6 +85,7 @@ export function LoginPage() {
           )}
           <TextField
             label={t('auth.email')}
+            leadingIcon={Mail}
             type="email"
             autoComplete="email"
             placeholder={t('auth.emailPlaceholder')}
@@ -92,13 +94,14 @@ export function LoginPage() {
           />
           <PasswordField
             label={t('auth.password')}
+            leadingIcon={LockKeyhole}
             autoComplete="current-password"
             error={fieldError(errors.password)}
             {...register('password')}
           />
-          <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
+          <AuthSubmit loading={login.isPending}>
             {login.isPending ? t('auth.login.submitting') : t('auth.login.submit')}
-          </Button>
+          </AuthSubmit>
         </form>
 
         <p className="text-center text-sm text-muted">

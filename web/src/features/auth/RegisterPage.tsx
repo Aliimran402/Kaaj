@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building, CircleCheck, UserRound } from 'lucide-react';
+import { Building, Check, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { useId, type MouseEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
-import { Alert, Button, ErrorAlert, FieldMessage, PasswordField, TextDivider, TextField, TextLink } from '../../components/ui';
+import { Alert, ErrorAlert, FieldMessage, PasswordField, TextDivider, TextField, TextLink } from '../../components/ui';
 import { ApiError } from '../../lib/api';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { googleSignInUrl, useRegister, type SignUpRole } from './api';
-import { AuthShell } from './AuthShell';
+import { AuthShell, AuthSubmit } from './AuthShell';
 import { showServerFieldErrors, useFieldErrorText } from './formErrors';
 import { GoogleButton } from './GoogleButton';
 import { registerSchema } from './schemas';
@@ -41,6 +41,7 @@ export function RegisterPage() {
     register,
     handleSubmit,
     setError,
+    clearErrors,
     control,
     formState: { errors },
   } = useForm<RegisterInput, unknown, RegisterValues>({
@@ -48,7 +49,8 @@ export function RegisterPage() {
     // ?role=EMPLOYER from the home page's "Sign up as an employer" picks the role in advance.
     defaultValues: { role: roleFromUrl(params.get('role')), email: '', password: '' },
   });
-  const role = useWatch({ control, name: 'role' });
+  // An unselected radio group can report null after the inputs mount.
+  const role = useWatch({ control, name: 'role' }) || undefined;
 
   const onSubmit = handleSubmit((values) => {
     if (registerAccount.isPending) return;
@@ -72,29 +74,34 @@ export function RegisterPage() {
   const roleError = fieldError(errors.role);
 
   return (
-    <AuthShell title={t('auth.register.title')} subtitle={t('auth.register.subtitle')}>
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <AuthShell title={t('auth.register.title')} subtitle={t('auth.register.subtitle')} registration={{ role }}>
+      <form onSubmit={onSubmit} noValidate className="space-y-3 sm:space-y-3.5">
         <fieldset aria-describedby={roleError ? `${roleErrorId} ${roleNoteId}` : roleNoteId}>
           <legend className="text-sm font-semibold text-ink">{t('auth.register.roleLegend')}</legend>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:gap-3">
             {ROLE_OPTIONS.map(({ value, icon: Icon }) => (
               <label
                 key={value}
-                className="group relative flex cursor-pointer items-start gap-2 rounded-control border-2 border-line-strong bg-white p-3 transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+                className="auth-choice relative cursor-pointer rounded-control border-2 border-line-strong p-2.5 hover:border-brand/60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand sm:p-3"
               >
-                <input type="radio" value={value} className="sr-only" {...register('role')} />
-                <span className="mt-0.5 shrink-0 text-brand">
-                  <Icon aria-hidden className="size-5" />
+                <input
+                  type="radio"
+                  value={value}
+                  className="sr-only"
+                  {...register('role', { onChange: () => clearErrors('role') })}
+                />
+                <span className="flex items-center gap-1.5 text-sm font-bold sm:gap-2 sm:text-base">
+                  <Icon aria-hidden className="size-5 shrink-0 text-brand max-[360px]:hidden" />
+                  {t(`auth.register.roles.${value}.title`)}
+                  <span aria-hidden className="auth-check ml-auto grid size-[18px] shrink-0 place-items-center rounded-full border border-field text-transparent">
+                    <Check className="size-3.5" strokeWidth={3} />
+                  </span>
                 </span>
-                <span className="min-w-0 pr-4">
-                  <span className="block font-semibold text-ink">{t(`auth.register.roles.${value}.title`)}</span>
-                  <span className="block text-sm text-muted">{t(`auth.register.roles.${value}.text`)}</span>
-                </span>
-                <CircleCheck aria-hidden className="absolute top-3 right-3 hidden size-5 text-brand group-has-checked:block" />
+                <span className="mt-1 block text-xs text-muted sm:text-sm">{t(`auth.register.roles.${value}.text`)}</span>
               </label>
             ))}
           </div>
-          <p id={roleNoteId} className="mt-2 text-sm text-muted">
+          <p id={roleNoteId} className="mt-2 text-xs text-muted">
             {t('auth.register.roleNote')}
           </p>
           {roleError && <FieldMessage id={roleErrorId}>{roleError}</FieldMessage>}
@@ -113,6 +120,7 @@ export function RegisterPage() {
         )}
         <TextField
           label={t('auth.email')}
+          leadingIcon={Mail}
           type="email"
           autoComplete="email"
           placeholder={t('auth.emailPlaceholder')}
@@ -121,14 +129,15 @@ export function RegisterPage() {
         />
         <PasswordField
           label={t('auth.password')}
+          leadingIcon={LockKeyhole}
           autoComplete="new-password"
           hint={t('auth.register.passwordHint')}
           error={fieldError(errors.password)}
           {...register('password')}
         />
-        <Button type="submit" size="lg" className="w-full" loading={registerAccount.isPending}>
+        <AuthSubmit loading={registerAccount.isPending}>
           {registerAccount.isPending ? t('auth.register.submitting') : t('auth.register.submit')}
-        </Button>
+        </AuthSubmit>
 
         <p className="text-center text-sm text-muted">
           {t('auth.register.haveAccount')} <TextLink to="/login" className="inline-flex min-h-touch items-center">{t('auth.register.signIn')}</TextLink>
