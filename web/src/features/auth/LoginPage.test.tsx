@@ -9,6 +9,19 @@ async function fillIn(user: ReturnType<typeof renderApp>['user']) {
 }
 
 describe('LoginPage', () => {
+  it('changes the illustration when switching from sign-in to sign-up', async () => {
+    mockApi();
+    const { user } = renderApp('/login');
+    const activeScene = () => screen.getByRole('complementary', { name: 'Why Kaaj?' })
+      .querySelector('img[data-active="true"]');
+    const signup = await screen.findByRole('link', { name: 'Create an account' });
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-auth-login'));
+
+    await user.click(signup);
+    await screen.findByRole('heading', { name: 'Create your Kaaj account' });
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-auth-signup'));
+  });
+
   it('signs in and goes home', async () => {
     const { calls } = mockApi({ 'POST /api/v1/auth/login': { status: 200, body: seeker } });
     const { user } = renderApp('/login');

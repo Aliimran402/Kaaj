@@ -8,13 +8,13 @@ describe('RegisterPage', () => {
     const { user } = renderApp('/register');
     const panel = await screen.findByRole('complementary', { name: 'Why Kaaj?' });
     const activeScene = () => panel.querySelector('img[data-active="true"]');
-    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-workers'));
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-auth-signup'));
 
     await user.click(screen.getByRole('radio', { name: /^Job seeker/ }));
-    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-profile'));
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-auth-seeker'));
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: /^Employer/ })).toBeChecked();
-    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-hiring'));
+    expect(activeScene()).toHaveAttribute('src', expect.stringContaining('kaaj-auth-employer'));
   });
 
   it('checks the role, the email and the password before calling the server', async () => {

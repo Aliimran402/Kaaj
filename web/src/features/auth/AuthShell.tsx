@@ -1,12 +1,14 @@
 import { ArrowRight, HandCoins, MessageCircle, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import hiringSmall from '../../assets/kaaj-hiring-480.webp';
-import hiring from '../../assets/kaaj-hiring-960.webp';
-import profileSmall from '../../assets/kaaj-profile-480.webp';
-import profile from '../../assets/kaaj-profile-960.webp';
-import workersSmall from '../../assets/kaaj-workers-480.webp';
-import workers from '../../assets/kaaj-workers-960.webp';
+import employerSmall from '../../assets/kaaj-auth-employer-480.webp';
+import employer from '../../assets/kaaj-auth-employer-960.webp';
+import loginSmall from '../../assets/kaaj-auth-login-480.webp';
+import login from '../../assets/kaaj-auth-login-960.webp';
+import seekerSmall from '../../assets/kaaj-auth-seeker-480.webp';
+import seeker from '../../assets/kaaj-auth-seeker-960.webp';
+import signupSmall from '../../assets/kaaj-auth-signup-480.webp';
+import signup from '../../assets/kaaj-auth-signup-960.webp';
 import { Button } from '../../components/ui';
 import type { SignUpRole } from './api';
 import './auth.css';
@@ -19,6 +21,7 @@ type AuthShellProps = {
 };
 
 export function AuthShell({ title, subtitle, children, registration }: AuthShellProps) {
+  const scenes = registration ? signupScenes : loginScenes;
   return (
     <div className="sm:px-6 sm:py-8">
       <div className="auth-shell mx-auto grid grid-cols-1 overflow-hidden bg-white sm:max-w-xl sm:rounded-[1.25rem] sm:border sm:border-line sm:shadow-search min-[58rem]:max-w-5xl min-[58rem]:grid-cols-[1.1fr_1fr]">
@@ -31,7 +34,7 @@ export function AuthShell({ title, subtitle, children, registration }: AuthShell
         </div>
         <WhyKaaj>
           <div className="auth-art isolate grid overflow-hidden bg-inherit" aria-hidden="true">
-            {scenes.map(({ role, small, large }) => (!role || registration) && (
+            {scenes.map(({ role, small, large }) => (
               <img
                 key={small}
                 className="auth-scene col-start-1 row-start-1 w-full bg-inherit"
@@ -53,10 +56,11 @@ export function AuthShell({ title, subtitle, children, registration }: AuthShell
   );
 }
 
-const scenes = [
-  { role: undefined, small: workersSmall, large: workers },
-  { role: 'SEEKER', small: profileSmall, large: profile },
-  { role: 'EMPLOYER', small: hiringSmall, large: hiring },
+const loginScenes = [{ role: undefined, small: loginSmall, large: login }] as const;
+const signupScenes = [
+  { role: undefined, small: signupSmall, large: signup },
+  { role: 'SEEKER', small: seekerSmall, large: seeker },
+  { role: 'EMPLOYER', small: employerSmall, large: employer },
 ] as const;
 
 export function AuthSubmit({ loading, children }: { loading: boolean; children: ReactNode }) {

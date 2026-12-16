@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-rou
 import { useCurrentUser } from '../features/auth/api';
 import { HeaderInbox } from '../features/messaging/HeaderInbox';
 import { Footer } from './Footer';
+import { IntroLogo } from './IntroLogo';
 import { LanguageSwitch } from './LanguageSwitch';
 import { Logo } from './Logo';
 import { homeSections, useHomeLinks, useRoleLinks, type HomeSection, type NavLink as MenuLink } from './navLinks';
@@ -65,6 +66,7 @@ export function AppLayout() {
 
 function Header() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const { user, isLoading } = useCurrentUser();
   const { header, active } = useHomeNavigation();
   const sections = useHomeLinks();
@@ -78,7 +80,9 @@ function Header() {
     <header ref={header} id="page-top" tabIndex={-1}
       className={`border-b border-line font-display outline-none ${active ? 'home-header sticky top-0 z-40' : 'bg-white'}`}>
       <Container className="flex min-h-16 flex-wrap items-center gap-x-1 gap-y-1 py-2 max-[22rem]:px-2 sm:gap-x-4 min-[72rem]:flex-nowrap min-[72rem]:py-4">
-        <Logo />
+        {pathname === '/' || /^\/(login|register)\/?$/i.test(pathname)
+          ? <IntroLogo key={pathname} loading={isLoading} />
+          : <Logo />}
         <nav
           aria-label={t('nav.label')}
           className={`section-nav min-w-0 flex-1 max-[72rem]:order-last max-[72rem]:basis-full max-[72rem]:border-t max-[72rem]:border-line max-[72rem]:pt-1 ${user ? '' : 'max-md:hidden'}`}
