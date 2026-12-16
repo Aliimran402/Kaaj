@@ -174,7 +174,7 @@ export function HomeBanner() {
               height="640"
               alt=""
               draggable={false}
-              className="banner-slide w-full select-none"
+              className="banner-slide w-full rounded-[15px] select-none"
               aria-hidden={index !== active}
               data-next={index === (active + 1) % slides.length}
             />

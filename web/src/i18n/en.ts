@@ -226,6 +226,8 @@ export const en: Messages = {
     },
     how: {
       title: 'How Kaaj works',
+      pause: 'Pause step animations',
+      resume: 'Resume step animations',
       seekers: {
         title: 'For job seekers',
         step1: {

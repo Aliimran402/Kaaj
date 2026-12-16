@@ -42,7 +42,7 @@ export function LatestReviews() {
               {reviews.map((review) => (
                 <li key={review.id} className="min-w-0 snap-start">
                   <Link to={`/businesses/${review.businessId}`}
-                    className="focus-ring group block h-full rounded-panel border border-line p-5 hover:border-brand motion-safe:transition-colors">
+                    className="focus-ring group block h-full rounded-panel border-2 border-line-strong p-5 hover:border-brand hover:bg-brand-soft/30 motion-safe:transition-colors">
                     <h3 className="mb-3 flex items-center justify-between gap-3 text-lg font-bold group-hover:text-brand">
                       {review.name}
                       <ArrowUpRight aria-hidden className="size-5 shrink-0 text-brand" />

@@ -25,6 +25,7 @@ import { JobCardSkeletons, JobResultCard } from '../jobs/JobResultCard';
 import { LatestReviews } from '../reviews/LatestReviews';
 import { JOB_TYPES, type JobType } from '../seeker-profile/types';
 import { HomeBanner } from './HomeBanner';
+import { HowItWorks } from './HowItWorks';
 
 // "Jobs for you" (M3-1) loads only for job seekers, so the first page stays small for everyone else.
 const JobsForYou = lazy(() => import('../feed/JobsForYou').then((module) => ({ default: module.JobsForYou })));
@@ -46,7 +47,7 @@ function GuestHome({ offline }: { offline: boolean }) {
       <HomeBanner />
       {!offline && <LatestJobs />}
       {!offline && <LatestReviews />}
-      <HowItWorks showSignUp />
+      <HowItWorks />
     </>
   );
 }
@@ -183,7 +184,7 @@ function SignedInHome({ user }: { user: Me }) {
         </aside>
       </Container>
       {user.role !== 'ADMIN' && <LatestReviews />}
-      {hash === '#how-it-works' && <HowItWorks showSignUp={false} />}
+      {hash === '#how-it-works' && <HowItWorks accountRole={user.role} />}
     </>
   );
 }
@@ -237,63 +238,6 @@ function NextSteps({ role }: { role: Role }) {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-const GROUPS = [
-  { key: 'seekers', role: 'SEEKER', icon: UserRound },
-  { key: 'employers', role: 'EMPLOYER', icon: Building },
-] as const;
-
-const STEPS = ['step1', 'step2', 'step3'] as const;
-
-function HowItWorks({ showSignUp }: { showSignUp: boolean }) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'bn';
-  return (
-    <section id="how-it-works" tabIndex={-1} aria-labelledby="how-it-works-title" className="scroll-mt-4 border-t border-line bg-white">
-      <Container className="py-8 sm:py-12">
-        <h2 id="how-it-works-title" className="font-display text-xl font-bold sm:text-2xl lg:text-[1.75rem]">
-          {t('home.how.title')}
-        </h2>
-        <div className="mt-6 grid gap-y-8 max-md:divide-y max-md:divide-line md:grid-cols-2 md:divide-x md:divide-line">
-          {GROUPS.map(({ key, role, icon: Icon }) => (
-            <div key={key} className="flex flex-col max-md:first:pb-8 md:first:pr-8 md:last:pl-8 lg:first:pr-14 lg:last:pl-14">
-              <h3 className="flex items-center gap-3 text-lg font-bold sm:text-xl">
-                <Icon aria-hidden className="mx-1 size-6 text-brand" />
-                {t(`home.how.${key}.title`)}
-              </h3>
-              <ol className="mt-6 flex-1">
-                {STEPS.map((step, index) => (
-                  <li key={step} className="relative flex gap-3 pb-5 last:pb-0 not-last:before:absolute not-last:before:inset-y-0 not-last:before:left-4 not-last:before:w-px not-last:before:bg-line-strong">
-                    <span
-                      aria-hidden
-                      className="relative grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand"
-                    >
-                      {formatNumber(index + 1, language)}
-                    </span>
-                    <span>
-                      <span className="block font-bold text-ink">{t(`home.how.${key}.${step}.title`)}</span>
-                      <span className="mt-1 block text-sm text-muted">{t(`home.how.${key}.${step}.text`)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              {showSignUp && (
-                <ButtonLink
-                  to={`/register?role=${role}`}
-                  variant={role === 'SEEKER' ? 'primary' : 'secondary'}
-                  className="mt-6 sm:ml-11 sm:self-start"
-                >
-                  {t(`home.how.${key}.cta`)}
-                  <ArrowRight aria-hidden className="size-4" />
-                </ButtonLink>
-              )}
-            </div>
-          ))}
-        </div>
-      </Container>
     </section>
   );
 }

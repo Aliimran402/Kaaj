@@ -4,6 +4,7 @@ import { mockApi, renderApp, seeker } from '../../test/utils';
 import { adminUser, employerUser } from '../employer-profile/testData';
 import { nightGuardJob, pickupJob, results, TAXONOMY } from '../jobs/testData';
 import { HomeBanner } from './HomeBanner';
+import { HowItWorks } from './HowItWorks';
 
 /** Each action names its destination and includes the guidance in its accessible name. */
 async function stepLink(name: string, text: string | RegExp) {
@@ -15,6 +16,47 @@ async function stepLink(name: string, text: string | RegExp) {
 }
 
 describe('HomePage', () => {
+  it('keeps the guide paused across role changes until the visitor resumes it', async () => {
+    const { user } = renderApp('/', { routes: [{ path: '/', element: <HowItWorks /> }] });
+    await user.click(screen.getByRole('button', { name: 'Pause step animations' }));
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-motion', 'paused');
+    await user.click(screen.getByRole('tab', { name: 'For employers' }));
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-motion', 'paused');
+    await user.click(screen.getByRole('button', { name: 'Resume step animations' }));
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-motion', 'playing');
+    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('For employers');
+  });
+
+  it('switches the three-step guide and registration link together by keyboard or click', async () => {
+    mockApi();
+    const { user } = renderApp('/#how-it-works');
+    const guide = within(await screen.findByRole('region', { name: 'How Kaaj works' }));
+    const seekers = guide.getByRole('tab', { name: 'For job seekers', selected: true });
+    const employers = guide.getByRole('tab', { name: 'For employers' });
+    expect(guide.getAllByRole('listitem')).toHaveLength(3);
+    expect(guide.getByRole('link', { name: 'Sign up as a job seeker' })).toHaveAttribute('href', '/register?role=SEEKER');
+    await user.click(seekers);
+    await user.keyboard('{ArrowRight}');
+    expect(employers).toHaveFocus();
+    expect(guide.getByRole('tabpanel', { name: 'For employers' })).toHaveTextContent('Get verified');
+    expect(guide.getAllByRole('listitem')).toHaveLength(3);
+    expect(guide.getByRole('link', { name: 'Sign up as an employer' })).toHaveAttribute('href', '/register?role=EMPLOYER');
+    await user.keyboard('{Home}');
+    expect(seekers).toHaveFocus();
+    await user.click(employers);
+    expect(employers).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowLeft}');
+    expect(guide.getByRole('tabpanel', { name: 'For job seekers' })).toHaveTextContent('Apply with one tap');
+  });
+
+  it('starts signed-in employers on their own steps without a registration prompt', async () => {
+    const { user } = renderApp('/', { routes: [{ path: '/', element: <HowItWorks accountRole="EMPLOYER" /> }] });
+    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('For employers');
+    expect(screen.queryByRole('link')).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'For job seekers' }));
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('wraps the banner, supports the keyboard and keeps the search query across changes', async () => {
     const { user } = renderApp('/', { routes: [{ path: '/', element: <HomeBanner /> }] });
     const search = screen.getByRole('searchbox');
