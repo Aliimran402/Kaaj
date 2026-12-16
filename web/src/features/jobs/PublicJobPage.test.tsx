@@ -19,6 +19,9 @@ describe('PublicJobPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Pickup driver' })).toBeInTheDocument();
     expect(screen.getAllByText('৳15,000–20,000 / month').length).toBeGreaterThan(0);
     expect(screen.getByText('Karim Transport')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Business profile and reviews' })).toHaveAttribute(
+      'href', `/businesses/${publicJob.employer?.id}`,
+    );
     expect(screen.getAllByText('Verified').length).toBeGreaterThan(0);
     expect(screen.getByText('2 people needed')).toBeInTheDocument();
     expect(await screen.findByText('Pickup / truck driver')).toBeInTheDocument();

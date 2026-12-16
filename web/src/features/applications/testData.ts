@@ -31,6 +31,7 @@ export const shortlisted: MyApplication = {
     id: publicJob.id,
     titleBn: 'পিকআপ ড্রাইভার',
     titleEn: 'Pickup driver',
+    employerId: '0193c8b4-2c3d-7e4f-9a0b-1c2d3e4f7e01',
     employerName: 'Karim Transport',
     employerVerified: true,
     areaName: 'Tongi, Gazipur',

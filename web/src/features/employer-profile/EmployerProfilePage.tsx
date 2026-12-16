@@ -3,9 +3,11 @@ import { Building, Save } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { MapPicker } from '../../components/MapPicker';
-import { Alert, Button, Card, Container, ErrorAlert, PageBanner, SelectField, Spinner, TextField } from '../../components/ui';
+import { Alert, Button, Card, Container, ErrorAlert, PageBanner, SelectField, Spinner, TextField, TextLink } from '../../components/ui';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { showServerFieldErrors, useFieldErrorText } from '../auth/formErrors';
+import { useBusinessProfile } from '../reviews/api';
+import { RatingSummary } from '../reviews/ReviewDetails';
 import { useEmployerProfile, useResubmit, useSaveProfile } from './api';
 import { PROFILE_FIELDS, profileSchema, toFormValues, toInput } from './schema';
 import { EMPLOYER_KINDS, type EmployerProfile } from './types';
@@ -143,7 +145,22 @@ function ProfileScreen({ profile }: { profile: EmployerProfile | null }) {
       <div className="space-y-3 lg:sticky lg:top-6">
         <VerificationPanel profile={profile} onResubmit={() => resubmit.mutate()} resubmitting={resubmit.isPending} />
         <ErrorAlert error={resubmit.error} />
+        {profile?.verified && <WorkerRatings id={profile.id} />}
       </div>
     </Container>
+  );
+}
+
+function WorkerRatings({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const profile = useBusinessProfile(id);
+  return (
+    <Card className="space-y-2">
+      <h2 className="section-title">{t('reviews.heading')}</h2>
+      {profile.data && <RatingSummary rating={profile.data.rating} />}
+      <TextLink to={`/businesses/${id}`} className="inline-flex min-h-touch items-center text-sm">
+        {t('reviews.view')}
+      </TextLink>
+    </Card>
   );
 }

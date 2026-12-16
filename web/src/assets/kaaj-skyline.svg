@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 100" fill="none">
+  <defs>
+    <pattern id="windows" width="9" height="8" patternUnits="userSpaceOnUse">
+      <path d="M2 1h3v4H2z" fill="#34577c"/>
+    </pattern>
+    <g id="block">
+      <path d="M0 0h42v71H0z" fill="#203f62"/>
+      <path d="M4 5h34v66H4z" fill="url(#windows)"/>
+      <path d="M9-5h15v5H9z" fill="#203f62"/>
+      <path d="M8 15h3v4H8zm18 8h3v4h-3zm-9 24h3v4h-3z" fill="#d6a663"/>
+    </g>
+    <g id="trees" fill="#0c1e35">
+      <circle cx="9" cy="12" r="8"/>
+      <circle cx="22" cy="8" r="11"/>
+      <circle cx="34" cy="13" r="9"/>
+      <path d="M0 14h46v14H0z"/>
+    </g>
+    <g id="pylon">
+      <path d="M-84 64 0 6l84 58M-63 64 0 12l63 52M-42 64 0 18l42 46M-21 64 0 24l21 40" stroke="#34577c" stroke-width="1.5"/>
+      <path d="M-3 64-2 1h4l3 63z" fill="#41658a"/>
+    </g>
+  </defs>
+  <circle cx="728" cy="23" r="17" fill="#e9b368"/>
+  <path d="M773 14q5-1 8 4 3-6 9-6m-31 14q4-1 6 3 2-5 7-5m-84-14q4 0 6 3 3-5 7-4" stroke="#6282a1" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Far bank -->
+  <path fill="#1b3656" d="M0 70h48V48h16v12h38V32h25v28h23V48h54V33h26v20h22V39h14v18h28V28h13v-7h12v7h10v23h21V33h24v26h43V35h20v15h19V18h22v42h25V42h18v9h19V39h22v22h35V43h21v21h43v-9h31v8h19V42h14v17h31V46h16v15h25v-7h34v11h33V52h19V35h27v18h35V25h32v34h12V46h26v9h31V36h21v18h70V33h23v17h45V26h18v23h24v-6h19v17h17V39h40v14h33V23h33v38h30V43h24v20h47V41h23v21h41V47h34v23h60v30H0z"/>
+  <use href="#block" x="20" y="46"/>
+  <use href="#block" x="53" y="32"/>
+  <use href="#block" x="278" y="48"/>
+  <use href="#block" x="322" y="38"/>
+  <use href="#block" x="417" y="46"/>
+  <use href="#block" x="472" y="26"/>
+  <use href="#block" x="510" y="55"/>
+  <use href="#block" x="943" y="38"/>
+  <use href="#block" x="987" y="49"/>
+  <use href="#block" x="1230" y="28"/>
+  <use href="#block" x="1274" y="52"/>
+  <use href="#block" x="1356" y="40"/>
+  <!-- The parliament's paired geometric openings -->
+  <path fill="#2c4e72" d="M100 92V56h38V42h29V26h46v16h29v14h32v36z"/>
+  <path fill="#122641" d="M107 80l12-19 12 19zm142 0 9-19 10 19zM175 33h30v15h-30z"/>
+  <path fill="#203f62" d="M129 92V51h40V39h42v12h40v41z"/>
+  <circle cx="149" cy="65" r="10" fill="#122641"/>
+  <circle cx="231" cy="65" r="10" fill="#122641"/>
+  <path d="M176 78V55h28v23zM183 45h14v5h-14z" fill="#122641"/>
+  <path d="M377 76V34m24 0v42m-25-37 25 29m0-29-25 29" stroke="#294b70" stroke-width="3"/>
+  <path d="M370 24h37l-6 16h-24z" fill="#294b70"/>
+  <!-- Bridge over the river -->
+  <use href="#pylon" x="641"/>
+  <use href="#pylon" x="816"/>
+  <path fill="#0c1e35" d="M534 64h399v7H534zm34 6h7v30h-7zm65 0h16v30h-16zm91 0h8v30h-8zm83 0h16v30h-16zm75 0h7v30h-7z"/>
+  <path d="M556 64h348" stroke="#d6a663" stroke-width="1.8" stroke-dasharray="3 23"/>
+  <path d="M594 80h26m49 3h39m57-6h22m46-1h18m-25 5h34m-22 5h12" stroke="#41658a" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- National Martyrs' Memorial -->
+  <path fill="#34577c" d="m1030 88 54-23 8-14 9-3 11-20 7-3 10-23 11 23 7 3 11 20 9 3 9 14 54 23z"/>
+  <path fill="#122641" d="m1129 2 4 64-88 22 81-28zm11 23 10 44-63 19 58-22zm18 23 7 25-42 15 38-18zm18 17 8 14-28 9 23-12z"/>
+  <path fill="#0c1e35" d="M0 81h74V67h22v14h45v-6h37v11h69v-8h45V65h39v11h41v8h40V70h27v6h30v-9h37v11h48v6h29v4h35v6h243v-4h56V73h26v-5h14v5h27v8h42v-6h33v11h46v-5h65v7h87V67h28v11h26v-6h55v10h34V64h25v17h57v19H0z"/>
+  <use href="#trees" x="2" y="78"/>
+  <use href="#trees" x="86" y="72"/>
+  <use href="#trees" x="237" y="76"/>
+  <use href="#trees" x="343" y="72"/>
+  <use href="#trees" x="435" y="78"/>
+  <use href="#trees" x="506" y="76"/>
+  <use href="#trees" x="897" y="79"/>
+  <use href="#trees" x="971" y="72"/>
+  <use href="#trees" x="1192" y="77"/>
+  <use href="#trees" x="1296" y="74"/>
+  <use href="#trees" x="1394" y="75"/>
+</svg>

@@ -151,6 +151,10 @@ export const routes: RouteObject[] = [
         path: 'jobs/:id',
         lazy: () => import('./features/jobs/PublicJobPage').then((m) => ({ Component: m.PublicJobPage })),
       },
+      {
+        path: 'businesses/:id',
+        lazy: () => import('./features/reviews/BusinessPage').then((m) => ({ Component: m.BusinessPage })),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -1,7 +1,32 @@
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 import { useCurrentUser } from '../features/auth/api';
 
-export type NavLink = { to: string; label: string };
+export const homeSections = ['main', 'latest-jobs', 'latest-reviews', 'how-it-works', 'footer-help'] as const;
+export type HomeSection = (typeof homeSections)[number];
+export type NavLink = { to: string; label: string; section?: HomeSection };
+
+/** Keep the selected job type when moving between sections of the same homepage. */
+export function useHomeLinks(): NavLink[] {
+  const { t } = useTranslation();
+  const { user, isError } = useCurrentUser();
+  const { pathname, search } = useLocation();
+  const home = pathname === '/' ? '/' + search : '/';
+  const labels = {
+    main: t('nav.start'),
+    'latest-jobs': t('home.hero.latest'),
+    'latest-reviews': t('reviews.title'),
+    'how-it-works': t('nav.howItWorks'),
+    'footer-help': t('nav.faq'),
+  };
+  return homeSections
+    .filter((id) => {
+      if (id === 'latest-jobs') return !user && !isError;
+      if (id === 'latest-reviews') return user?.role !== 'ADMIN' && !isError;
+      return true;
+    })
+    .map((section) => ({ section, label: labels[section], to: `${home}#${section}` }));
+}
 
 /** The pages the signed-in user's role can open. Shown in the header (wide screens) and the account menu. */
 export function useRoleLinks(): NavLink[] {

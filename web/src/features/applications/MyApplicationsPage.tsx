@@ -142,6 +142,11 @@ function ApplicationCard({ application, onWithdrawn }: { application: MyApplicat
       <StatusTracker steps={application.steps} status={application.status} />
       <p className="text-sm text-ink">{t(`applications.mine.explain.${application.status}`)}</p>
       {interview && <InterviewDetails interview={interview} />}
+      {job?.employerId && application.status === 'HIRED' && (
+        <TextLink to={`/businesses/${job.employerId}`} className="inline-flex min-h-touch items-center text-sm">
+          {t('reviews.reviewBusiness')}
+        </TextLink>
+      )}
       {application.status === 'NOT_SELECTED' && (
         // M3-1: other jobs that fit, on the home page
         <TextLink to="/" className="inline-flex min-h-11 items-center text-sm">

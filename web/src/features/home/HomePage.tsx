@@ -12,17 +12,19 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router';
-import workersSmall from '../../assets/kaaj-workers-480.webp';
-import workers from '../../assets/kaaj-workers-960.webp';
-import { Badge, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import { SlideArrow } from '../../components/SlideArrow';
+import { Badge, Button, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
+import { useCardSlider } from '../../components/useCardSlider';
 import { formatNumber } from '../../lib/format';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useCurrentUser, type Me, type Role } from '../auth/api';
 import { useJobSearch } from '../jobs/api';
-import { NO_FILTERS, toSearchParams } from '../jobs/filters';
+import { NO_FILTERS, readFilters, toSearchParams } from '../jobs/filters';
 import { JobCardSkeletons, JobResultCard } from '../jobs/JobResultCard';
-import { JobSearchForm } from '../jobs/JobSearchForm';
+import { LatestReviews } from '../reviews/LatestReviews';
+import { JOB_TYPES, type JobType } from '../seeker-profile/types';
+import { HomeBanner } from './HomeBanner';
 
 // "Jobs for you" (M3-1) loads only for job seekers, so the first page stays small for everyone else.
 const JobsForYou = lazy(() => import('../feed/JobsForYou').then((module) => ({ default: module.JobsForYou })));
@@ -39,68 +41,96 @@ export function HomePage() {
 }
 
 function GuestHome({ offline }: { offline: boolean }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
     <>
-      <section className="overflow-clip border-b border-line bg-brand-soft">
-        <Container className="grid items-end gap-x-6 md:grid-cols-[1.15fr_1fr] lg:grid-cols-2">
-          <div className="relative z-10 pt-7 md:py-10 lg:py-14">
-            <h1 className="text-[1.75rem] leading-snug font-bold tracking-tight text-ink sm:text-4xl md:text-3xl lg:text-[2.375rem] xl:text-[2.7rem]">
-              {t('home.hero.title')}{' '}
-              <span className="block text-brand">{t('home.hero.nearby')}</span>
-            </h1>
-            <p className="mt-3 max-w-lg text-muted sm:text-lg">{t('home.hero.subtitle')}</p>
-            <JobSearchForm onSearch={(q) => void navigate({ pathname: '/jobs', search: toSearchParams({ ...NO_FILTERS, q }).toString() })} />
-            <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
-              <Link to="/jobs" className="focus-ring inline-flex min-h-touch items-center gap-1.5 rounded font-semibold text-brand hover:underline">
-                {t('home.hero.browse')} <ArrowRight aria-hidden className="size-4" />
-              </Link>
-              <Link to="/register?role=EMPLOYER" className="focus-ring inline-flex min-h-touch items-center gap-1.5 rounded font-semibold text-ink hover:underline">
-                <Building aria-hidden className="size-4" />{t('home.hero.hiring')}
-              </Link>
-            </div>
-          </div>
-          <img
-            src={workersSmall}
-            srcSet={`${workersSmall} 480w, ${workers} 960w`}
-            sizes="(max-width: 767px) 268px, (max-width: 1100px) 46vw, 552px"
-            width="960"
-            height="640"
-            alt=""
-            className="mx-auto w-[16.75rem] md:w-full"
-          />
-        </Container>
-      </section>
+      <HomeBanner />
       {!offline && <LatestJobs />}
+      {!offline && <LatestReviews />}
       <HowItWorks showSignUp />
     </>
   );
 }
 
-/** Uses the same query as an unfiltered search, including its cache and logged-out permissions. */
+/** Share the filter and query cache with /jobs so Back restores the preview. */
 function LatestJobs() {
-  const { t } = useTranslation();
-  const search = useJobSearch(NO_FILTERS);
-  const jobs = search.data?.pages[0]?.items.slice(0, 3) ?? [];
+  const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const { jobType } = readFilters(params);
+  const filters = { ...NO_FILTERS, jobType };
+  const search = useJobSearch(filters);
+  const jobs = search.data?.pages[0]?.items ?? [];
+  const { track, move, first, end, canScroll } = useCardSlider(jobs.length, jobType);
+  const total = search.data?.pages[0]?.total ?? jobs.length;
+  const number = (n: number) => formatNumber(n, i18n.resolvedLanguage ?? 'bn');
+
+  function selectType(type: JobType | null) {
+    setParams(toSearchParams({ ...NO_FILTERS, jobType: type }), { preventScrollReset: true, replace: true });
+  }
+
   return (
-    <Container className="py-5 sm:py-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="section-title sm:text-2xl">{t('home.hero.latest')}</h2>
-        <TextLink to="/jobs" className="inline-flex min-h-touch items-center gap-2 text-sm">
-          {t('home.hero.all')} <ArrowRight aria-hidden className="size-4" />
-        </TextLink>
+    <Container className="pt-4 pb-7 sm:pt-7 sm:pb-10">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 sm:gap-x-6 lg:mb-4 lg:justify-start lg:gap-x-8">
+        <h2 id="latest-jobs" tabIndex={-1} className="scroll-mt-3 font-display text-xl font-bold sm:text-2xl lg:text-[1.75rem]">{t('home.hero.latest')}</h2>
+        <div
+          role="group"
+          aria-label={t('jobSearch.filters.jobType')}
+          className="flex flex-wrap justify-between gap-x-1 max-lg:order-last max-lg:basis-full sm:justify-start sm:gap-x-5"
+        >
+          {[null, ...JOB_TYPES].map((type) => (
+            <button
+              key={type ?? 'all'}
+              type="button"
+              aria-pressed={type === jobType}
+              onClick={() => selectType(type)}
+              className="focus-ring min-h-touch min-w-touch border-b-2 border-transparent text-xs font-semibold text-muted hover:text-brand aria-pressed:border-brand aria-pressed:text-brand motion-safe:transition-colors min-[22rem]:px-1 sm:px-2 sm:text-sm"
+            >
+              {type ? t(`seekerProfile.jobTypes.${type}`) : t('home.hero.allTypes')}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2 sm:gap-5">
+          <Link
+            to={{ pathname: '/jobs', search: toSearchParams(filters).toString() }}
+            className="focus-ring inline-flex min-h-touch items-center gap-2 rounded text-sm font-bold text-brand underline-offset-4 hover:underline"
+          >
+            {t(jobType ? 'home.hero.viewResults' : 'home.hero.all')}
+            <ArrowRight aria-hidden className="hidden size-[1.125rem] sm:block" />
+          </Link>
+          {canScroll && jobs.length > 1 && (
+            <div role="group" aria-label={t('home.hero.latest')} className="flex gap-1 sm:gap-2">
+              <SlideArrow previous label={t('home.slider.previousJob')} disabled={first === 0} move={move} />
+              <SlideArrow label={t('home.slider.nextJob')} disabled={end === jobs.length} move={move} />
+              <span aria-live="polite" className="sr-only">
+                {t('home.slider.visibleJobs', { start: number(first + 1), end: number(end), total: number(jobs.length) })}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
-      {search.isPending && <JobCardSkeletons count={2} />}
+      <p role="status" className="sr-only">
+        {search.isPending ? t('jobSearch.results.loading') : search.isSuccess && t('jobSearch.results.count', {
+          count: total, number: number(total),
+        })}
+      </p>
+      {search.isPending && <JobCardSkeletons />}
       {search.isError && (
         <ErrorAlert error={search.error}>
           <Button variant="secondary" onClick={() => void search.refetch()}>{t('common.tryAgain')}</Button>
         </ErrorAlert>
       )}
       {search.isSuccess && (jobs.length ? (
-        <ul className="job-list" aria-label={t('home.hero.latest')}>
-          {jobs.map((job) => <li key={job.id}><JobResultCard job={job} /></li>)}
+        <ul ref={track} className="card-slider jobs-slider" aria-label={t('home.hero.latest')}>
+          {jobs.map((job) => (
+            <li key={job.id} className="min-w-0 snap-start rounded-panel border border-line bg-white transition-colors hover:border-brand focus-within:border-brand">
+              <JobResultCard job={job} inSlider />
+            </li>
+          ))}
         </ul>
+      ) : jobType ? (
+        <div className="surface flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted">{t('jobSearch.empty.title')}</p>
+          <Button variant="secondary" onClick={() => selectType(null)}>{t('home.hero.all')}</Button>
+        </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-6">
           <p className="max-w-lg text-muted">{t('home.hero.waiting')}</p>
@@ -152,6 +182,7 @@ function SignedInHome({ user }: { user: Me }) {
           <AccountCard user={user} />
         </aside>
       </Container>
+      {user.role !== 'ADMIN' && <LatestReviews />}
       {hash === '#how-it-works' && <HowItWorks showSignUp={false} />}
     </>
   );
@@ -162,10 +193,10 @@ function AccountCard({ user }: { user: Me }) {
   return (
     <Card>
       <h2 className="section-title">{t('home.account.title')}</h2>
-      <dl className="mt-4 space-y-4 text-sm">
-        <div>
+      <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+        <div className="col-span-2 border-b border-line pb-4">
           <dt className="text-muted">{t('home.account.email')}</dt>
-          <dd className="font-semibold break-all text-ink">{user.email}</dd>
+          <dd className="mt-1 font-semibold text-ink">{user.email}</dd>
         </div>
         <div>
           <dt className="text-muted">{t('home.account.type')}</dt>
@@ -192,13 +223,13 @@ function NextSteps({ role }: { role: Role }) {
   return (
     <section aria-labelledby="quick-links">
       <h2 id="quick-links" className="section-title">{t('home.next.title')}</h2>
-      <ul className="mt-3 divide-y divide-line rounded-panel border border-line bg-white">
+      <ul className="job-list mt-3">
         {NEXT_STEPS[role].map(({ text, label, icon: Icon, to }) => (
           <li key={text}>
-            <Link to={to} className="focus-ring flex items-center gap-3 rounded-panel px-4 py-4 hover:bg-brand-soft sm:px-5">
+            <Link to={to} className="focus-ring group flex items-center gap-3 rounded-panel p-4 hover:bg-brand-soft/40 sm:px-5">
               <Icon aria-hidden className="size-5 text-brand" />
               <div className="flex-1">
-                <span className="block font-bold text-brand">{t(label)}</span>{' '}
+                <span className="block font-bold text-ink group-hover:text-brand">{t(label)}</span>{' '}
                 <span className="mt-0.5 block text-sm text-muted">{t(text)}</span>
               </div>
               <ChevronRight aria-hidden className="size-5 text-muted" />
@@ -221,38 +252,40 @@ function HowItWorks({ showSignUp }: { showSignUp: boolean }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-title" className="scroll-mt-4 border-t border-line bg-white">
-      <Container className="py-7 sm:py-10">
-        <h2 id="how-it-works-title" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+    <section id="how-it-works" tabIndex={-1} aria-labelledby="how-it-works-title" className="scroll-mt-4 border-t border-line bg-white">
+      <Container className="py-8 sm:py-12">
+        <h2 id="how-it-works-title" className="font-display text-xl font-bold sm:text-2xl lg:text-[1.75rem]">
           {t('home.how.title')}
         </h2>
-        <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-16">
+        <div className="mt-6 grid gap-y-8 max-md:divide-y max-md:divide-line md:grid-cols-2 md:divide-x md:divide-line">
           {GROUPS.map(({ key, role, icon: Icon }) => (
-            <div key={key} className="flex flex-col">
-              <h3 className="flex items-center gap-3 text-lg font-bold text-ink">
-                <span className="text-brand">
-                  <Icon aria-hidden className="size-5" />
-                </span>
+            <div key={key} className="flex flex-col max-md:first:pb-8 md:first:pr-8 md:last:pl-8 lg:first:pr-14 lg:last:pl-14">
+              <h3 className="flex items-center gap-3 text-lg font-bold sm:text-xl">
+                <Icon aria-hidden className="mx-1 size-6 text-brand" />
                 {t(`home.how.${key}.title`)}
               </h3>
-              <ol className="mt-5 flex-1 space-y-4">
+              <ol className="mt-6 flex-1">
                 {STEPS.map((step, index) => (
-                  <li key={step} className="flex gap-3">
+                  <li key={step} className="relative flex gap-3 pb-5 last:pb-0 not-last:before:absolute not-last:before:inset-y-0 not-last:before:left-4 not-last:before:w-px not-last:before:bg-line-strong">
                     <span
                       aria-hidden
-                      className="grid size-7 shrink-0 place-items-center rounded-full border border-brand/20 bg-brand-soft text-sm font-bold text-brand"
+                      className="relative grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand"
                     >
                       {formatNumber(index + 1, language)}
                     </span>
                     <span>
-                      <span className="block font-semibold text-ink">{t(`home.how.${key}.${step}.title`)}</span>
-                      <span className="block text-sm text-muted">{t(`home.how.${key}.${step}.text`)}</span>
+                      <span className="block font-bold text-ink">{t(`home.how.${key}.${step}.title`)}</span>
+                      <span className="mt-1 block text-sm text-muted">{t(`home.how.${key}.${step}.text`)}</span>
                     </span>
                   </li>
                 ))}
               </ol>
               {showSignUp && (
-                <ButtonLink to={`/register?role=${role}`} variant="secondary" className="mt-6 self-start">
+                <ButtonLink
+                  to={`/register?role=${role}`}
+                  variant={role === 'SEEKER' ? 'primary' : 'secondary'}
+                  className="mt-6 sm:ml-11 sm:self-start"
+                >
                   {t(`home.how.${key}.cta`)}
                   <ArrowRight aria-hidden className="size-4" />
                 </ButtonLink>

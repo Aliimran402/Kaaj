@@ -66,6 +66,21 @@ class JobDraftsTest {
     }
 
     @Test
+    void templateKeepsAStandaloneMonthlyAmountAndNeighbourhoodWhenTheAiTimesOut() {
+        var draft = drafts(noAi()).draft(UUID.randomUUID(),
+                "Car driver for a family in Baridhara, 20000 a month", Locale.ENGLISH);
+        assertThat(draft.source()).isEqualTo("TEMPLATE");
+        assertThat(draft.areaName()).isEqualTo("Baridhara");
+        assertThat(draft.wageMin()).isEqualTo(20_000);
+        assertThat(draft.wageMax()).isEqualTo(20_000);
+        assertThat(draft.wagePeriod()).isEqualTo(WagePeriod.MONTHLY);
+        assertThat(SentenceFacts.read("বারিধারায় গাড়িচালক লাগবে").place()).isEqualTo("Baridhara");
+        assertThat(SentenceFacts.read("Cashier, 16,500 per month, 9am-5pm").wageMin()).isEqualTo(16_500);
+        assertThat(SentenceFacts.read("Sales assistant, sell 15,500 a month").wageMin()).isNull();
+        assertThat(SentenceFacts.read("Driver, 20000 a month in fuel costs").wageMin()).isNull();
+    }
+
+    @Test
     void workingHoursAreNotAWagePerHour() {
         SentenceFacts facts = SentenceFacts.read("দিনে ১০ ঘণ্টা কাজ, বেতন মাসে ১৫০০০ টাকা");
         assertThat(facts.wageMin()).isEqualTo(15_000);

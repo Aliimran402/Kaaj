@@ -1,3 +1,6 @@
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/anek-bangla';
 import '@fontsource/noto-sans-bengali/400.css';
 import '@fontsource/noto-sans-bengali/500.css';
 import '@fontsource/noto-sans-bengali/600.css';

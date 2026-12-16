@@ -61,7 +61,7 @@ final class ApplicationViews {
      * The post as "My applications" shows it. Never the employer's contact details. {@code viewable}: its public page
      * can be opened (live, paused or closed; not while held for review or after it was blocked).
      */
-    record JobBrief(UUID id, String titleBn, String titleEn, String employerName, boolean employerVerified,
+    record JobBrief(UUID id, String titleBn, String titleEn, UUID employerId, String employerName, boolean employerVerified,
                     String areaName, boolean remote, Integer wageMin, Integer wageMax, WagePeriod wagePeriod,
                     JobState state, boolean viewable) {
 
@@ -70,7 +70,7 @@ final class ApplicationViews {
             JobState state = job.openForApplications(now) ? JobState.OPEN
                     : job.status() == JobStatus.PAUSED || job.status() == JobStatus.IN_REVIEW ? JobState.PAUSED
                     : JobState.CLOSED;
-            return new JobBrief(job.id(), job.titleBn(), job.titleEn(), job.employerName(), job.employerVerified(),
+            return new JobBrief(job.id(), job.titleBn(), job.titleEn(), job.employerId(), job.employerName(), job.employerVerified(),
                     job.areaName(), job.remote(), job.wageMin(), job.wageMax(), job.wagePeriod(), state,
                     job.publicPage());
         }

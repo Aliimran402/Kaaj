@@ -8,6 +8,19 @@ import type { MyApplication } from './types';
 const SEEKER = { 'GET /api/v1/me': { status: 200, body: seeker } };
 
 describe('MyApplicationsPage', () => {
+  it('links hired workers to the business they can review', async () => {
+    const hired: MyApplication = { ...shortlisted, status: 'HIRED', canWithdraw: false };
+    mockApi({
+      ...TAXONOMY,
+      ...SEEKER,
+      'GET /api/v1/seeker/applications/counts': { status: 200, body: counts({ HIRED: 1 }) },
+      'GET /api/v1/seeker/applications': { status: 200, body: { items: [hired], nextCursor: null } },
+    });
+    renderApp('/seeker/applications?group=HIRED');
+    expect(await screen.findByRole('link', { name: 'Review this business' }))
+      .toHaveAttribute('href', `/businesses/${hired.job?.employerId}`);
+  });
+
   it('shows each application with the road so far and the employer’s message', async () => {
     mockApi({
       ...TAXONOMY,

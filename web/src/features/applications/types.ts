@@ -63,6 +63,7 @@ export type JobBrief = {
   id: string;
   titleBn: string;
   titleEn: string;
+  employerId: string;
   employerName: string | null;
   employerVerified: boolean;
   areaName: string | null;

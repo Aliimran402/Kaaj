@@ -10,9 +10,9 @@ export function LanguageSwitch() {
     <div
       role="group"
       aria-label={t('language.label')}
-      className="flex items-center rounded-control bg-brand-soft/60 px-0.5"
+      className="flex items-center gap-0.5"
     >
-      <Globe aria-hidden className="mx-1.5 hidden size-4 text-muted sm:block" />
+      <Globe aria-hidden className="mr-1 hidden size-[1.125rem] text-muted sm:block" />
       {LANGUAGES.map((language) => {
         const active = language === current;
         return (
@@ -23,12 +23,14 @@ export function LanguageSwitch() {
             aria-pressed={active}
             aria-label={t(`language.${language}`)}
             onClick={() => setLanguage(language)}
-            className={`focus-ring min-h-touch min-w-touch rounded-lg px-1 sm:px-3 text-sm transition-colors ${
-              active ? 'bg-brand font-bold text-white' : 'text-ink hover:bg-brand-soft'
+            className={`focus-ring min-h-touch min-w-touch rounded-lg text-sm motion-safe:transition-colors sm:px-1 ${
+              active ? 'font-bold text-brand' : 'font-medium text-muted hover:text-ink'
             }`}
           >
-            <span className="sm:hidden">{t(`language.${language}Short`)}</span>
-            <span className="hidden sm:inline">{t(`language.${language}`)}</span>
+            <span className={`block rounded-lg px-2 py-1.5 ${active ? 'bg-brand-soft' : 'hover:bg-brand-soft/60'}`}>
+              <span className="sm:hidden">{t(`language.${language}Short`)}</span>
+              <span className="hidden sm:inline">{t(`language.${language}`)}</span>
+            </span>
           </button>
         );
       })}

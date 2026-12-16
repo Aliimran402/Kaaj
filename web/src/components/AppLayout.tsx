@@ -1,37 +1,48 @@
-import { ShieldCheck } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { useCurrentUser } from '../features/auth/api';
 import { HeaderInbox } from '../features/messaging/HeaderInbox';
-import { formatNumber } from '../lib/format';
+import { Footer } from './Footer';
 import { LanguageSwitch } from './LanguageSwitch';
 import { Logo } from './Logo';
-import { useRoleLinks } from './navLinks';
+import { homeSections, useHomeLinks, useRoleLinks, type HomeSection, type NavLink as MenuLink } from './navLinks';
 import { Button, ButtonLink, Container } from './ui';
+import { useHeaderMenu } from './useHeaderMenu';
+import { useHomeNavigation } from './useHomeNavigation';
 import { UserMenu } from './UserMenu';
-
-/** Links in the header. Add your feature's pages here (role-specific pages go in useRoleLinks, navLinks.ts). */
-function useNavLinks() {
-  const { t } = useTranslation();
-  const { user } = useCurrentUser();
-  // Job search is open to guests too; job seekers have it among their own links.
-  const guestLinks = user ? [] : [{ to: '/jobs', label: t('nav.findJobs') }];
-  return [...guestLinks, ...useRoleLinks(), { to: '/#how-it-works', label: t('nav.howItWorks') }];
-}
 
 export function AppLayout() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
 
   // After moving to another page, start keyboard and screen-reader users at the new page's content.
   useEffect(() => {
-    if (lastPath.current === pathname) return;
+    const changed = lastPath.current !== pathname;
     lastPath.current = pathname;
-    mainRef.current?.focus({ preventScroll: true });
-  }, [pathname]);
+    const main = mainRef.current;
+    if (!main) return;
+    if (changed) main.focus({ preventScroll: true });
+    if (pathname !== '/' || !homeSections.some((section) => hash === '#' + section)) return;
+
+    // The session and review feed can arrive after the router restores the scroll position.
+    function focusSection() {
+      const target = document.getElementById(hash.slice(1));
+      if (!target) return false;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ block: 'start' });
+      return true;
+    }
+    if (focusSection()) return;
+    const observer = new MutationObserver(() => {
+      if (focusSection()) observer.disconnect();
+    });
+    observer.observe(main, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [pathname, hash, key]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -55,34 +66,30 @@ export function AppLayout() {
 function Header() {
   const { t } = useTranslation();
   const { user, isLoading } = useCurrentUser();
-  const links = useNavLinks();
-  const { hash } = useLocation();
-  // Other role links remain available in the account menu on small screens.
+  const { header, active } = useHomeNavigation();
+  const sections = useHomeLinks();
+  const roleLinks = useRoleLinks();
+  const search = { to: '/jobs', label: t('nav.findJobs') };
+  // Profile and document editing stay in the account menu, leaving room for the public sections.
+  const primary = user?.role === 'SEEKER' ? roleLinks.slice(0, 3) : roleLinks;
+  const links = user ? [...primary, ...sections.filter(({ section }) => section !== 'main')] : [...sections, search];
   const mobileLinkCount = user?.role === 'SEEKER' ? 3 : 2;
   return (
-    <header className="border-b border-line bg-white">
-      <Container className="flex min-h-16 flex-wrap items-center gap-x-1 gap-y-1 py-2 sm:gap-x-4 sm:py-3 xl:flex-nowrap">
+    <header ref={header} id="page-top" tabIndex={-1}
+      className={`border-b border-line font-display outline-none ${active ? 'home-header sticky top-0 z-40' : 'bg-white'}`}>
+      <Container className="flex min-h-16 flex-wrap items-center gap-x-1 gap-y-1 py-2 max-[22rem]:px-2 sm:gap-x-4 min-[72rem]:flex-nowrap min-[72rem]:py-4">
         <Logo />
         <nav
           aria-label={t('nav.label')}
-          className={`min-w-0 flex-1 ${
-            user ? 'max-xl:order-last max-xl:basis-full max-xl:border-t max-xl:border-line max-xl:pt-1' : 'max-md:hidden'
-          }`}
+          className={`section-nav min-w-0 flex-1 max-[72rem]:order-last max-[72rem]:basis-full max-[72rem]:border-t max-[72rem]:border-line max-[72rem]:pt-1 ${user ? '' : 'max-md:hidden'}`}
         >
-          <ul className="flex flex-wrap items-center max-sm:justify-between">
+          <ul className="flex flex-wrap items-center justify-between min-[72rem]:justify-center min-[72rem]:gap-x-1">
             {links.map((link, index) => (
               <li
                 key={link.to}
-                className={link.to.includes('#') ? (user ? 'max-[1400px]:hidden' : 'max-lg:hidden') :
-                  index >= mobileLinkCount ? 'max-sm:hidden' : ''}
+                className={user && index >= mobileLinkCount ? 'max-md:hidden' : ''}
               >
-                <NavLink
-                  to={link.to}
-                  aria-current={link.to.includes('#') && !hash ? false : 'page'}
-                  className={`focus-ring nav-link focus-visible:-outline-offset-2 ${user?.role === 'SEEKER' ? 'xl:px-1.5 xl:text-[.875rem]' : ''}`}
-                >
-                  {link.label}
-                </NavLink>
+                <HeaderLink link={link} active={active} compact={!!user} />
               </li>
             ))}
           </ul>
@@ -94,21 +101,88 @@ function Header() {
           {isLoading ? (
             <span aria-hidden className="size-11 animate-pulse rounded-full bg-page" />
           ) : user ? (
-            <UserMenu user={user} />
+            <UserMenu user={user} sections={sections} active={active} />
           ) : (
             <>
-              <ButtonLink to="/login" variant="secondary" className="ml-2 px-3 whitespace-nowrap sm:px-4">
+              <span aria-hidden className="mx-1 hidden h-6 w-px bg-line sm:block" />
+              <ButtonLink to="/login" variant="ghost" className="ml-1 whitespace-nowrap max-md:bg-brand max-md:px-3 max-md:text-white max-md:hover:bg-brand-hover sm:ml-0">
                 {t('account.signIn')}
               </ButtonLink>
-              {/* max-sm:hidden, not "hidden sm:inline-flex": the button's own inline-flex would win over hidden */}
-              <ButtonLink to="/register" className="whitespace-nowrap max-sm:hidden">
+              <ButtonLink to="/register" className="whitespace-nowrap max-md:hidden md:px-4">
                 {t('account.createAccount')}
               </ButtonLink>
+              <GuestMenu links={[search, ...sections]} active={active} />
             </>
           )}
         </div>
       </Container>
     </header>
+  );
+}
+
+function HeaderLink({ link, active, compact, onClick }: {
+  link: MenuLink; active?: HomeSection; compact?: boolean; onClick?: () => void;
+}) {
+  const className = `focus-ring nav-link min-w-touch focus-visible:-outline-offset-2 ${
+    compact ? 'px-1.5 text-[.875rem]' : 'min-[72rem]:px-1.5 min-[72rem]:text-[.875rem]'
+  }`;
+  const label = (
+    <span className="nav-label">
+      {!compact && link.to === '/jobs' && <Search aria-hidden className="mr-1.5 size-4" />}
+      {link.label}
+      <span aria-hidden className="nav-indicator" />
+    </span>
+  );
+  if (link.section) {
+    return (
+      <Link to={link.to} aria-current={active === link.section ? 'location' : undefined} className={className} onClick={onClick}>
+        {label}
+      </Link>
+    );
+  }
+  return (
+    <NavLink to={link.to} className={className} onClick={onClick}>
+      {label}
+    </NavLink>
+  );
+}
+
+/** Keep the guest navigation and registration available when the header is too narrow. */
+function GuestMenu({ links, active }: { links: MenuLink[]; active?: HomeSection }) {
+  const { t } = useTranslation();
+  const { open, setOpen, panelId, rootRef, buttonRef, closeWhenFocusLeaves } = useHeaderMenu();
+  return (
+    <div ref={rootRef} className="relative ml-1 md:hidden" onBlur={closeWhenFocusLeaves}>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={t('nav.label')}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="focus-ring grid size-11 place-items-center rounded-control hover:bg-brand-soft aria-expanded:bg-brand-soft"
+        onClick={() => setOpen(!open)}
+      >
+        <span className="menu-icon" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+      </button>
+      <nav
+        aria-label={t('nav.label')}
+        id={panelId}
+        hidden={!open}
+        inert={!open}
+        className="nav-panel absolute right-0 z-40 mt-2 grid max-h-[75dvh] w-64 overflow-y-auto rounded-panel border border-line bg-white p-2 shadow-lg"
+      >
+        {links.map((link) => (
+          <HeaderLink key={link.to} link={link} active={active} onClick={() => setOpen(false)} />
+        ))}
+        <ButtonLink to="/register" className="mt-2" onClick={() => setOpen(false)}>
+          {t('account.createAccount')}
+        </ButtonLink>
+      </nav>
+    </div>
   );
 }
 
@@ -126,26 +200,5 @@ function ServerUnreachableNotice() {
         </Button>
       </Container>
     </div>
-  );
-}
-
-const THIS_YEAR = new Date().getFullYear();
-
-function Footer() {
-  const { t, i18n } = useTranslation();
-  const year = formatNumber(THIS_YEAR, i18n.resolvedLanguage ?? 'bn', { useGrouping: false });
-  return (
-    <footer className="border-t border-line bg-white">
-      <Container className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="font-bold text-ink">{t('app.title')}</p>
-          <p className="text-sm text-muted">{t('footer.copyright', { year })}</p>
-        </div>
-        <p className="flex items-center gap-2 text-sm font-medium text-muted">
-          <ShieldCheck aria-hidden className="size-4 text-brand" />
-          {t('footer.freeForWorkers')}
-        </p>
-      </Container>
-    </footer>
   );
 }

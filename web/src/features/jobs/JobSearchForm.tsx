@@ -19,10 +19,10 @@ export function JobSearchForm({ value = '', onSearch }: { value?: string; onSear
     <form
       role="search"
       onSubmit={submit}
-      className="mt-5 flex max-w-3xl items-center gap-1 rounded-panel border border-field bg-white p-1.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand"
+      className="mt-5 flex max-w-3xl items-center gap-1 rounded-panel bg-white p-1.5 text-left shadow-search focus-within:ring-2 focus-within:ring-brand motion-safe:transition-shadow lg:mt-6 lg:p-2"
     >
       <label htmlFor={id} className="sr-only">{t('jobSearch.searchLabel')}</label>
-      <Search aria-hidden className="ml-2 hidden size-5 shrink-0 text-muted sm:block" />
+      <Search aria-hidden className="ml-2 size-5 shrink-0 text-brand sm:ml-3 sm:size-[1.375rem]" />
       <input
         key={value}
         id={id}
@@ -32,11 +32,10 @@ export function JobSearchForm({ value = '', onSearch }: { value?: string; onSear
         maxLength={MAX_SEARCH_TEXT}
         enterKeyHint="search"
         placeholder={t('jobSearch.searchPlaceholder')}
-        className="min-h-touch min-w-0 flex-1 px-2 text-base text-ink outline-none placeholder:text-muted"
+        className="min-h-touch min-w-0 flex-1 px-1.5 text-base text-ink outline-none placeholder:text-muted sm:px-2.5"
       />
-      <Button type="submit" className="shrink-0 px-3 sm:px-6">
-        <Search aria-hidden className="size-5 sm:hidden" />
-        <span>{t('jobSearch.searchButton')}</span>
+      <Button type="submit" className="shrink-0 px-4 sm:px-6 lg:min-h-12 lg:px-8 lg:text-base">
+        {t('jobSearch.searchButton')}
       </Button>
     </form>
   );

@@ -52,6 +52,12 @@ record SentenceFacts(
     private static final Pattern WAGE_THOUSANDS = Pattern.compile(
             "(?<![\\d.,])" + NUMBER + "\\s*(k|hajar|hazar|হাজার|thousand|lakh|lac|লাখ)(?![a-z])", FLAGS);
 
+    // Accept a standalone pay clause without a currency marker. A target such as "sell 5,000 a month"
+    // must not turn into a salary, even at the comma in the number.
+    private static final Pattern MONTHLY_AMOUNT = Pattern.compile(
+            "(?:^|(?<!\\d),|,\\s+|[;।])\\s*" + NUMBER
+                    + "\\s+(?:a month|per month|monthly)(?=\\s*(?:[,;.!।]|$))", FLAGS);
+
     private static final String PART = "(sokal|sakal|dupur|bikal|bikel|sondha|sondhya|shondha|rat|raat|morning|evening|night|"
             + "সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত)";
     private static final String TIME = "(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.|ta|টা)?";
@@ -141,6 +147,11 @@ record SentenceFacts(
         if (thousands.find()) {
             int value = (int) Math.round(number(thousands.group(1)) * factor(thousands.group(2)));
             return new int[] {value, value};
+        }
+        Matcher monthly = MONTHLY_AMOUNT.matcher(text);
+        if (monthly.find()) {
+            long amount = Math.round(number(monthly.group(1)));
+            if (amount >= 50 && amount <= JobRules.MAX_WAGE) return new int[] {(int) amount, (int) amount};
         }
         return null;
     }
@@ -272,6 +283,7 @@ record SentenceFacts(
                 {"Joydebpur", "joydebpur", "জয়দেবপুর"}, {"Kaliakair", "kaliakair", "কালিয়াকৈর"},
                 {"Uttara", "uttara", "উত্তরা"}, {"Mirpur", "mirpur", "মিরপুর"}, {"Dhanmondi", "dhanmondi", "ধানমন্ডি"},
                 {"Mohakhali", "mohakhali", "মহাখালী"}, {"Gulshan", "gulshan", "গুলশান"}, {"Banani", "banani", "বনানী"},
+                {"Baridhara", "baridhara", "বারিধারা"},
                 {"Badda", "badda", "বাড্ডা"}, {"Motijheel", "motijheel", "মতিঝিল"}, {"Farmgate", "farmgate", "ফার্মগেট"},
                 {"Tejgaon", "tejgaon", "তেজগাঁও"}, {"Mohammadpur", "mohammadpur", "মোহাম্মদপুর"},
                 {"Jatrabari", "jatrabari", "যাত্রাবাড়ী"}, {"Khilgaon", "khilgaon", "খিলগাঁও"}, {"Rampura", "rampura", "রামপুরা"},

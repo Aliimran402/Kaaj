@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
 import { MapPicker } from '../../components/MapPicker';
 import { VerifiedBadge } from '../../components/VerificationBadges';
-import { Alert, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner } from '../../components/ui';
+import { Alert, ButtonLink, Card, Container, ErrorAlert, PageBanner, Spinner, TextLink } from '../../components/ui';
 import { formatDate } from '../../lib/format';
 import { distanceKm, roundKm } from '../../lib/geo';
 import { usePageTitle } from '../../lib/usePageTitle';
@@ -64,6 +64,9 @@ export function PublicJobPage() {
             <Building aria-hidden className="size-4" />
             <span className="font-semibold text-ink">{post.employer.name}</span>
             <VerifiedBadge verified={post.employer.verified} />
+            <TextLink to={`/businesses/${post.employer.id}`} className="inline-flex min-h-touch items-center text-sm">
+              {t('reviews.view')}
+            </TextLink>
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">

@@ -97,6 +97,21 @@ or `V131`, enable out-of-order migration for the upgrade. The `dev` profile enab
 `V370` retires older document types, removes licence requirements from posts and clears affected
 reminders and matching data. Historical attachments remain inaccessible through the app.
 
+## Business reviews
+
+Select a business name in **Latest jobs** or follow **Business profile and reviews** on a job post.
+The profile shows when the business joined Kaaj, whether an admin verified it, up to three recent
+openings, and worker ratings. Admin verification and worker ratings are independent.
+
+After a hire, the worker can open **My applications** and choose **Review this business**. Kaaj checks
+the hire on the server and allows one rating and comment per worker and business. The worker can
+edit or delete it. Reviews are public and omit the author's account details. Avoid personal details
+in the comment itself.
+
+Flyway migration `V380` stores reviews. The homepage slider shows up to six recently updated reviews.
+When there are none, it displays labelled examples for fictional businesses. These examples exist
+only in the browser and never affect real ratings.
+
 ## Submit 20 bilingual jobs as an employer
 
 With Node.js 24+ on PATH, run this once per batch from the `Kaaj` folder.

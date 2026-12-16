@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -68,6 +69,57 @@ class ApplicationFlowTests {
     @Autowired ApplicationEvents events;
 
     // ------------------------------------------------------------------ the whole feature
+
+    @Test
+    void reviewsArePublicAnonymousAndBoundToTheHiringBusinessAndWorker() throws Exception {
+        Account worker = seekerWithProfile("Worker Name");
+        Account owner = account("EMPLOYER");
+        UUID business = employer(owner, "River Express");
+        UUID other = employer(account("EMPLOYER"), "Other");
+        UUID postId = job(business, "ড্রাইভার", "PUBLISHED");
+        var page = "/api/v1/businesses/" + business + "/reviews";
+        var mine = "/api/v1/seeker/businesses/" + business + "/review";
+        var body = """
+                {"rating":4,"comment":"  The shifts matched the job post.  "}
+                """;
+        mvc.perform(get("/api/v1/businesses/" + other + "/reviews")).andExpect(status().isNotFound());
+        job(other, "ড্রাইভার", "PUBLISHED");
+        job(business, "খসড়া", "DRAFT");
+        job(business, "বন্ধ", "CLOSED");
+        mvc.perform(get(page)).andExpect(status().isOk()).andExpect(jsonPath("$.rating.total").value(0))
+                .andExpect(jsonPath("$.business.name").value("River Express"))
+                .andExpect(jsonPath("$.business.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.openings[*].id", contains(postId.toString())))
+                .andExpect(jsonPath("$.business.contactPhone").doesNotExist());
+        var application = idOf(apply(worker, postId));
+        mvc.perform(put(mine).session(worker.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("review.hire.required"));
+        decide(owner, application, "HIRED", null).andExpect(status().isOk());
+        mvc.perform(put(mine).session(owner.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/seeker/businesses/" + other + "/review").session(worker.session()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        for (var invalid : new String[]{body.replace("4", "6"), body.replace("The shifts matched the job post.", "ok")}) {
+            mvc.perform(put(mine).session(worker.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content(invalid)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(put(mine).session(worker.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(page).session(worker.session())).andExpect(jsonPath("$.canReview").value(true))
+                .andExpect(jsonPath("$.ownReview.comment").value("The shifts matched the job post."));
+        mvc.perform(put(mine).session(worker.session()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("4", "3"))).andExpect(status().isNoContent());
+        mvc.perform(delete(mine).session(account("SEEKER").session()).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get(page)).andExpect(jsonPath("$.canReview").value(false))
+                .andExpect(jsonPath("$.ownReview").doesNotExist())
+                .andExpect(jsonPath("$.reviews[0].seekerId").doesNotExist())
+                .andExpect(jsonPath("$.rating.total").value(1)).andExpect(jsonPath("$.rating.average").value(3));
+        mvc.perform(get("/api/v1/reviews/latest")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].businessId").value(business.toString()))
+                .andExpect(jsonPath("$[0].rating").value(3)).andExpect(jsonPath("$[0].seekerId").doesNotExist());
+        mvc.perform(delete(mine).session(worker.session()).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get(page)).andExpect(jsonPath("$.rating.total").value(0));
+    }
 
     @Test
     void aJobSeekerAppliesTheEmployerDecidesAndTheJobSeekerFollowsEveryStep() throws Exception {

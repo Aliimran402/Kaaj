@@ -3,7 +3,8 @@
 /* Colours from the Figma design. Text colours keep at least 4.5:1 contrast on white,
    the page background and the banner (WCAG 2.2 AA). */
 @theme {
-  --font-sans: 'Noto Sans Bengali', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'DM Sans Variable', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Anek Bangla Variable', var(--font-sans);
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.55;
@@ -26,6 +27,7 @@
   --color-line: #dbe1e7; /* card borders */
   --color-line-strong: #c2cedc;
   --color-field: #788ca3; /* input borders: 3:1 against white */
+  --shadow-search: 0 4px 8px rgb(18 38 65 / 0.05), 0 12px 28px rgb(36 89 165 / 0.1);
 
   --color-success: #09674c;
   --color-success-soft: #e6f4ec;
@@ -77,7 +79,7 @@
     accent-color: var(--color-brand);
     caret-color: var(--color-brand);
     scrollbar-color: var(--color-field) var(--color-page);
-    scroll-padding-block: 1rem 6rem;
+    scroll-padding-block: calc(var(--home-header-height, 0px) + 1rem) 6rem;
   }
   ::selection { background-color: #c6defb; color: var(--color-ink); }
   body {
@@ -93,12 +95,33 @@
   :where(input, select, textarea, fieldset) { min-width: 0; max-width: 100%; }
   :where(button, a, label) > svg { flex-shrink: 0; }
   :where(h1,h2,h3) { text-wrap: pretty; }
+  :where(h1,h2,h3):lang(en) { letter-spacing: -0.02em; }
   :where(:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 3px; }
   /* An implicit auto track expands to the longest child (e.g. a message preview). */
   :where(main .grid > *, main .flex > *) { min-width: 0; }
 }
 
 @layer components {
+  .footer-skyline {
+    height: clamp(3.5rem, 7vw, 6.25rem);
+    margin-top: 1.5rem;
+    background: url('./assets/kaaj-skyline.svg') center bottom / auto 100% repeat-x;
+  }
+  /* Stacking the translations reserves the tallest slide's space above search. */
+  .banner-slide {
+    grid-area: 1 / 1;
+    transition: opacity 200ms ease-out 100ms, transform 360ms cubic-bezier(0.16, 1, 0.3, 1) 80ms;
+  }
+  .banner-slide[aria-hidden='true'] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-8%);
+    transition: opacity 145ms ease-out, transform 220ms ease-out;
+  }
+  .banner-slide[aria-hidden='true'][data-next='true'] { transform: translateX(8%); }
+  @media (prefers-reduced-motion: reduce) {
+    .banner-slide, .banner-slide[aria-hidden='true'] { transition: none; }
+  }
   .page-title { @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
   .section-title { @apply text-lg font-bold text-ink sm:text-xl; }
   .surface { @apply rounded-panel border border-line bg-white p-4 sm:p-6; }
@@ -116,16 +139,131 @@
   .status-options { @apply flex flex-wrap gap-1 rounded-panel border border-line bg-white p-1; }
   .status-options button { @apply min-h-touch rounded-control px-3 text-sm font-semibold text-muted hover:bg-brand-soft hover:text-brand; }
   .status-options :is([aria-selected='true'],[aria-pressed='true']) { @apply bg-brand text-white; }
+  .card-slider {
+    @apply -m-1 grid snap-x snap-mandatory scroll-px-1 auto-cols-[100%] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 motion-safe:scroll-smooth;
+    scrollbar-width: none;
+  }
+  @media (min-width: 44rem) {
+    .card-slider:has(> li:nth-child(2)) { grid-auto-columns: calc((100% - 1rem) / 2); }
+  }
+  @media (min-width: 69rem) {
+    .card-slider:has(> li:nth-child(3)) { grid-auto-columns: calc((100% - 2rem) / 3); }
+  }
+  .jobs-slider article { @apply h-full rounded-panel p-4; }
   .job-list { @apply divide-y divide-line rounded-panel border border-line bg-white; }
   .job-list > li:first-child > article { border-start-start-radius: var(--radius-panel); border-start-end-radius: var(--radius-panel); }
   .job-list > li:last-child > article { border-end-start-radius: var(--radius-panel); border-end-end-radius: var(--radius-panel); }
-  .nav-link { @apply inline-flex min-h-touch items-center rounded-lg px-2 text-center text-sm font-semibold text-muted hover:bg-brand-soft sm:px-3 max-sm:text-[.8125rem] hover:text-brand; }
-  .nav-link[aria-current='page'] { @apply bg-brand-soft text-brand; }
+  /* A feed column can be narrower than a full-width list on the same screen. */
+  .job-summary {
+    display: grid;
+    grid-template:
+      "identity action" auto
+      "pay      pay" auto
+      "schedule schedule" auto / minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.625rem;
+  }
+  @container (min-width: 36rem) {
+    .job-summary {
+      grid-template:
+        "identity pay action" auto
+        "schedule schedule schedule" auto / minmax(0, 1fr) minmax(0, 15rem) auto;
+      align-items: center;
+      column-gap: 1.25rem;
+    }
+  }
+  @container (min-width: 60rem) {
+    .job-summary {
+      grid-template: "identity schedule pay action" auto / minmax(0, 1fr) minmax(0, 1fr) 14rem auto;
+    }
+  }
+  .home-header { background-color: white; }
+  .home-header[data-scrolled] {
+    box-shadow: 0 2px 5px rgb(18 38 65 / 0.05), 0 8px 20px rgb(18 38 65 / 0.08);
+  }
+  @supports (backdrop-filter: blur(12px)) {
+    .home-header[data-scrolled] {
+      background-color: rgb(255 255 255 / 0.94);
+      backdrop-filter: blur(12px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-header { transition: box-shadow 180ms ease-out, background-color 180ms ease-out; }
+    /* Track the document, including changes in height when a FAQ opens. */
+    @supports (animation-timeline: scroll(root block)) {
+      .home-header::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+        inset: auto 0 -1px;
+        height: 3px;
+        background: var(--color-brand);
+        transform-origin: left;
+        transform: scaleX(0);
+        will-change: transform;
+        animation: page-progress linear both;
+        animation-timeline: scroll(root block);
+      }
+      @keyframes page-progress { to { transform: scaleX(1); } }
+    }
+  }
+  .nav-link {
+    @apply inline-flex min-h-touch items-center rounded-lg px-2 text-center text-sm text-ink hover:bg-brand-soft/60 sm:px-3 hover:text-brand motion-safe:transition-colors;
+    font-weight: 650;
+  }
+  .nav-link:lang(en) { letter-spacing: -0.01em; }
+  .nav-link[aria-current] { @apply bg-brand-soft text-brand; }
+  .nav-label { @apply relative inline-flex items-center; }
+  .section-nav .nav-link[aria-current] { background: transparent; }
+  .section-nav .nav-indicator {
+    position: absolute;
+    inset: auto 0 -0.3rem;
+    height: 0.17rem;
+    border-radius: 2px;
+    background: var(--color-brand);
+    transform-origin: left;
+    opacity: 0;
+  }
+  .section-nav [aria-current] .nav-indicator { opacity: 1; }
+  .menu-icon { display: grid; gap: 4px; }
+  .menu-icon span {
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  [aria-expanded='true'] .menu-icon span:first-child { transform: translateY(6px) rotate(45deg); }
+  [aria-expanded='true'] .menu-icon span:nth-child(2) { opacity: 0; }
+  [aria-expanded='true'] .menu-icon span:last-child { transform: translateY(-6px) rotate(-45deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-icon span { transition: transform 180ms ease-out, opacity 120ms ease-out; }
+    .nav-label { transition: transform 150ms ease-out; }
+    @media (hover: hover) {
+      .nav-link:not([aria-current]):hover .nav-label { transform: translateY(-1px); }
+    }
+    .nav-link:active .nav-label { transform: scale(0.98); }
+    .nav-panel {
+      transform-origin: top right;
+      transition: opacity 100ms ease-out, transform 180ms ease-out, display 180ms allow-discrete;
+    }
+    .nav-panel[hidden] {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      transition-duration: 90ms, 120ms, 120ms;
+    }
+    @starting-style {
+      .nav-panel:not([hidden]) {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+      }
+    }
+  }
 }
 
 /* Bangla has marks above and below the baseline. Never tighten those runs. */
-:lang(bn):is(.tracking-tight, .tracking-tighter) { letter-spacing: normal; }
-:lang(bn):is(.text-xs, .text-sm) { line-height: 1.65; }
+:lang(bn):is(h1, h2, h3, .tracking-tight, .tracking-tighter) { letter-spacing: normal; }
+:lang(bn):is(.text-xs, .text-sm, .nav-link) { line-height: 1.65; }
+.nav-link:lang(bn) { font-size: var(--text-sm); font-weight: 600; }
 :lang(bn):is(h1, h2, h3) { line-height: 1.45; }
 :lang(bn):is(input, textarea, select) { line-height: 1.6; }
 
@@ -133,7 +271,8 @@
   .animate-spin, .animate-pulse { animation: none; }
 }
 @media (forced-colors: active) {
-  [aria-pressed='true'], [aria-current='page'] { outline: 2px solid Highlight; }
+  [aria-pressed='true'], [aria-current] { outline: 2px solid Highlight; }
+  .menu-icon span { background: ButtonText; }
 }
 
 @utility focus-ring {
