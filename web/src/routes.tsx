@@ -29,6 +29,10 @@ export const routes: RouteObject[] = [
         element: <RequireRole roles={['SEEKER']} />,
         children: [
           {
+            path: 'seeker/offer-check',
+            lazy: () => import('./features/offer-check/OfferCheckPage').then((m) => ({ Component: m.OfferCheckPage })),
+          },
+          {
             path: 'seeker/profile',
             lazy: () =>
               import('./features/seeker-profile/SeekerProfilePage').then((m) => ({ Component: m.SeekerProfilePage })),

@@ -116,6 +116,10 @@ kaaj:
     when-ai-fails: REVIEW                 # the AI check was tried and failed: REVIEW (the admin queue) or PUBLISH
     timeout: 30s                          # one AI check; after this it counts as failed
     sweep-every: 5m                       # picks up posts whose AI check never ran (a restart)
+  offer-check:
+    ai-enabled: ${KAAJ_OFFER_AI_ENABLED:false} # also requires a key and opt-in on the page
+    timeout: 12s
+    per-hour: 30
   trust:                                  # M3-6 reports
     reports-to-hold: 3                    # reports that take a live post out of search until an admin decides
     reports-per-day: 10                   # reports one person may send in 24 hours

@@ -180,6 +180,9 @@ describe('HomePage', () => {
       '/seeker/profile',
     );
     expect(await stepLink('Find jobs', 'Find jobs near you and apply with one tap.')).toHaveAttribute('href', '/jobs');
+    expect(await stepLink('Check a job offer', 'Look for warning signs in a message or screenshot.')).toHaveAttribute(
+      'href', '/seeker/offer-check',
+    );
   });
 
   it('gives an employer a button for their business information and their job posts', async () => {

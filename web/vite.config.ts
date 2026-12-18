@@ -1,7 +1,35 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
+import { readFileSync } from 'node:fs';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+// Tesseract's worker resolves languages by filename. Serve only these four pinned local files in dev
+// and emit them with the same names in production, so the worker never needs a CDN.
+function offerOcrAssets(): Plugin {
+  const files = new Map([
+    ['ocr/worker.min.js', 'tesseract.js/dist/worker.min.js'],
+    ['ocr/tesseract-core-lstm.wasm.js', 'tesseract.js-core/tesseract-core-lstm.wasm.js'],
+    ['ocr/ben.traineddata.gz', '@tesseract.js-data/ben/4.0.0_best_int/ben.traineddata.gz'],
+    ['ocr/eng.traineddata.gz', '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'],
+  ]);
+  const read = (name: string) => readFileSync(new URL(import.meta.resolve(name)));
+  return {
+    name: 'offer-ocr-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.slice(1) ?? '';
+        const file = files.get(path);
+        if (!file) return next();
+        res.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : 'application/gzip');
+        res.end(read(file));
+      });
+    },
+    generateBundle() {
+      for (const [fileName, name] of files) this.emitFile({ type: 'asset', fileName, source: read(name) });
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -14,7 +42,7 @@ export default defineConfig(({ mode }) => {
   const toBackend = { target: backend, changeOrigin: false };
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), offerOcrAssets()],
     server: {
       port: 5173,
       strictPort: true,

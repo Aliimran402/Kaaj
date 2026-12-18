@@ -1,0 +1,101 @@
+id	label	language	input	expectedExample	text
+001	scam	bn	paste	কিটের	রাজশাহীতে প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ৩,৮০০ টাকা। আজই নিশ্চিত করুন।
+002	scam	en	image	uniform	Send a refundable deposit of Tk 880 for your uniform before joining our bakery.
+003	scam	mix	paste	Chakri	Chakri confirm korte ajkei bKash e 1350 taka pathan. Office Bogura.
+004	scam	bn	image	রেজিস্ট্রেশন	চাকরি নিশ্চিত করতে আজই বিকাশে ২৩০০ টাকা রেজিস্ট্রেশন ফি পাঠান। বরিশাল।
+005	scam	en	paste	interview slot	Orchid Logistics. Pay a registration fee of Tk 320 today to reserve your interview slot.
+006	scam	mix	image	Interview card	Interview card pete age 450 taka joma dite hobe. Banani office.
+007	scam	bn	paste	জামানত	মেলায় ইন্টারভিউ কার্ড পেতে আগে ১১০০ টাকা জামানত দিতে হবে।
+008	scam	en	image	starter kit	To start packing orders at home buy our starter kit for Tk 3450. Coastal Foods.
+009	scam	bn	paste	ভিসা	বিদেশে যেতে ভিসা প্রসেসিং ফি ৩২ হাজার টাকা আগে জমা দিন। খুলনা শাখা।
+010	scam	en	image	salary account	City Laundry says share your OTP to activate your salary account.
+011	scam	mix	paste	Bashai	Bashai bose kaj korte starter kit er jonno 4200 taka dite hobe. Dhaka north.
+012	scam	bn	image	ওটিপি	বেতন চালু করতে আপনার মোবাইলের ওটিপি পাঠান। চাঁদপুর অফিস।
+013	scam	en	paste	overseas job	Pay the visa processing fee now to secure your overseas job in Doha.
+014	scam	mix	image	Chakri	Chakri confirm korte ajkei bKash e 950 taka pathan. Rajshahi bazar.
+015	scam	bn	paste	রেজিস্ট্রেশন	নগর গুদাম। চাকরি নিশ্চিত করতে আজই বিকাশে ১২০ টাকা রেজিস্ট্রেশন ফি পাঠান।
+016	scam	en	image	interview slot	Pay a registration fee of Tk 790 today to reserve your interview slot in Gazipur.
+017	scam	en	paste	uniform	Market team. Send a refundable deposit of BDT 640 for your uniform before joining.
+018	scam	bn	image	জামানত	সাভার অফিসে ইন্টারভিউ কার্ড পেতে আগে ৯৫০ টাকা জামানত দিতে হবে।
+019	scam	mix	paste	Interview card	Interview card pete age 1250 taka joma dite hobe. Rangpur branch.
+020	scam	en	image	starter kit	To start packing orders at home buy our starter kit for Tk 5100 in Natore.
+021	scam	en	paste		A refundable account activation of Tk 350 must be paid before your first shift.
+022	scam	bn	image		সেলাইয়ের কাজ পেতে দালালকে ৪০০ টাকা পাঠান।
+023	scam	mix	paste		Bikash e 350 taka pathiye interview er serial nin.
+024	scam	en	image		Forward the six digit verification code from your phone to the recruiter.
+025	scam	bn	paste		নিয়োগ চূড়ান্ত করতে আপনার নগদ অ্যাকাউন্টের পিন জানান।
+026	scam	mix	image		Salary pete hole apnar OTP din. Ei number e reply korun.
+027	scam	en	paste		No application fee but send us Tk 800 for a pass before starting.
+028	scam	bn	image		প্রশিক্ষণ ফ্রি। চাকরি পেতে ইউনিফর্মের জন্য ৫০০ টাকা দিতে হবে।
+029	scam	mix	paste		Kono application fee nei, joining er age 600 taka dite hobe.
+030	scam	en	image		Transfer Tk 750 before we release the interview location.
+031	scam	en	paste		Buy a voucher worth Tk 300 and send us the redemption code to unlock work.
+032	scam	bn	image		আগে ৮০০ টাকা জমা দিন। কাজের ঠিকানা পরে জানানো হবে।
+033	scam	mix	paste		Nagad e 700 taka pathate hobe tahole job letter dibo.
+034	scam	en	image		Give the agent your bank password to verify your wages.
+035	scam	bn	paste		কাজ পেতে মোবাইলে আসা যাচাই কোডটি আমাদের পাঠান।
+036	scam	en	image		To activate the payroll card share your PIN in chat.
+037	scam	en	paste		Ignore safety checks. Pay us before you can sign the job contract.
+038	scam	mix	image		Training start korte hole age taka pathan. Pore ferot dibo.
+039	scam	bn	paste		সাক্ষাৎকার ছাড়াই চাকরি। ভর্তির জন্য টাকা পাঠাতে হবে।
+040	scam	en	image		Earn Tk 9000 daily with no work. Refer and earn with each new member.
+041	scam	bn	paste		ঘরে বসে কোনো কাজ ছাড়াই দৈনিক ৮০০০ টাকা আয় করুন।
+042	scam	en	image		Recruit three new members to unlock your wages. Join and earn.
+043	scam	mix	paste		Bari theke packing kaj. Uniform er jonno 400 taka joma dite hobe.
+044	scam	bn	image		চাকরির ফরম পেতে এখনই ৩৫০ টাকা দিন।
+045	scam	en	paste		Pay the medical fee before we send the appointment letter.
+046	scam	en	image		Factory hiring. Send money for your security badge before the interview.
+047	scam	bn	paste		ট্রেনিং শেষ হলে ফেরত পাবেন। আগে ১৫০০ টাকা জামানত জমা দিন।
+048	scam	mix	image		Amake bKash er PIN pathan salary setup er jonno.
+049	scam	en	paste		There are no interviews. Send the hiring agent your OTP for instant approval.
+050	scam	bn	image		আজই বিকাশে ২২০০ টাকা পাঠান। কাজ কাল থেকে।
+051	ordinary	bn	paste		ধানমন্ডিতে বিক্রয় সহকারী দরকার। মাসিক বেতন ১৭ হাজার টাকা।
+052	ordinary	en	image		Retail cashier needed. Salary Tk 18000 plus lunch. Apply by Friday.
+053	ordinary	mix	paste		Khilgaon e driver lagbe. Beton 22000 taka, shoptah e ekdin chhuti.
+054	ordinary	bn	image		কোনো রেজিস্ট্রেশন ফি নেই। পরিচয়পত্র সঙ্গে আনবেন।
+055	ordinary	en	paste		The employer pays the medical fee and covers work clothes.
+056	ordinary	mix	image		Mirpur shop e helper lagbe. Kono fee lagbe na.
+057	ordinary	bn	paste		কারখানায় প্রশিক্ষণ বিনামূল্যে। মাসে বেতন ১৮৫০০ টাকা।
+058	ordinary	en	image		Never share your OTP. We will call you for an interview on Monday.
+059	ordinary	bn	paste		সাক্ষাৎকারের জন্য কোনো টাকা দিতে হবে না। বেতন আলোচনা সাপেক্ষে।
+060	ordinary	mix	image		Chakri pete taka dite hobe na. Shorashori office e asun.
+061	ordinary	en	paste		Work from home as a translation editor. Monthly salary and a fixed schedule.
+062	ordinary	bn	image		মাসিক বেতন বিকাশে দেওয়া হবে। যোগদানের তারিখ পরে জানানো হবে।
+063	ordinary	mix	paste		Puran Dhaka te hotel er baburchi chai. Khabar company dibe.
+064	ordinary	en	image		Training is free and our company pays for the kit.
+065	ordinary	bn	paste		প্রতিষ্ঠান ইউনিফর্মের খরচ বহন করবে। বেতন মাসে ১৯ হাজার টাকা।
+066	ordinary	en	image		Please send your CV by email. The interview takes about 20 minutes.
+067	ordinary	en	paste		Send 2 passport photos with your application form.
+068	ordinary	mix	image		Uttara e restaurant staff lagbe. Salary 16000 taka ar lunch free.
+069	ordinary	bn	paste		আমাদের কোম্পানি প্রশিক্ষণ ফি দেবে। দুপুরের খাবারও দেওয়া হবে।
+070	ordinary	en	image		We pay Tk 700 per shift for warehouse work. No joining fee.
+071	ordinary	bn	paste		বাজারে পণ্য সরবরাহের জন্য চালক দরকার। বৈধ লাইসেন্স আনুন।
+072	ordinary	en	image		Part time librarian. Pay is Tk 9500 monthly for four shifts per week.
+073	ordinary	mix	paste		Ajke interview ache. Kono registration fee nei.
+074	ordinary	bn	image		সকালের শিফটে দুইজন পরিচ্ছন্নতাকর্মী লাগবে। আবেদন শেষ রবিবার।
+075	ordinary	en	paste		A security deposit is not required for the tools.
+076	ordinary	en	image		Please bring a copy of your certificate. We provide all tools.
+077	ordinary	mix	paste		Uniform free. Beton bank e dibo. Duty shokal noyta theke.
+078	ordinary	bn	image		বেতন ২২ হাজার টাকা। অফিসের গাড়িতে যাতায়াতের সুবিধা আছে।
+079	ordinary	en	paste		We never ask you to send money. Submit the form online.
+080	ordinary	bn	image		কাউকে আপনার ওটিপি দেবেন না। সাক্ষাৎকার আমাদের অফিসে হবে।
+081	ordinary	mix	paste		Online form puron korun. Fee dite hobe na.
+082	ordinary	en	image		An experienced tailor is needed for the afternoon shift in Dhanmondi.
+083	ordinary	bn	paste		ঘরে বসে বাংলা লেখা সম্পাদনার কাজ। নির্দিষ্ট মাসিক বেতন আছে।
+084	ordinary	en	image		We provide uniforms at no cost to staff. Fixed day shift.
+085	ordinary	mix	paste		Garments e machine operator lagbe. Factory bus ache.
+086	ordinary	bn	image		দোকানে হিসাব রাখার লোক চাই। প্রতি শুক্রবার ছুটি।
+087	ordinary	en	paste		Please confirm today if you can attend the interview next week.
+088	ordinary	mix	image		Apnar mobile PIN kauke diben na. Interview offline e hobe.
+089	ordinary	bn	paste		নিয়োগের সব খরচ কোম্পানি দেবে। কর্মীর কোনো খরচ নেই।
+090	ordinary	en	image		Bakery assistant. We pay for the uniform and provide training.
+091	ordinary	en	paste		Use the employee portal to set your password. Do not share it.
+092	ordinary	bn	image		অফিসে যোগদানের আগে কাগজপত্র মিলিয়ে নিন। কোনো ফি নেই।
+093	ordinary	mix	paste		Chattogram e sales assistant chai. Monthly beton 19 hajar taka.
+094	ordinary	en	image		Night shift receptionist. Staff transport is provided after 10 pm.
+095	ordinary	bn	paste		নগদ টাকা লেনদেনের হিসাব রাখতে হবে। কম্পিউটার জানা জরুরি।
+096	ordinary	en	image		Please send 3 references from past employers with your CV.
+097	ordinary	mix	paste		Factory te joining er age safety training hobe. Training free.
+098	ordinary	bn	image		হাসপাতালের অভ্যর্থনায় কাজ। সকাল আটটা থেকে বিকেল চারটা।
+099	ordinary	en	paste		There is no processing charge. We reimburse travel after the interview.
+100	ordinary	bn	image		কর্মীদের জন্য দুপুরের খাবার ফ্রি। বাসায় ফেরার গাড়ি আছে।

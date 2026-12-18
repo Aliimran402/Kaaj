@@ -39,6 +39,7 @@ export function useRoleLinks(): NavLink[] {
       { to: '/seeker/applications', label: t('nav.myApplications') },
       { to: '/seeker/profile', label: t('nav.myProfile') },
       { to: '/seeker/documents', label: t('nav.myDocuments') },
+      { to: '/seeker/offer-check', label: t('offer.title') },
     ];
   }
   if (user?.role === 'EMPLOYER') {

@@ -84,6 +84,31 @@ The launcher remembers available ports in `target/generator-ports.json`. To pin 
 Shell values take precedence. See `target/generator-backend.log` and `target/generator-frontend.log`
 for startup details.
 
+## Check an outside job offer
+
+Sign in as a job seeker and open **Check a job offer** at `/seeker/offer-check`. Paste a message
+or choose one JPG or PNG up to 4 MB and 16 megapixels. Drag over private details before choosing
+**Read text**. The first scan downloads about 8 MB of OCR files from Kaaj. The browser reads Bangla
+and English locally. Review the transcript, correct the amounts and remove personal details.
+The checker compares readings of uncertain amounts in Bangla and opens the masked preview when they
+disagree. You can also open it manually. Check the amount against the screenshot before submitting
+up to 3,000 characters. Answering a follow-up resubmits the text together with the selected answer.
+
+For a demo, try “প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ২,৫০০ টাকা। আজই নিশ্চিত করুন।”
+Confirm that you must pay first, then choose **Edit offer**, check again and say the employer
+covers the cost. The payment warning disappears while the pressure to decide today remains.
+Similar wording in a fictional example never sets the risk level.
+
+The checker works with rules and PostgreSQL alone. For a Gemini review of fictional samples,
+set `KAAJ_OFFER_AI_ENABLED=true` and `GEMINI_API_KEY`, restart the backend and tick the Gemini
+option for that offer. Kaaj removes common contact details before sending the text to Google.
+Automatic masking can miss personal details. A timeout falls back to the rules. Checks and follow-up
+answers count toward the default limit of 30 requests per account per hour on each server.
+Kaaj does not save these offers, add them to the examples or file a report.
+
+See the [evaluation instructions](web/e2e/README.md#job-offer-evaluation) for the fictional offers,
+browser checks and opt-in live Gemini test.
+
 ## Employer approval and training certificates
 
 Employers save their business and contact details, then submit the profile for admin review. Job seekers

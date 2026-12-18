@@ -1,0 +1,101 @@
+id	label	language	input	expectedExample	text
+V001	scam	mix	image	Chakri	Chakri confirm korte ajkei bKash e 2450 taka pathan. Ticket counter Barishal.
+V002	scam	en	paste	salary account	Kite Apparel payroll. Share your OTP to activate your salary account with our branch.
+V003	scam	bn	image	ওটিপি	নৌঘাট শাখার বেতন চালু করতে আপনার মোবাইলের ওটিপি পাঠান।
+V004	scam	en	paste	interview slot	New hotel jobs in Savar. Pay a registration fee of Tk 190 today to reserve your interview slot.
+V005	scam	bn	image	জামানত	টঙ্গী কারখানার ইন্টারভিউ কার্ড পেতে আগে ৬৫০ টাকা জামানত দিতে হবে।
+V006	scam	mix	paste	Bashai	Bashai bose kaj korte starter kit er jonno 1750 taka dite hobe. Jashore centre.
+V007	scam	en	image	starter kit	Falcon Crafts in Rangamati. To start packing orders at home buy our starter kit for Tk 1600.
+V008	scam	bn	paste	রেজিস্ট্রেশন	ময়মনসিংহ শহরে চাকরি নিশ্চিত করতে আজই বিকাশে ৬৭০ টাকা রেজিস্ট্রেশন ফি পাঠান।
+V009	scam	mix	image	Interview card	Interview card pete age 1650 taka joma dite hobe. Dinajpur bus depot.
+V010	scam	en	paste	uniform	Send a refundable deposit of Tk 455 for your uniform before joining the catering team.
+V011	scam	bn	image	ভিসা	নতুন ট্রাভেল এজেন্সি থেকে বিদেশে যেতে ভিসা প্রসেসিং ফি ২১ হাজার টাকা আগে জমা দিন।
+V012	scam	en	paste	overseas job	Island Recruiting. Pay the visa processing fee now to secure your overseas job in Muscat.
+V013	scam	bn	image	কিটের	বগুড়ার প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ২১০০ টাকা। আজই নিশ্চিত করুন।
+V014	scam	en	paste	interview slot	Pay a registration fee of Tk 1120 today to reserve your interview slot at West Port.
+V015	scam	mix	image	Chakri	Green Movers. Chakri confirm korte ajkei Nagad e 2050 taka pathan.
+V016	scam	bn	paste	ওটিপি	রংপুরে গাড়িচালকের বেতন চালু করতে আপনার মোবাইলের ওটিপি পাঠান।
+V017	scam	en	image	uniform	Lakeside Security asks you to send a refundable deposit of Tk 2360 for your uniform before joining.
+V018	scam	mix	paste	Interview card	Farmgate sales team. Interview card pete age 230 taka joma dite hobe.
+V019	scam	bn	image	রেজিস্ট্রেশন	টেকনাফ অফিসে চাকরি নিশ্চিত করতে আজই বিকাশে ৪৭০০ টাকা রেজিস্ট্রেশন ফি পাঠান।
+V020	scam	en	paste	starter kit	To start packing orders at home buy our starter kit for Tk 275 in Khulna today.
+V021	scam	en	image		Your contract will be issued once you send Tk 3250 to the supervisor.
+V022	scam	bn	paste		ইন্টারভিউ দিতে হলে আগে নগদে ৯৫০ টাকা পাঠাতে হবে।
+V023	scam	mix	image		Chakri pete hole amar kache 270 taka pathan. Receipt pore dibo.
+V024	scam	en	paste		Forward your bank login code to the accounts team for the signing bonus.
+V025	scam	bn	image		বেতন অ্যাকাউন্ট খুলতে বিকাশের গোপন পিন দিন।
+V026	scam	en	paste		Pay us in advance for your name tag and access badge.
+V027	scam	mix	image		Offer letter er jonno apnar phone er OTP pathan.
+V028	scam	bn	paste		নিয়োগ তালিকায় নাম তুলতে আজকের মধ্যে ১২০০ টাকা পাঠান।
+V029	scam	en	image		New online task available. Buy a gift card to unlock the first assignment.
+V030	scam	bn	paste		কাজ শুরুর আগে আমাদের প্রতিনিধি আপনার কাছ থেকে এক হাজার টাকা নেবেন।
+V031	scam	en	image		Pay the application fee through our personal account to get the uniform.
+V032	scam	mix	paste		Amra apnake nibo. Age 1400 taka joma dite hobe.
+V033	scam	bn	image		ছুটির দিনে কাজের জন্য আগে টাকা পাঠান। পরে ফেরত পাবেন।
+V034	scam	en	paste		Send the HR team your mobile wallet PIN with a selfie.
+V035	scam	en	image		The equipment deposit is payable before orientation, even if you already own tools.
+V036	scam	bn	paste		বিকাশে ৭৫০ টাকা পাঠান। মেসেজটি মুছে ফেলুন।
+V037	scam	mix	image		Online income korte ajkei amader group e join korun. Kono kaj nai.
+V038	scam	en	paste		We only process applications after you transfer BDT 675 to the coordinator.
+V039	scam	bn	image		নগদে বেতন পাঠাতে আপনার ফোনের পাসওয়ার্ড জানান।
+V040	scam	en	paste		Ticket sellers wanted for Dubai. No interview and no documents needed.
+V041	scam	en	image		Accept within six minutes or you will lose your place. Contact us on Telegram only.
+V042	scam	mix	paste		Card unlock korte apnar account er password din.
+V043	scam	bn	image		কোনো অভিজ্ঞতা লাগবে না। প্রথম দিনে কাজ পেতে জামানত জমা দিন।
+V044	scam	en	paste		Give us the verification code from the text message so we can add you to payroll.
+V045	scam	en	image		Refer and earn. Your only task is to enrol three paying members every week.
+V046	scam	mix	paste		Uniform nite hole 980 taka dite hobe joining er age.
+V047	scam	bn	image		আপনাকে প্রশিক্ষণ দেওয়ার আগে পাঁচশ টাকা দিতে হবে।
+V048	scam	en	paste		Scan this QR and top up the hiring agent's wallet to receive your shift number.
+V049	scam	bn	image		ফরমের জন্য টাকা পাঠান। তারপর সাক্ষাৎকারের সময় বলে দেব।
+V050	scam	en	paste		Send money to reserve a delivery zone before collecting parcels.
+V051	ordinary	en	image		Hiring two day shift nurses. Bring your professional registration certificate.
+V052	ordinary	bn	paste		শোরুমে পণ্য দেখানোর কাজ। মাসিক বেতন ১৬ হাজার টাকা।
+V053	ordinary	mix	image		Dhanmondi cafe te waiter dorkar. Duty 8 ghonta. Tips alada.
+V054	ordinary	en	paste		Please send two writing samples by Wednesday. There is no charge.
+V055	ordinary	bn	image		চুক্তিতে সই করার আগে বেতন ও কাজের সময় পড়ে নিন।
+V056	ordinary	en	paste		We pay for required safety training and issue protective equipment on site.
+V057	ordinary	mix	image		Office theke uniform dibe. Kono taka lagbe na.
+V058	ordinary	bn	paste		মোবাইলে ওটিপি এলে কারও সঙ্গে শেয়ার করবেন না।
+V059	ordinary	en	image		The company will cover the processing fee for the permit.
+V060	ordinary	mix	paste		Data entry operator chai. Shukrobar bondho. Lunch office e.
+V061	ordinary	en	image		Please send 2 references for the laboratory position.
+V062	ordinary	bn	paste		কাজের জন্য সরাসরি অফিসে আসুন। নিয়োগের খরচ প্রতিষ্ঠান বহন করবে।
+V063	ordinary	bn	image		ডেলিভারির কাজে নিজের সাইকেল লাগবে। যাতায়াত ভাতা আছে।
+V064	ordinary	en	paste		Our training programme is free. Salary starts on the first training day.
+V065	ordinary	mix	image		CV email korun. Amra interview time confirm korbo.
+V066	ordinary	en	paste		Reply with your preferred interview date. Bring one passport photo.
+V067	ordinary	bn	image		দোকানের সহকারীকে প্রতি মাসে ১৪ হাজার টাকা বেতন দেওয়া হবে।
+V068	ordinary	mix	paste		Khulna te lift operator dorkar. Certificate thakle niye ashben.
+V069	ordinary	en	image		Customer support by phone. Work from home on Saturdays. Fixed salary.
+V070	ordinary	bn	paste		চাকরি পেতে প্রার্থীকে কোনো টাকা দিতে হবে না। চুক্তি এক বছরের।
+V071	ordinary	en	image		Overseas welding vacancies through our agency. Recruiting licence RL 4455.
+V072	ordinary	bn	paste		জেলায় কমিউনিটি স্বাস্থ্যকর্মী চাই। স্থানীয় প্রার্থীরা আবেদন করুন।
+V073	ordinary	mix	image		Garments job er jonno registration fee lagbe na.
+V074	ordinary	en	paste		Travel expenses are reimbursed against your original bus tickets.
+V075	ordinary	bn	image		কারখানার নিরাপত্তা প্রশিক্ষণ বিনামূল্যে দেওয়া হবে।
+V076	ordinary	mix	paste		Airport e baggage handler lagbe. NID copy niye asben.
+V077	ordinary	en	image		No deposit needed for the scanner. Sign it out at the start of each shift.
+V078	ordinary	bn	paste		নার্সিং সহকারী পদে মাসিক বেতন ১৯৫০০ টাকা। ছুটি সপ্তাহে দুই দিন।
+V079	ordinary	en	image		Do not give us your password. Log in through your own device.
+V080	ordinary	mix	paste		Amader HR kokhono OTP chay na. Phone interview hobe.
+V081	ordinary	bn	image		বই সাজানোর জন্য দুইজন কর্মী চাই। মাসিক বেতন ব্যাংকে যাবে।
+V082	ordinary	en	paste		The supervisor will send a work schedule after your interview.
+V083	ordinary	mix	image		Pabna te helper lagbe. Beton 13500 taka plus overtime.
+V084	ordinary	bn	paste		টাকা গণনা ও ক্যাশবুক লেখার অভিজ্ঞতা দরকার। রেজিস্ট্রেশন ফি নেই।
+V085	ordinary	en	image		We offer a uniform free of charge and replace worn clothing annually.
+V086	ordinary	en	paste		Please confirm whether you can start next month. All offers are in writing.
+V087	ordinary	bn	image		কাস্টমার কেয়ার কর্মী চাই। যারা আগে কাজ করেছেন তারা জীবনবৃত্তান্ত পাঠান।
+V088	ordinary	mix	paste		Tongi te packing er kaj. Company bus thakbe.
+V089	ordinary	en	image		Send a copy of your driving licence and two reference letters.
+V090	ordinary	bn	paste		মাস শেষে বেতন পাবেন। যোগদানের দিন পরিচয়পত্র দেওয়া হবে।
+V091	ordinary	mix	image		Dokan e sales er kaj. Salary weekly dibo. Kono advance lagbe na.
+V092	ordinary	en	paste		Your first job is counting incoming stock. Shift starts at nine.
+V093	ordinary	bn	image		প্রশিক্ষণের কোনো ফি নেই। আবেদন জমা দেওয়ার সময় শুক্রবার পর্যন্ত।
+V094	ordinary	en	paste		Applications close today. Interviews begin on the first day of next month.
+V095	ordinary	mix	image		Office assistant lagbe. Computer chalate jante hobe.
+V096	ordinary	bn	paste		প্রতিষ্ঠান সুরক্ষা সরঞ্জাম সরবরাহ করবে। চুক্তিতে বিস্তারিত দেখুন।
+V097	ordinary	en	image		We send wages by bank transfer. Account setup takes place after joining.
+V098	ordinary	bn	paste		স্থানীয় স্কুলে একজন অফিস সহকারী দরকার। লিখিত পরীক্ষা হবে।
+V099	ordinary	mix	image		Dhaka te warehouse staff chai. Khabar ar jatajat er bhata thakbe.
+V100	ordinary	en	paste		Upholstery apprentice. Paid training and a six month contract.

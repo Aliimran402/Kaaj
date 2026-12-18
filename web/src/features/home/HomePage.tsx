@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ListOrdered,
   Search,
+  ShieldCheck,
   UserRound,
   UsersRound,
 } from 'lucide-react';
@@ -147,6 +148,7 @@ const NEXT_STEPS = {
     { text: 'home.next.SEEKER.one', label: 'nav.myProfile', icon: UserRound, to: '/seeker/profile' },
     { text: 'home.next.SEEKER.two', label: 'nav.myDocuments', icon: BadgeCheck, to: '/seeker/documents' },
     { text: 'home.next.SEEKER.three', label: 'nav.findJobs', icon: Search, to: '/jobs' },
+    { text: 'offer.short', label: 'offer.title', icon: ShieldCheck, to: '/seeker/offer-check' },
   ],
   EMPLOYER: [
     { text: 'home.next.EMPLOYER.one', label: 'nav.businessProfile', icon: Building, to: '/employer/profile' },

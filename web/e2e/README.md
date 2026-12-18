@@ -39,6 +39,52 @@ npm run e2e
 To run with an existing Edge installation, skip the Chromium install and set `$env:KAAJ_E2E_BROWSER="msedge"`
 in PowerShell before running `npm run e2e`. Rebuild the jar after changes to the app.
 
+## Job offer evaluation
+
+The two tests in [offer-check.e2e.ts](offer-check.e2e.ts) exercise local OCR, a covered image, transcript
+correction, fee clarification and the narrow Bangla layout. The longer [benchmark](offer-benchmark.e2e.ts)
+is opt-in. It takes the [100 fictional messages](offer-benchmark.tsv) through the packaged checker, including
+50 PNG or JPEG scans. It runs without a Gemini key and uses four fictional seeker accounts. No test changes
+the normal per-account request limit.
+
+After packaging the app and starting the database, run the following from `web/` using PowerShell.
+
+```powershell
+$env:KAAJ_OFFER_BENCHMARK = 'true'
+npm.cmd run e2e -- offer-benchmark.e2e.ts offer-check.e2e.ts --trace off
+Remove-Item Env:\KAAJ_OFFER_BENCHMARK
+```
+
+To run the [separate 100-offer validation set](offer-validation.tsv) on the same packaged app,
+repeat the command with `$env:KAAJ_OFFER_BENCHMARK = 'validation'`. The test checks that none of the
+full messages in this set also occur in the development benchmark. Both sets deliberately include
+20 altered copies of the same fictional templates to test retrieval.
+
+The JSON output at `target/offer-benchmark.json` or `target/offer-validation.json` contains the simulated input, actual transcript,
+first risk decision, reasons, quote checks and closest-match result. The test requires at least 45 of
+50 scams flagged, at most five of 50 ordinary offers flagged, and the intended closest example for
+at least 16 of the 20 altered copies. Every warning must be grounded in the submitted text. An unclear
+result stays in its original group, and the test counts it separately. No follow-up answers or transcript
+corrections affect the score.
+
+To compare revisions to the decision rules after both runs, set
+`$env:KAAJ_OFFER_BENCHMARK = 'replay'` and repeat the Playwright command. The replay submits the
+recorded fictional transcripts to the packaged API with Gemini off. The results go to separate
+`*-replay.json` files under `target/` so that the first-run scores remain available. A replay
+measures changes to decisions on known inputs. It does not reevaluate OCR or measure performance
+on unseen offers.
+
+The separate [live evaluation](../../src/test/java/app/kaaj/trust/internal/OfferCheckEvalTests.java)
+sends 12 additional fictional offers to Gemini. It reads `GEMINI_API_KEY` from the shell or the root
+`.env` and enables the checker only in the test process. Run it from the repository root with Docker running.
+
+```powershell
+.\mvnw.cmd test "-Dtest=OfferCheckEvalTests" "-Dai-eval=true"
+```
+
+Check the model answer count in the report. Missing credentials or Docker can cause a skip, and
+rules-only fallbacks do not count as live answers.
+
 ## Test isolation
 
 `global-setup.ts` prepares the app for each run.
