@@ -4,13 +4,13 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 
 ## Implementation status
 
-As of **19 December 2026**, `main` includes all 12 original course features and the
-[December additions](#december-feature-log) through `7f9bc36`. This working tree adds conversational
+The **19 December 2026** submission check used `conjob-intvoice` at `b1fb21e`. It includes all 12
+course features, the [December additions](#december-feature-log) through `7f9bc36`, conversational
 search and guided profile questions. The original features landed by PR #12.
 PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
 merged at `1579bf4` with the audit fixes, private certificate workflow, employer profile review and startup scripts.
 
-Use the [dated results](PROJECT_CONTEXT.md#verification-results) for the report and presentation.
+Use the [submission test report](TEST_REPORT.md) for the measured results and their limits.
 The [open points](#open-points) cover submission and optional follow-up.
 
 ## Stack
@@ -36,8 +36,8 @@ The [open points](#open-points) cover submission and optional follow-up.
 - Backend tests run with `.\mvnw.cmd test`. Start Docker for full coverage. `KaajApplicationTests` imports
   `TestDatabase` and uses isolated PostgreSQL through Testcontainers. A populated development database is unnecessary.
 - The standard test configuration clears the Gemini API key. Tests use stubs such as `StubCredentialReader`
-  and `FakeEmbedder` or run the local rules. The six live evaluations are opt-in.
-- To run all six with fictional samples, set `GEMINI_API_KEY` in the environment or root `.env` and run
+  and `FakeEmbedder` or run the local rules. The seven live tests in six classes are opt-in.
+- To run all six classes with fictional samples, set `GEMINI_API_KEY` in the environment or root `.env` and run
   `.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`. See [live results](PROJECT_CONTEXT.md#live-gemini-evaluations).
 - Run the launcher and generator tests with `node --test scripts/jobs/generate.test.mjs scripts/jobs/startup.test.mjs`.
 - Follow the [Playwright guide](web/e2e/README.md) for the packaged app and isolated browser database.
@@ -684,11 +684,11 @@ and national IDs, are outside the project scope.
     - M3-6 `ScamReviewEvalTests` requires at least 22/24 answers, 11/12 scams flagged, 6/7 subtle scams found
       by Gemini and no more than two legitimate posts held.
     - `CredentialEvalSamplesTest` and `ScamEvalSamplesTest` validate the samples in the regular suite without Gemini.
-  - [Playwright](web/e2e/README.md) covers five scenarios.
-    - Sign-up, sign-out and sign-in, a wrong password, feed and apply, ranked applicants, and a private certificate
-      upload followed by admin review and a visible badge.
-    - They run the `-Pweb` jar on port 8092 with a fresh `kaaj_e2e` database. Mail is log-only and there is no AI
-      key. The dev servers and the dev database are not touched.
+  - The original five [Playwright scenarios](web/e2e/README.md) grew to 13 default tests by 19 December.
+    Coverage includes account access, discovery, hiring, certificate review, chat, moderation, both assistants
+    and screenshot reading. Two opt-in tests score fictional offers and replay their transcripts.
+    The default test configuration runs the bundled jar on port 8092 and recreates `kaaj_e2e`.
+    Mail stays local and Gemini is off in the Playwright suite.
   - Module 3 together: `ModuleThreeFlowTests` (one story through M3-5, M3-6, M3-3, M3-1, M2-2, M3-2, M3-4 and M3-6
     again), and the demo script `DEMO.md`.
   - Employer review uses business and contact details. Government documents are outside the project scope.
@@ -730,6 +730,8 @@ and national IDs, are outside the project scope.
 - The server checks taxonomy codes and numeric ranges. The browser asks for one area, a pay period
   or a starting point when needed. It keeps confirmed filters in the URL across follow-ups.
   Starting over clears all filters. The keyword form and filter sheet remain available.
+  Commit `0fcd3e3` separates working hours and days from pay. It also keeps rejected shifts and job
+  types out of the proposed filters and offers a choice when no replacement was supplied.
 - `GET /api/v1/jobs` also accepts `area` (up to 120 characters) and `guaranteed=true`. Known area names
   match Bangla and Latin variants, including numbered sectors. An area name never supplies coordinates.
   The guaranteed minimum compares against the lowest advertised pay using the same 26-day conversion.
@@ -747,6 +749,8 @@ and national IDs, are outside the project scope.
 - A temporary draft starts from the saved profile, skips answered questions and accepts corrections.
   Browser speech synthesis can read the current question. Typing and skipping work without a microphone.
   Review requires a tick for mobile number, pay and replacements. Only the profile editor saves changes.
+  Commit `b1fb21e` keeps missing experience separate from a confirmed zero. A name or occupation
+  alone must leave the experience question open. “No experience” is an explicit answer.
 - The daily allowance (`kaaj.voice.per-day`, default 10) covers single notes and guided Gemini calls.
   Guided answers can continue with text after the allowance runs out, up to 50 guided turns per seeker
   per Bangladesh day. Counters live in server memory. No new database tables are needed.
@@ -810,23 +814,25 @@ and national IDs, are outside the project scope.
 
 ## Current verification
 
-On 19 December 2026 at `7f9bc36`, Vitest passed **301 tests in 57 files**. The selected backend run passed
-**22 tests** in `JobDraftsTest`, `OfferAnalysisTest` and `GeminiOfferReaderTest`. Docker was unavailable.
-The [Playwright guide](web/e2e/README.md) lists the ten default scenarios and two opt-in checks.
+A clean export of `b1fb21e` on 19 December passed **358 regular backend tests, 304 frontend tests
+on rerun, 18 script tests and 13 default Edge scenarios**. Both offer datasets and the replay passed.
+All 18 migrations applied through V380. Search and feed p95 stayed below 500 ms on 1,000 jobs.
 
-The 14 December 2026 checks on `a11c5b2` passed with **330 regular backend tests, 268 frontend tests,
-18 startup and generator tests, and 5 Edge browser tests**. The five live Gemini tests skipped by the
-regular Maven run passed separately.
-Lint, type checking, the `-Pweb` jar build and a populated migration rehearsal also passed.
-[Detailed results and scores](PROJECT_CONTEXT.md#verification-results) describe what each check measured.
+The [submission test report](TEST_REPORT.md) covers the separate live evaluation classes, synthetic audio,
+the initial frontend failure, the supplemental closing-date and review workflows and the generator profile.
+All seven live Gemini methods passed in six classes with no skips. The two current voice methods cover
+ten transcripts and three short guided answers. The outside checker obtained 12/12 expected decisions.
+See [earlier runs](PROJECT_CONTEXT.md#full-run-on-14-december) for the populated migration rehearsal.
 
 ## Open points
 
 ### Submission
 
-1. Rehearse the [full demo](DEMO.md) from `main` with fictional accounts, the private training certificate, live microphone
-   capture in Chrome or Edge, chat and moderation. The live voice evaluation used text transcripts.
-2. Finish the report and slides with the measured scores and check them against the course rubric.
+1. Share the tested code and updated report. Verify that the submission includes `0fcd3e3` and
+   `b1fb21e` or their equivalent changes. See [revision details](TEST_REPORT.md).
+2. Rehearse the [full demo](DEMO.md) with fictional accounts, the private training certificate, a real
+   microphone in Chrome or Edge, chat and moderation.
+3. Check the report and slides against the course rubric. State which datasets were fictional.
 
 ### Deployment and optional follow-up
 

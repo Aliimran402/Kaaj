@@ -10,7 +10,20 @@ These upgrades help workers describe their experience, find suitable jobs and as
 | 2 · Shafin Ahmed | Interactive voice profile assistant | Build a profile by answering short questions aloud | High | Medium |
 | 3 · Ahsan Habib | AI job offer analysis and scam detection | Scan a screenshot, spot reused scam wording and see the evidence | High | Medium |
 
-**Planning estimate** — Allow 5–7 focused development days per member for a first working version. The team can work in parallel. The estimate assumes reuse of Kaaj's current services and excludes collecting the full evaluation datasets, production rollout and the later enhancements listed below.
+## Submission checks on 19 December 2026
+
+All three upgrades are implemented on `conjob-intvoice` at `b1fb21e`. The [test report](TEST_REPORT.md)
+gives the exact revision, test conditions and live scores. At verification, GitHub's feature branch
+lacked both fixes and `main` lacked the two assistants.
+
+| Owner | Evidence from this revision | What remains to measure |
+| --- | --- | --- |
+| Md. Imran Ali | 100/100 scripted searches matched every expected filter across 170 turns. Edge also verified a live Gemini search and a shift exclusion. | Try novel requests from workers. The 100 cases repeat ten templates across ten locations. |
+| Shafin Ahmed | 63/63 facts matched across ten transcripts. Three short replies kept missing experience distinct from zero. Edge sent synthetic speech and applied a typed correction to the draft. | Rehearse with the laptop microphone. The proposed 50 conversations with varied speakers and noise are still pending. |
+| Ahsan Habib | The local checker flagged 98/100 fictional scams and 0/100 ordinary offers across the two known sets. Four decisions were inconclusive. The intended example ranked first for 40/40 modified copies. | Preserve the original [47/50 validation score](#evaluation-results-on-18-december-2026) for unseen messages. Test new wording and camera photos before generalizing. |
+
+The [proposed targets](#how-the-team-will-measure-success) distinguish these checks from future user studies.
+Production outcomes such as time to apply and profile completion have yet to be measured.
 
 ## 1. Conversational job search
 
@@ -144,7 +157,11 @@ The transcript comparison ignores spacing and Unicode normalization. It counts s
 
 ## How the team will measure success
 
-The [browser scenarios](web/e2e/assistants.e2e.ts) exercise both examples with Gemini disabled. The [voice API tests](src/test/java/app/kaaj/VoiceProfileFlowTests.java) use a simulated provider for audio. The 100-search benchmark and the 50 recorded conversations below remain pending. Keep separate examples for development and final evaluation.
+The [assistant browser scenarios](web/e2e/assistants.e2e.ts) run with Gemini disabled. The supplemental
+search check paired the packaged interpretation API with the web filter editor and URL parser.
+Its 30 single-turn and 70 two-turn cases covered English, Bangla and Banglish. The [voice API tests](src/test/java/app/kaaj/VoiceProfileFlowTests.java)
+use a simulated provider for audio. The separate live exercise used synthetic English speech.
+Keep independent examples for final evaluation.
 
 | Owner | Evaluation set | Proposed target | Product outcome to track |
 | --- | --- | --- | --- |
@@ -154,13 +171,14 @@ The [browser scenarios](web/e2e/assistants.e2e.ts) exercise both examples with G
 
 For Ahsan’s evaluation, include 20 modified copies of example scams with changed names, amounts or locations. Aim to retrieve the correct example among the top three for at least 16 of the 20. Keep the test messages out of the reference library. Verify that every displayed warning quotes the confirmed input.
 
-The [current voice evaluation](src/test/java/app/kaaj/seeker/internal/VoiceReadEvalTests.java) uses transcripts. Test the new flow with audio as well, including spoken corrections and interruptions.
+The [live voice class](src/test/java/app/kaaj/seeker/internal/VoiceReadEvalTests.java) checks transcripts and guided replies. Include spoken corrections and interruptions in the future recordings.
 
 ## Shared delivery checklist
 
-- [ ] **Days 1–2** — Agree on examples, expected outputs and failure states. Each member builds a working screen with simulated responses.
-- [ ] **Days 3–4** — Connect each screen to its existing Spring module. Validate model output on the server and test the fallback with Gemini disabled.
-- [ ] **Days 5–7** — Test on a narrow mobile screen in Bangla and English, review each other's work and rehearse the joint demo.
+- [x] All three screens have working flows and tests with fictional inputs.
+- [x] The Spring modules validate results and the packaged app runs with Gemini disabled.
+- [x] Browser tests cover the assistant flows and narrow Bangla layouts.
+- [ ] Review the changes together, check the submitted revision and rehearse the joint demo on the presentation machine.
 - [ ] **Before using real data** — Explain what leaves the device, use an approved processing setup and avoid logging raw messages, recordings or personal details. Use fictional examples for the course demo.
 
 **Joint demo** — Shafin helps a worker build a profile by voice. Imran shows the worker finding a suitable job and narrowing the search. Ahsan scans a separate offer, identifies reused scam wording and shows how one answer about payment changes the risk assessment.

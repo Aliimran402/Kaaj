@@ -3,13 +3,13 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-**19 December 2026 · Working tree based on `7f9bc36`.** All 12 original course features are implemented.
+**19 December 2026 · `conjob-intvoice` at `b1fb21e`.** All 12 original course features are implemented.
 The [December updates](#december-updates) cover discovery, sign-up, business reviews, private offer checks and two new assistants.
 PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
 merged the audit fixes, private certificate workflow, employer profile review and startup scripts into `main`.
 
-See [verification results](#verification-results) for the test counts and live Gemini scores,
-[remaining work](#remaining-work) for submission tasks, and [requirement.md](requirement.md) for the detailed rules and APIs.
+See the [submission test report](TEST_REPORT.md) for the tested revision, rerun commands and limits.
+[Remaining work](#remaining-work) covers submission tasks. [Requirements](requirement.md) describe the rules and APIs.
 
 Feature IDs follow this repository, as the pull requests and Flyway versions do: MX-Y is module X, feature Y, and its
 migrations are VXY0–VXY9. Two other documents number things differently:
@@ -46,12 +46,14 @@ including BRTA driving licence checks, are outside the project scope.
 These additions keep the original course feature IDs. See the [implementation notes](requirement.md#december-feature-log)
 for endpoints, limits and test coverage.
 
-| Date in 2026 | Change on `main` | What users can do |
+| Date in 2026 | Revision | What users can do |
 | --- | --- | --- |
 | 16 December | [PR #15](https://github.com/Aliimran402/Kaaj/pull/15) · `6ab70b6` | Search from home and pick a map point by touch or keyboard. Employers see up to four recent posts with applicant links. Admins see counts for pending businesses, certificates and moderation cases. |
 | 16 December | `5852a10` · `6a3d346` | Filter **Latest jobs** by job type, open a public business profile, read [worker reviews](README.md#business-reviews) and switch the animated **How Kaaj works** guide between job seekers and employers. |
 | 16 December | `a87ec62` · `ec1b16a` | Login and registration have new illustrations. The sign-up illustration follows the selected role. The logo animation on home, login and registration can be dismissed and respects reduced motion. |
 | 18 December | `7f9bc36` | Signed-in job seekers can [check an outside offer](README.md#check-an-outside-job-offer) using text or a screenshot, inspect the quoted warnings and clarify who pays a fee. |
+| 19 December | `3bf922b` | Describe a job, refine filters in follow-ups and answer guided questions to draft a profile. |
+| 19 December | `0fcd3e3` · `b1fb21e` | Exclude unwanted shifts and job types, separate working hours from pay and leave unknown experience blank. |
 
 **Business reviews** extend the hiring flow. A worker marked `HIRED` can publish, edit or delete one
 review per business from **My applications**. The public page shows ratings separately from admin verification.
@@ -302,6 +304,8 @@ Done:
   asks for missing details before applying it through the existing search. The area filter matches
   names in job posts. The distance filter needs a real point. The guaranteed minimum checks the
   lower end of a pay range. The ordinary pay target checks the upper end. Gemini is optional per message.
+  Schedule numbers and sector numbers stay out of wage filters. A rejected shift or job type
+  can prompt a choice. The previous search stays in place until the worker confirms the replacement.
 - **Saved jobs** for job seekers: save or remove with one tap, at most 200. Closed and paused posts stay in the list,
   marked.
 - **Pages:**
@@ -456,13 +460,14 @@ Done:
   missing ones in Bangla or English. A temporary draft supports several facts per answer, corrections
   and skipped questions. The worker must tick phone, pay and replacements before applying them.
   Editing a transcript omits the recording. The single-note flow remains available.
+  An unanswered experience question stays blank. An explicit “No experience” records zero.
 - Linked from the profile page, the empty profile and the edit page. The 10 daily readings per seeker
   include guided Gemini calls. Guided text continues under the local rules up to 50 turns a day.
 - API `GET /api/v1/seeker/voice-profile/settings` and `POST /api/v1/seeker/voice-profile`. No migration.
 - **Different from the spec:** no Whisper on Groq (the team has no Groq key; the browser and Gemini write the words
   down). The recording is never stored, which is stronger than "deleted after 30 days".
 
-`VoiceReadEvalTests` recovered 63 of 63 facts from ten fictional text transcripts with live Gemini.
+[Live voice tests](TEST_REPORT.md) cover long transcripts and short guided answers, including an explicit zero.
 Rehearse microphone capture separately in Chrome or Edge. Firefox and Safari users can type the words.
 
 ### M3-4 Messages and notifications
@@ -584,15 +589,20 @@ Changes by member in PR #14
 
 ## Verification results
 
-| Date in 2026 | Scope | Recorded result |
-| --- | --- | --- |
-| 19 December · `7f9bc36` | Full Vitest suite | 301 passed across 57 files |
-| 19 December · `7f9bc36` | Backend unit tests for job drafts, offer decisions and the Gemini adapter | 22 passed across three classes, using no live provider |
-| 18 December | [Outside offer evaluation](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026) | With rules frozen, 47 of 50 fictional scams and 0 of 50 ordinary offers were flagged. Three answers were inconclusive. The separate live run returned 12 of 12 expected outcomes. |
+The [19 December submission report](TEST_REPORT.md) covers a clean export of `conjob-intvoice` at
+`b1fb21e`. It supersedes the partial check of `7f9bc36` earlier that day.
 
-The 19 December check listed [10 default Playwright scenarios and two opt-in tests](web/e2e/README.md).
-Docker was unavailable, so the database integration and browser suites were not rerun. The later
-offer replay used known transcripts and is reported separately from the fresh validation set.
+| Check | Result |
+| --- | --- |
+| Regular Maven suite | 358 passed across backend unit, integration and architecture checks. Seven opt-in tests ran separately. |
+| Frontend | 304 passed in 57 files on a complete rerun. The first run missed the closing-date heading under load. A separate Edge test verified saving, changing, reloading and removing the date. |
+| Build and scripts | Clean npm install, dependency check, lint, TypeScript, Vite and the standard `-Pweb` jar passed. All 18 script tests passed. |
+| Database and performance | All 18 migrations applied through V380. On 1,000 jobs, search p95 was 42 ms and feed ranking p95 was 193 ms. Both targets were 500 ms. |
+| [Edge](web/e2e/README.md) | All 13 default scenarios passed. Both 100-offer runs and the 200-transcript replay also passed. |
+| [Three upgrades](AI_UPGRADE_PLAN.md) | 100/100 scripted searches matched. Synthetic speech, profile correction and selective saving passed. The local checker flagged 98/100 scams and 0/100 ordinary offers on known sets. |
+
+On 18 December the [original validation run](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026)
+flagged 47 of 50 scams before rule changes. Keep that figure for performance on fresh examples.
 
 ### Full run on 14 December
 
@@ -617,6 +627,14 @@ restarts with healthy dependencies. The existing `.env` and package lock were pr
 A Debian run installed dependencies, but the container restricted the nested Docker daemon.
 
 ### Live Gemini evaluations
+
+On 19 December 2026 the six current evaluation classes passed **7/7 tests with zero skips** in
+11 min 19 s at `b1fb21e`. The [full results](TEST_REPORT.md#live-gemini-results) cover 30 certificates,
+8 matching profiles, 10 voice transcripts, 3 guided replies, 15 job prompts, 12 outside offers and
+24 internal screening examples. The outside checker obtained 12/12 real answers and correct decisions.
+In a separate Edge check, synthetic English speech reached Gemini and the worker could correct a draft.
+
+#### Historical comparison
 
 On 14 December 2026 the live run on `a11c5b2` finished in **7 min 17 s** with **5 passed, 0 failures,
 0 errors and 0 skipped**. It used `gemini-3.5-flash-lite` and `gemini-embedding-2`. These scores describe
@@ -643,9 +661,11 @@ to run that suite separately.
 
 ### Before submission
 
-1. Rehearse the [15-minute demo](DEMO.md) from `main` with separate employer, seeker and admin sessions. Check live microphone
-   input in Chrome or Edge, chat delivery, reporting, moderation and the fictional certificate.
-2. Finish the course report and slides. Use the results above and check the final materials against the course rubric.
+1. Share a revision containing both assistant fixes. At verification, `origin/conjob-intvoice` was at
+   `3bf922b` and `origin/main` was at `7f9bc36`. Check the exact revision an examiner will open.
+2. Rehearse the [15-minute demo](DEMO.md) on the presentation laptop. Use separate employer, seeker
+   and admin sessions, the fictional certificate, a real microphone, chat and a moderation action.
+3. Check the course report and slides against the rubric. Use the dated scores and their limitations.
 
 ### Optional follow-up
 

@@ -4,7 +4,8 @@ One story through all 12 features, about 15 minutes. Karim runs a transport busi
 Rahim drives a pickup and lives nearby. Jamal is a cook in Sylhet, a poor fit. An admin keeps everyone safe. Each step
 names its feature, what to click, and what to point out.
 
-Use `main` for the demo. The ten steps cover the 12 original course features.
+Rehearse on `conjob-intvoice` at `b1fb21e` or a revision containing both assistant fixes.
+At the 19 December check, `origin/main` lacked the two assistants. The ten steps cover the 12 original course features.
 The [December additions](#optional-december-demos) cover guided profiles, conversational search, private offer checks and reviews after a hire.
 Time a rehearsal on the presentation machine, including the microphone, chat and admin actions.
 
@@ -152,28 +153,24 @@ Use a separate fictional hire or insert this step after the message removal in s
 
 ## Close with the tests
 
-On 19 December, all 301 frontend tests and 22 selected backend unit tests passed.
-For the private checker, the [18 December validation](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026)
-flagged 47 of 50 fictional scams and none of 50 ordinary offers. Three results were inconclusive.
-The later replay used the same transcripts.
+The [19 December verification](TEST_REPORT.md) at `b1fb21e` passed 358 regular backend tests,
+304 frontend tests on rerun, 18 script tests, 13 default Edge scenarios and seven live Gemini tests.
+On 1,000 published jobs, search took 42 ms at p95 and ranking took 193 ms. The target was 500 ms.
 
-The [14 December full run](PROJECT_CONTEXT.md#full-run-on-14-december) recorded 330 passing backend tests,
-268 frontend tests, 18 startup and generator tests and five Edge tests. The [current browser suite](web/e2e/README.md)
-also covers chat, moderation, mobile search, employer registration and screenshot reading.
-
-Use these figures from the separate live Gemini evaluations with fictional samples.
+Choose the evidence that fits the demo. All examples were fictional.
 
 | Feature | Result to show |
 | --- | --- |
-| Private certificates | 30/30 read correctly |
-| Matching | Expected job ranked first for 8/8 profiles by Kaaj's combined score |
-| Voice profile | 63/63 facts from 10 text transcripts |
-| Job drafts | 93/93 facts from 15 prompts, no invented wages |
-| Scam screening | Rules and Gemini flagged 12/12 scams and held 0/12 legitimate posts |
-| Outside offer checks (18 December) | The combined checker returned 12/12 expected decisions with 12 live Gemini answers |
+| Conversational search | All 100 scripted searches matched their intended filters. Ten templates covered ten locations and 70 follow-ups. |
+| Guided voice profile | 63/63 facts matched across ten text transcripts. Synthetic English audio and a typed correction also passed. Demonstrate the actual microphone separately. |
+| Outside offer checks | Gemini returned 12/12 expected decisions. The local checker flagged 47/50 scams and 0/50 ordinary offers in the [original validation](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026). On the same examples after improvements it flagged 49/50 and 0/50. |
+| Private certificates | All five fields matched on 30/30 certificates. |
+| Matching | The expected job ranked first for 8/8 profiles by combined score. |
+| Job drafts | 93/93 facts matched across 15 prompts with zero invented wages. |
+| Job post screening | Rules and Gemini flagged 12/12 scams, including seven missed by rules alone, and held 0/12 legitimate posts. |
 
-See [test conditions and rerun instructions](PROJECT_CONTEXT.md#live-gemini-evaluations). These scores
-apply to the samples used in this run.
+The [reproduction steps](TEST_REPORT.md#reproduce-the-repository-tests) and [AI plan](AI_UPGRADE_PLAN.md)
+explain the test conditions and the limits of these scores.
 
 ## If something goes wrong
 

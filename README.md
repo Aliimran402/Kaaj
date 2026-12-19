@@ -6,17 +6,19 @@ The web app opens in Bangla and also supports English.
 
 ## Project status
 
-**19 December 2026 · Working tree based on `7f9bc36`.** All 12 original course features are implemented.
+**19 December 2026 · Tested on `conjob-intvoice` at `b1fb21e`.** All 12 original course features are implemented.
 The [December updates](PROJECT_CONTEXT.md#december-updates) added public [business reviews](#business-reviews)
 after a hire and a private way to [check an outside job offer](#check-an-outside-job-offer).
 The [two new assistants](#find-jobs-and-build-a-profile) support follow-up searches and guided profile answers.
 Guests can search from the homepage, filter **Latest jobs** by job type and explore **How Kaaj works**
 as a worker or employer. **Hiring? Post a job** opens registration with Employer selected.
 
-- **Checks on 19 December** — all 301 frontend tests and 22 selected backend unit tests passed.
-  See [results by date](PROJECT_CONTEXT.md#verification-results) for coverage and earlier full runs.
-- **Before submission** — rehearse the [15-minute demo](DEMO.md) with a live microphone and separate user
-  sessions, then finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work).
+- The [submission test report](TEST_REPORT.md) records 358 regular backend tests, 304 frontend tests
+  on rerun, 18 script tests, 13 default Edge scenarios and seven live Gemini tests passing.
+  The offer benchmark, validation and replay also passed.
+- At verification, GitHub's feature branch lacked the two assistant fixes and `main` lacked both assistants.
+  Use the tested source for the [15-minute demo](DEMO.md). Check the [submission checklist](TEST_REPORT.md#submission-checklist)
+  for the microphone rehearsal, report and slides.
 
 See the [feature list and architecture](PROJECT_CONTEXT.md#at-a-glance), [implementation requirements](requirement.md)
 and [test commands](requirement.md#local-setup-and-tests).
@@ -172,6 +174,8 @@ node scripts/generate-jobs.mjs
 ```
 
 The generator uses the same services, settings and ports as [the local launcher](#start-kaaj-locally).
+The batch endpoint requires Spring's `dev` profile. If a manually started jar returns HTTP 405 for
+`POST /api/v1/employer/jobs/demo-batch`, restart that local jar with `--spring.profiles.active=dev`.
 It can also start the services directly if a JDK 25+, npm and Docker with Compose are installed and
 accessible to your user. Each database needs its own employer account.
 
