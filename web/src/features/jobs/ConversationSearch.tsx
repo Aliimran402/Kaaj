@@ -41,7 +41,8 @@ export function ConversationSearch({ filters, home, isSeeker, onApply }: Props) 
 
   function resolve(draft: PendingSearch) {
     const { next, askArea, askPeriod } = draft;
-    if (askArea || askPeriod || (next.radiusKm != null && !next.point && (!home || next.area))) {
+    if (askArea || askPeriod || draft.shiftOptions.length || draft.jobTypeOptions.length
+      || (next.radiusKm != null && !next.point && (!home || next.area))) {
       setPending(draft);
     } else {
       finish(!next.point && !home && next.sort === 'NEAREST' ? { ...next, sort: 'NEWEST' } : next);
@@ -77,6 +78,28 @@ export function ConversationSearch({ filters, home, isSeeker, onApply }: Props) 
               </Button>
             </div>
           </form>
+        ) : pending.shiftOptions.length > 0 ? (
+          <>
+            <p className="font-semibold">{t('conversation.whichShift')}</p>
+            <div className="flex flex-wrap gap-2">
+              {pending.shiftOptions.map((shift) => (
+                <Button key={shift} variant="secondary" onClick={() => resolve({ ...pending, shiftOptions: [], next: { ...next, shift } })}>
+                  {t(`seekerProfile.shiftNames.${shift}`)}
+                </Button>
+              ))}
+            </div>
+          </>
+        ) : pending.jobTypeOptions.length > 0 ? (
+          <>
+            <p className="font-semibold">{t('conversation.whichJobType')}</p>
+            <div className="flex flex-wrap gap-2">
+              {pending.jobTypeOptions.map((jobType) => (
+                <Button key={jobType} variant="secondary" onClick={() => resolve({ ...pending, jobTypeOptions: [], next: { ...next, jobType } })}>
+                  {t(`seekerProfile.jobTypes.${jobType}`)}
+                </Button>
+              ))}
+            </div>
+          </>
         ) : pending.askPeriod ? (
           <>
             <p className="font-semibold">{t('conversation.period', { pay: searchText.number(next.wageMin!) })}</p>

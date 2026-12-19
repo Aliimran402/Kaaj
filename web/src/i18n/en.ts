@@ -1209,6 +1209,8 @@ export const en: Messages = {
     cancel: 'Back to my message',
     area: 'Work area',
     whichArea: 'Which one area should we search?',
+    whichShift: 'Which shift would you prefer?',
+    whichJobType: 'Which type of work would you prefer?',
     useArea: 'Use this area',
     anywhere: 'Any area',
     period: 'Is Tk {{pay}} per day or per month?',

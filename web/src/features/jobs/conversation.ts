@@ -1,9 +1,11 @@
+import type { JobType, Shift } from '../seeker-profile/types';
 import { NO_FILTERS, type JobFilters } from './filters';
 
+type Choices = { shiftOptions: Shift[]; jobTypeOptions: JobType[] };
 type Editable = 'occupation' | 'area' | 'wageMin' | 'radiusKm' | 'jobType' | 'shift';
 export type SearchChange = {
   [K in Editable | 'wagePeriod']: JobFilters[K] | null;
-} & {
+} & Choices & {
   guaranteed: boolean;
   reset: boolean;
   clear: Editable[];
@@ -11,7 +13,7 @@ export type SearchChange = {
   aiUsed: boolean;
 };
 
-export type PendingSearch = {
+export type PendingSearch = Choices & {
   next: JobFilters;
   askArea: boolean;
   askPeriod: boolean;
@@ -29,7 +31,8 @@ export function editSearch(filters: JobFilters, edit: SearchChange): PendingSear
       next.wagePeriod = 'MONTHLY';
     }
   }
-  let understood = edit.reset || edit.clear.length > 0 || edit.askArea;
+  const { shiftOptions = [], jobTypeOptions = [] } = edit;
+  let understood = edit.reset || edit.clear.length > 0 || edit.askArea || shiftOptions.length > 0 || jobTypeOptions.length > 0;
   for (const key of ['occupation', 'area', 'radiusKm', 'wageMin', 'shift', 'jobType'] as const) {
     if (edit[key] != null && !edit.clear.includes(key)) {
       Object.assign(next, { [key]: edit[key] });
@@ -45,6 +48,8 @@ export function editSearch(filters: JobFilters, edit: SearchChange): PendingSear
   if (next.area && next.area !== base.area) next.point = null;
   return {
     next,
+    shiftOptions,
+    jobTypeOptions,
     askArea: edit.askArea,
     askPeriod: next.wageMin != null && base.wageMin == null && !edit.wagePeriod,
   };

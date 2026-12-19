@@ -16,7 +16,7 @@ public final class AreaNames {
     private static final List<Place> PLACES = places();
     private static final Pattern SECTOR = Pattern.compile(
             "^\\s*(\\d{1,2})(?!\\d|,\\d|\\.\\d)(?!\\s*(?:hajar|hazar|হাজার|thousand|lakh|lac|লাখ|k\\b|km|কিমি|কিলোমিটার|"
-                    + "bochor|বছর|years?|hours?|টাকা|taka))");
+                    + "bochor|বছর|years?|hours?|টাকা|taka|days?\\b(?![ -]shift)|din\\b|দিন(?!ের)))");
     public record Found(int start, int end, String name) {}
 
     public static List<Found> find(String text, boolean banglaScript) {

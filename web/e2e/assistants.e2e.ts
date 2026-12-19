@@ -1,6 +1,32 @@
 /// <reference lib="dom" />
 import { expect, signUp, test, windowFor } from './kaaj.ts';
 
+test('schedule numbers stay out of pay and rejected shift and job types stay out of results', async ({ page }) => {
+  await page.goto('/jobs');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const send = async (text: string) => {
+    await page.getByRole('textbox').fill(text);
+    await button('Update results').click();
+  };
+  await button('Describe the job you want').click();
+  await send('Driver in Mirpur, 5 days a week, at least 20000 taka monthly, night shift');
+  await expect(page).toHaveURL(/shift=NIGHT/);
+  await send('No night shifts, only day shifts. Full-time, not part-time.');
+  await expect(page).toHaveURL(/shift=DAY/);
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    occupation: 'driver', wageMin: '20000', guaranteed: 'true', area: 'Mirpur', type: 'FULL_TIME',
+  });
+  const previous = page.url();
+  await send('দিনের শিফট চাই না');
+  await expect(page.getByText('Which shift would you prefer?')).toBeVisible();
+  await expect(button('Day')).toHaveCount(0);
+  await expect(page).toHaveURL(previous);
+  await button('Night').click();
+  await expect(page).toHaveURL(/shift=NIGHT/);
+  await send('আমি রাতের শিফট চাই না। শুধু দিনের শিফট চাই।');
+  await expect(page).toHaveURL(previous);
+});
+
 test('a guest refines a Banglish search with a map pin and a shorter distance', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/jobs');
