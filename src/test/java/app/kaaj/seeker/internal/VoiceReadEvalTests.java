@@ -21,7 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
  * used) through {@link VoiceProfileService}, which is the AI with the Java checks, as the app uses it. Each profile
  * draft must have the name, the main occupation, the years of experience, the wage and its period, where the person lives
  * and (when said) the shift. Required: the AI reads at least 9 of the 10, and 85 % of the checked facts are right. Off
- * by default (see {@link AiEvalSupport}):
+ * by default (see {@link AiEvalSupport}). Three short guided replies also check that missing experience
+ * stays unknown until the worker explicitly reports no experience.
  * <pre>
  *   .\mvnw.cmd test "-Dtest=VoiceReadEvalTests" "-Dai-eval=true"
  * </pre>
@@ -71,6 +72,24 @@ class VoiceReadEvalTests extends AiEvalSupport {
                     "Rubel|রুবেল", "loader", 3, 12000, 12000, WagePeriod.MONTHLY, "Tejgaon|তেজগাঁও", null));
 
     @Autowired VoiceProfileService voice;
+
+    @Test
+    void guidedInterviewKeepsUnknownExperienceSeparateFromZero() {
+        UUID worker = UUID.randomUUID();
+        var name = voice.read(worker, null, "My name is Sarah Miller.", "en", "fullName");
+        assertThat(name.source()).isEqualTo(VoiceProfileService.Source.AI);
+        assertThat(name.draft().heard()).contains("fullName").doesNotContain("experienceYears", "expectedWage");
+        pause();
+        var job = voice.read(worker, null, "Driver", "en", "primaryOccupation");
+        assertThat(job.source()).isEqualTo(VoiceProfileService.Source.AI);
+        assertThat(job.draft().primaryOccupation()).isEqualTo("driver");
+        assertThat(job.draft().experienceYears()).isNull();
+        pause();
+        var zero = voice.read(worker, null, "No experience", "en", "experienceYears");
+        assertThat(zero.source()).isEqualTo(VoiceProfileService.Source.AI);
+        assertThat(zero.draft().experienceYears()).isZero();
+        pause();
+    }
 
     @Test
     void profilesHaveWhatPeopleSaid() {

@@ -85,8 +85,7 @@ class VoiceProfileService {
             String heard = !hasAudio || fromAi.transcript() == null || fromAi.transcript().isBlank()
                     ? text : fromAi.transcript().strip();
             VoiceReading facts = VoiceFacts.answer(heard, taxonomy, spokeBangla, question);
-            VoiceReading combined = guided ? VoiceFacts.combineAnswer(facts, fromAi, question)
-                    : VoiceDraft.fillGaps(fromAi, facts);
+            VoiceReading combined = VoiceFacts.combineAnswer(facts, fromAi, question);
             return new Result(heard, Source.AI, VoiceDraft.from(combined, taxonomy));
         }
         if (text.isEmpty()) throw ApiException.badRequest("voice.transcript-needed");   // the AI failed and no words

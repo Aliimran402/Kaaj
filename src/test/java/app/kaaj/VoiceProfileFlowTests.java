@@ -199,6 +199,24 @@ class VoiceProfileFlowTests {
     }
 
     @Test
+    void missingExperienceDoesNotBecomeZeroOrOverwriteAnEarlierAnswer() throws Exception {
+        MockHttpSession worker = account("SEEKER");
+        StubVoiceReader.hears("Driver", null, List.of("driver"), 0, null, null);
+        answer(worker, "primaryOccupation", "Driver")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.source").value("AI"))
+                .andExpect(jsonPath("$.fields.experienceYears").doesNotExist())
+                .andExpect(jsonPath("$.heard", not(hasItem("experienceYears"))))
+                .andExpect(jsonPath("$.notHeard", hasItem("experienceYears")));
+        answer(worker, "preferredArea", "Mirpur")
+                .andExpect(jsonPath("$.heard", not(hasItem("experienceYears"))));
+        answer(worker, "experienceYears", "No experience")
+                .andExpect(jsonPath("$.fields.experienceYears").value(0))
+                .andExpect(jsonPath("$.heard", hasItem("experienceYears")));
+        read(worker, null, "I am a driver", "en")
+                .andExpect(jsonPath("$.fields.experienceYears").doesNotExist());
+    }
+
+    @Test
     void guidedCorrectionsSurviveModelDisagreementAndTheInterviewContinuesAfterTheModelLimit() throws Exception {
         MockHttpSession worker = account("SEEKER");
         byte[] recording = wav(2);

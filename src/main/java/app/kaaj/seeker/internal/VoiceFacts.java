@@ -89,7 +89,11 @@ final class VoiceFacts {
         if (has(text, "গাড়ি চালাই|গাড়ি চালক|gari chalai|i drive cars") && taxonomy.occupation("driver").isPresent()) {
             occupations = List.of("driver");
         }
-        if (question.equals("experienceYears") && years == null) years = experience(text + " years");
+        if (question.equals("experienceYears") && years == null) {
+            String reply = text.replaceFirst("[.!।]+$", "").strip();
+            if (reply.matches("[\\p{L}\\p{M}0-9]+")) years = experience(reply + " years");
+            if (reply.matches("none|never|নেই|নাই|nei|nai")) years = 0;
+        }
         if (question.equals("shifts") && shifts.isEmpty()) {
             if (has(text, "^(day|din|দিন|সকাল)[.!।]?$")) shifts = List.of("DAY");
             if (has(text, "^(rat|রাত)[.!।]?$")) shifts = List.of("NIGHT");
@@ -115,11 +119,14 @@ final class VoiceFacts {
     }
 
     static VoiceReading combineAnswer(VoiceReading facts, VoiceReading model, String question) {
-        VoiceReading merged = VoiceDraft.fillGaps(facts, model);
-        if (!question.equals("preferredArea") || facts.homeArea() != null || facts.preferredArea() == null) return merged;
+        VoiceReading merged = question == null ? VoiceDraft.fillGaps(model, facts) : VoiceDraft.fillGaps(facts, model);
+        // A model's placeholder zero must not mark an unanswered question as heard or overwrite an earlier answer.
+        Integer years = Integer.valueOf(0).equals(merged.experienceYears()) ? facts.experienceYears() : merged.experienceYears();
         // A bare workplace answer must never replace the home, even if the model put it in both fields.
-        return new VoiceReading(merged.transcript(), merged.fullName(), merged.phone(), null, merged.preferredArea(),
-                merged.occupations(), merged.skills(), merged.experienceYears(), merged.educationLevel(), merged.languages(),
+        boolean workplaceOnly = "preferredArea".equals(question) && facts.homeArea() == null && facts.preferredArea() != null;
+        return new VoiceReading(merged.transcript(), merged.fullName(), merged.phone(),
+                workplaceOnly ? null : merged.homeArea(), merged.preferredArea(),
+                merged.occupations(), merged.skills(), years, merged.educationLevel(), merged.languages(),
                 merged.expectedWageMin(), merged.expectedWageMax(), merged.wagePeriod(), merged.jobType(), merged.shifts());
     }
 
@@ -186,13 +193,18 @@ final class VoiceFacts {
             if (has(after, "^\\s*(?:নয়|না[, ]|noy|na\\b)") || has(before, "\\bnot\\s*$")) continue;
             String token = m.group(1);
             Integer years = NUMBER_WORDS.containsKey(token) ? NUMBER_WORDS.get(token) : Integer.valueOf(token);
+            if (years == 1 && (has(before, "(?:less than|under)\\s*$") || has(after, "^\\s*কম"))) return 0;
             if (years <= 60) return years;
         }
+        if (has(text, "\\b(?:no|zero|without) (?:prior |work )?experience\\b|\\b(?:less than|under) (?:a|one|1) year\\b"
+                + "|অভিজ্ঞতা (?:নেই|নাই)|এক বছরের কম|(?:oviggota|obhiggota|experience) (?:nei|nai)\\b")) return 0;
         return null;
     }
 
     private static Map<String, Integer> numberWords() {
         Map<String, Integer> words = new LinkedHashMap<>();
+        words.put("zero", 0);
+        words.put("শূন্য", 0);
         String[][] rows = {
                 {"one", "ek", "এক"}, {"two", "dui", "দুই"}, {"three", "tin", "তিন"}, {"four", "char", "চার"},
                 {"five", "pach", "পাঁচ"}, {"six", "choy", "ছয়"}, {"seven", "sat", "সাত"}, {"eight", "aat", "আট"},
