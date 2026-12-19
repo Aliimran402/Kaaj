@@ -31,7 +31,7 @@ function canRecord(): boolean {
 }
 
 /** idle: ready; recording; done: a recording is there; denied: no microphone permission; unsupported: can't record. */
-export type RecorderState = 'idle' | 'recording' | 'done' | 'denied' | 'unsupported';
+export type RecorderState = 'idle' | 'requesting' | 'recording' | 'done' | 'denied' | 'unsupported';
 
 export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
   const [state, setState] = useState<RecorderState>(() => (canRecord() ? 'idle' : 'unsupported'));
@@ -45,6 +45,8 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
   const timer = useRef<number | null>(null);
   const finalWords = useRef('');
   const active = useRef(false);
+  // Ignore late permission, speech and audio callbacks from a previous question.
+  const generation = useRef(0);
   const speechSupported = recognitionConstructor() != null;
 
   const stop = useCallback(() => {
@@ -60,6 +62,8 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
 
   const start = useCallback(async () => {
     if (active.current) return;
+    const turn = ++generation.current;
+    setState('requesting');
     finalWords.current = '';
     setWords('');
     setInterim('');
@@ -69,21 +73,32 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
     try {
       media = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setState('denied');
+      if (turn === generation.current) setState('denied');
+      return;
+    }
+    if (turn !== generation.current) {
+      media.getTracks().forEach((track) => track.stop());
       return;
     }
     stream.current = media;
     const chunks: Blob[] = [];
-    const mediaRecorder = new MediaRecorder(media);
+    let mediaRecorder: MediaRecorder;
+    try {
+      mediaRecorder = new MediaRecorder(media);
+      mediaRecorder.start();
+    } catch {
+      media.getTracks().forEach((track) => track.stop());
+      setState('unsupported');
+      return;
+    }
     mediaRecorder.ondataavailable = (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     };
     mediaRecorder.onstop = () => {
-      setAudio(new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' }));
+      if (turn === generation.current) setAudio(new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' }));
       media.getTracks().forEach((track) => track.stop());
     };
     recorder.current = mediaRecorder;
-    mediaRecorder.start();
     active.current = true;
 
     const Speech = recognitionConstructor();
@@ -93,6 +108,7 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
       speech.continuous = true;
       speech.interimResults = true;
       speech.onresult = (event) => {
+        if (turn !== generation.current) return;
         let pending = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
@@ -104,7 +120,7 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
       };
       // Chrome stops listening after a pause: start again while the recording goes on
       speech.onend = () => {
-        if (!active.current) return;
+        if (!active.current || turn !== generation.current) return;
         try {
           speech.start();
         } catch {
@@ -130,6 +146,7 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
   }, [language, maxSeconds, stop]);
 
   const reset = useCallback(() => {
+    generation.current++;
     stop();
     finalWords.current = '';
     setWords('');
@@ -142,6 +159,7 @@ export function useVoiceRecorder(language: 'bn' | 'en', maxSeconds: number) {
   // Leaving the page stops the microphone
   useEffect(
     () => () => {
+      generation.current++;
       active.current = false;
       if (timer.current != null) window.clearInterval(timer.current);
       recognition.current?.stop();

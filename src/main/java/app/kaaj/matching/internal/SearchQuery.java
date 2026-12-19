@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import app.kaaj.seeker.WagePeriod;
 import app.kaaj.seeker.WorkShift;
+import app.kaaj.shared.AreaNames;
 import app.kaaj.shared.Cursor;
 
 /**
@@ -25,7 +27,7 @@ import app.kaaj.shared.Cursor;
  *       compared in NFC, like the search words.
  *   <li>Distance: {@code ST_DWithin} on the posts' {@code location} (a PostGIS point made from their latitude and
  *       longitude, V240); remote posts always pass. {@code ST_Distance} gives the metres shown on the card.
- *   <li>Wage: the highest wage as a monthly amount ({@code wage_monthly_max}), so day and month wages compare.
+ *   <li>Wage: compare monthly amounts, using the advertised minimum for a guaranteed floor and maximum otherwise.
  *   <li>Order and pages: each sort ends with the post id, and the next page starts after the last result's pair
  *       ({@link SearchCursor}).
  * </ul>
@@ -152,12 +154,30 @@ final class SearchQuery {
             conditions.add("j.occupation_code = :occupation");
             params.put("occupation", filters.occupation());
         }
+        if (filters.area() != null && !filters.area().isBlank()) {
+            List<String> places = new ArrayList<>();
+            for (String name : AreaNames.aliases(filters.area())) {
+                String key = "area" + places.size();
+                String area = "translate(normalize(j.area_name, NFC), '০১২৩৪৫৬৭৮৯', '0123456789')";
+                // Match a complete sector number: Mirpur 1 must not include Mirpur 10.
+                if (name.matches("[\\p{L}\\p{M} ]+ [0-9]{1,2}")) {
+                    places.add(area + " ~* :" + key);
+                    params.put(key, name + "([^0-9]|$)");
+                } else {
+                    places.add(area + " ILIKE :" + key);
+                    params.put(key, "%" + escapeLike(name) + "%");
+                }
+            }
+            conditions.add("(" + String.join(" OR ", places) + ")");
+        }
         if (filters.radiusKm() != null) {
             conditions.add("(j.remote OR ST_DWithin(j.location, o.point, :radius))");
             params.put("radius", filters.radiusKm() * 1000.0);
         }
         if (filters.wageMonthlyMin() != null) {
-            conditions.add("j.wage_monthly_max >= :wage");
+            conditions.add(filters.guaranteed()
+                    ? "(CASE WHEN j.wage_period = 'DAILY' THEN j.wage_min * " + WagePeriod.WORKING_DAYS + " ELSE j.wage_min END) >= :wage"
+                    : "j.wage_monthly_max >= :wage");
             params.put("wage", filters.wageMonthlyMin());
         }
         if (filters.jobType() != null) {

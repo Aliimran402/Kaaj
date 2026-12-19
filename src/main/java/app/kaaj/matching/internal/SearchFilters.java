@@ -10,12 +10,17 @@ import app.kaaj.seeker.WorkShift;
  * @param occupation     one Taxonomy code ("driver"): the category filter
  * @param origin         the point distances are measured from; without one, results have no distance
  * @param radiusKm       only posts this close to {@code origin}, and remote posts; needs an origin
- * @param wageMonthlyMin only posts whose highest wage, as a monthly amount, is at least this much
+ * @param wageMonthlyMin monthly target, using the lower end of the advertised range when guaranteed
  * @param jobType        only this job type
  * @param shift          only this shift; DAY and NIGHT also take FLEXIBLE posts, where the worker chooses the shift
  */
 record SearchFilters(Keywords keywords, String occupation, Origin origin, Integer radiusKm, Integer wageMonthlyMin,
-                     JobType jobType, WorkShift shift) {
+                     JobType jobType, WorkShift shift, String area, boolean guaranteed) {
+
+    SearchFilters(Keywords keywords, String occupation, Origin origin, Integer radiusKm, Integer wageMonthlyMin,
+                  JobType jobType, WorkShift shift) {
+        this(keywords, occupation, origin, radiusKm, wageMonthlyMin, jobType, shift, null, false);
+    }
 
     SearchFilters {
         keywords = keywords == null ? Keywords.NONE : keywords;

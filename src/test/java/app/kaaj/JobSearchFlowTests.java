@@ -179,6 +179,49 @@ class JobSearchFlowTests {
     final AtomicInteger addresses = new AtomicInteger();
     UUID karimTransport;
 
+    @Test
+    void conversationalFiltersUseTheExistingSearchAndRespectGuaranteedPay() throws Exception {
+        mvc.perform(post(SEARCH + "/interpret").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"text":"Mirpur e diner shift e driver er kaj chai. Mashe kom pokkhe 20 hajar taka.","useAi":true}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.occupation").value("driver"))
+                .andExpect(jsonPath("$.area").value("Mirpur")).andExpect(jsonPath("$.shift").value("DAY"))
+                .andExpect(jsonPath("$.wageMin").value(20000)).andExpect(jsonPath("$.wagePeriod").value("MONTHLY"))
+                .andExpect(jsonPath("$.guaranteed").value(true)).andExpect(jsonPath("$.aiUsed").value(false));
+        mvc.perform(post(SEARCH + "/interpret").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"৫ কিলোমিটারের মধ্যে দেখাও।\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.radiusKm").value(5))
+                .andExpect(jsonPath("$.occupation").value(nullValue())).andExpect(jsonPath("$.wageMin").value(nullValue()));
+        assertThat(search("occupation", "driver", "area", "মিরপুর ১০", "wageMin", 20000).keys()).containsExactly("d1");
+        assertThat(search("occupation", "driver", "area", "Mirpur", "wageMin", 20000, "guaranteed", true).keys()).isEmpty();
+        assertThat(search("occupation", "driver", "area", "Mirpur", "wageMin", 18000, "guaranteed", true).keys()).containsExactly("d1");
+        assertThat(search("occupation", "driver", "area", "Mirpur 1").keys()).isEmpty();
+        assertThat(search("occupation", "driver", "area", "%").keys()).isEmpty();
+    }
+
+    @Test
+    void banglaSearchAndShortRepliesUseRealTaxonomyWithoutInventingNewOccupations() throws Exception {
+        mvc.perform(post(SEARCH + "/interpret").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"text":"মিরপুরে দিনের শিফটে ড্রাইভারের কাজ চাই। মাসে কমপক্ষে ২০ হাজার টাকা।"}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.occupation").value("driver"))
+                .andExpect(jsonPath("$.area").value("মিরপুর")).andExpect(jsonPath("$.shift").value("DAY"))
+                .andExpect(jsonPath("$.wageMin").value(20000)).andExpect(jsonPath("$.wagePeriod").value("MONTHLY"))
+                .andExpect(jsonPath("$.guaranteed").value(true));
+        for (String edit : List.of("রাতের শিফট", "বেতন বাদ দিন", "মাসে ২৫ হাজার", "any shift",
+                "temporary jobs", "full time", "within 3 km instead", "clear all", "only night shift")) {
+            mvc.perform(post(SEARCH + "/interpret").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"text\":\"" + edit + "\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.occupation").value(nullValue()));
+        }
+        mvc.perform(post(SEARCH + "/interpret").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"driver\"}"))
+                .andExpect(status().isForbidden());
+        assertThat(search("occupation", "driver", "area", "Savar", "wageMin", 20800, "guaranteed", true).keys()).containsExactly("d5");
+        assertThat(search("occupation", "driver", "area", "Savar", "wageMin", 20801, "guaranteed", true).keys()).isEmpty();
+    }
+
     @BeforeAll
     void loadPosts() {
         UUID admin = createUser("ADMIN").id();

@@ -1,6 +1,6 @@
 # Kaaj – Three AI upgrades for job seekers
 
-**CSE471 · Group 08 · Proposed work · 18 December 2026**
+**CSE471 · Group 08 · Implementation status · 19 December 2026**
 
 These upgrades help workers describe their experience, find suitable jobs and assess offers they receive outside Kaaj. Each member owns one feature from the interface through backend validation and testing. The assignments follow the team's [existing module responsibilities](PROJECT_CONTEXT.md#at-a-glance).
 
@@ -16,7 +16,7 @@ These upgrades help workers describe their experience, find suitable jobs and as
 
 **Owner — Md. Imran Ali · Matching module**
 
-Kaaj already supports multilingual keywords, map locations, pay and shift filters. Imran will let a worker set several filters in one sentence and change just one of them in a follow-up.
+**Implementation update, 19 December 2026** — Open **Describe the job you want** on `/jobs`. The [search assistant](web/src/features/jobs/ConversationSearch.tsx) applies a message to the current filters. The browser keeps only confirmed filters in the URL. Each filter can be removed or edited. Guests use Kaaj's rules. Signed-in job seekers can opt in to Gemini for a message when configured.
 
 ### Example interaction
 
@@ -30,14 +30,14 @@ Kaaj already supports multilingual keywords, map locations, pay and shift filter
 
 ### First version
 
-- [ ] Accept typed Bangla, Banglish and English on the jobs page. Extract occupation, area, pay, pay period, shift, job type and radius into editable filters.
-- [ ] Validate occupations and amounts on the server. Ask one short question when a place, pay period or starting point is ambiguous. Never guess coordinates.
-- [ ] Preserve confirmed filters between turns. Let workers change a single value, remove a filter or start over.
-- [ ] Retrieve published, unexpired openings through the existing search service. Keep manual search available when AI is unavailable.
+- [x] Accept typed Bangla, Banglish and English on the jobs page. Extract occupation, area, pay, pay period, shift, job type and radius into editable filters.
+- [x] Validate occupations and amounts on the server. Ask one short question when a place, pay period or starting point is ambiguous. Never guess coordinates.
+- [x] Preserve confirmed filters between turns. Let workers change a single value, remove a filter or start over.
+- [x] Retrieve published, unexpired openings through the existing search service. Keep manual search available when AI is unavailable.
 
-**Important pay distinction** — The current query compares a worker's target with the highest advertised pay. A range of Tk 16,000–22,000 overlaps a Tk 20,000 target. If the worker requires a guaranteed minimum of Tk 20,000, compare against the lower end and exclude that listing.
+**Pay check** — A range of Tk 16,000–22,000 overlaps a Tk 20,000 target. A request for **at least Tk 20,000** uses the advertised lower bound and excludes that listing. The filter sheet exposes both choices.
 
-**Where to start** — [SearchJobsPage.tsx](web/src/features/jobs/SearchJobsPage.tsx), [SearchService.java](src/main/java/app/kaaj/matching/internal/SearchService.java), [SearchQuery.java](src/main/java/app/kaaj/matching/internal/SearchQuery.java) and [JobSearchFlowTests.java](src/test/java/app/kaaj/JobSearchFlowTests.java).
+**Implementation and tests** — [SearchJobsPage.tsx](web/src/features/jobs/SearchJobsPage.tsx), [SearchService.java](src/main/java/app/kaaj/matching/internal/SearchService.java), [SearchQuery.java](src/main/java/app/kaaj/matching/internal/SearchQuery.java) and [JobSearchFlowTests.java](src/test/java/app/kaaj/JobSearchFlowTests.java).
 
 **Demo check** — Change the radius from 5 km to 3 km. Confirm the occupation, pay and shift stay unchanged and every displayed result links to a real Kaaj post.
 
@@ -47,7 +47,7 @@ Kaaj already supports multilingual keywords, map locations, pay and shift filter
 
 **Owner — Shafin Ahmed · Seeker module**
 
-Kaaj can already turn a single voice note into an editable draft. Shafin will guide workers through missing details one question at a time, skipping anything they have already provided.
+**Implementation update, 19 December 2026** — Choose **Guide me step by step** on `/seeker/profile/voice`. The [interview](web/src/features/voice-profile/interview.ts) checks the saved profile and current answers before asking the next question. **Read aloud** uses the browser's speech synthesis. The original single-note option remains available.
 
 ### Example interaction
 
@@ -65,12 +65,12 @@ The review screen should show six years of driving experience, Mirpur as the pre
 
 ### First version
 
-- [ ] Start with the saved profile and a temporary draft. Ask about missing fields in the worker's chosen language. Allow skipping, typing and correcting earlier answers.
-- [ ] Accept several facts in one response. Preserve existing details unless the worker explicitly replaces them. Give edited text priority over an earlier recording.
-- [ ] Read questions aloud where the device supports it. Always display the question and provide a text box when microphone access or speech playback fails.
-- [ ] Show a final comparison with the saved profile. Require confirmation before applying changes to phone or pay. Save only after the worker approves the form.
+- [x] Start with the saved profile and a temporary draft. Ask about missing fields in the worker's chosen language. Allow skipping, typing and correcting earlier answers.
+- [x] Accept several facts in one response. Preserve existing details unless the worker explicitly replaces them. Give edited text priority over an earlier recording.
+- [x] Read questions aloud where the device supports it. Always display the question and provide a text box when microphone access or speech playback fails.
+- [x] Show a final comparison with the saved profile. Require confirmation before applying changes to phone or pay. Save only after the worker approves the form.
 
-**Where to start** — [VoiceProfilePage.tsx](web/src/features/voice-profile/VoiceProfilePage.tsx), [VoiceReview.tsx](web/src/features/voice-profile/VoiceReview.tsx), [VoiceProfileService.java](src/main/java/app/kaaj/seeker/internal/VoiceProfileService.java) and [VoiceDraft.java](src/main/java/app/kaaj/seeker/internal/VoiceDraft.java).
+**Implementation and tests** — [VoiceProfilePage.tsx](web/src/features/voice-profile/VoiceProfilePage.tsx), [VoiceReview.tsx](web/src/features/voice-profile/VoiceReview.tsx), [VoiceProfileService.java](src/main/java/app/kaaj/seeker/internal/VoiceProfileService.java) and [VoiceDraft.java](src/main/java/app/kaaj/seeker/internal/VoiceDraft.java).
 
 **Demo check** — Correct five years to six, deny microphone access on the next turn and finish by typing. Verify that cancelling leaves the original profile untouched.
 
@@ -144,7 +144,7 @@ The transcript comparison ignores spacing and Unicode normalization. It counts s
 
 ## How the team will measure success
 
-These are proposed evaluation targets. Record the current baseline and use separate examples for development and final evaluation.
+The [browser scenarios](web/e2e/assistants.e2e.ts) exercise both examples with Gemini disabled. The [voice API tests](src/test/java/app/kaaj/VoiceProfileFlowTests.java) use a simulated provider for audio. The 100-search benchmark and the 50 recorded conversations below remain pending. Keep separate examples for development and final evaluation.
 
 | Owner | Evaluation set | Proposed target | Product outcome to track |
 | --- | --- | --- | --- |

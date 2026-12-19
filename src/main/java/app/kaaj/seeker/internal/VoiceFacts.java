@@ -16,6 +16,7 @@ import app.kaaj.seeker.JobType;
 import app.kaaj.seeker.Language;
 import app.kaaj.seeker.WagePeriod;
 import app.kaaj.seeker.WorkShift;
+import app.kaaj.shared.AreaNames;
 import app.kaaj.shared.ScamPatterns;
 import app.kaaj.shared.Taxonomy;
 import app.kaaj.shared.Transliteration;
@@ -70,6 +71,56 @@ final class VoiceFacts {
                 wage == null ? null : period(noPhone, wage[1]).name(),
                 jobType(noPhone),
                 shifts(noPhone));
+    }
+
+    /** A short answer belongs to the question asked. Explicit facts can also answer later questions. */
+    static VoiceReading answer(String words, Taxonomy taxonomy, boolean bangla, String question) {
+        if (question == null) return read(words, taxonomy, bangla);
+        String input = ScamPatterns.normalise(words).strip();
+        String text = input.toLowerCase(Locale.ROOT);
+        VoiceReading facts = read(input, taxonomy, false);
+        String name = facts.fullName();
+        String home = facts.homeArea();
+        String preferred = facts.preferredArea();
+        Integer years = facts.experienceYears();
+        List<String> shifts = facts.shifts();
+        List<String> occupations = facts.occupations();
+        List<String> skills = facts.skills();
+        if (has(text, "গাড়ি চালাই|গাড়ি চালক|gari chalai|i drive cars") && taxonomy.occupation("driver").isPresent()) {
+            occupations = List.of("driver");
+        }
+        if (question.equals("experienceYears") && years == null) years = experience(text + " years");
+        if (question.equals("shifts") && shifts.isEmpty()) {
+            if (has(text, "^(day|din|দিন|সকাল)[.!।]?$")) shifts = List.of("DAY");
+            if (has(text, "^(rat|রাত)[.!।]?$")) shifts = List.of("NIGHT");
+        }
+        boolean plain = years == null && shifts.isEmpty() && occupations.isEmpty() && facts.phone() == null
+                && facts.expectedWageMin() == null && facts.jobType() == null && facts.educationLevel() == null
+                && name == null && home == null && preferred == null && skills.isEmpty();
+        if (plain && input.matches("[\\p{L}\\p{M} .'-]{2,100}") && question.equals("fullName")) name = input;
+        if (plain && question.equals("skills") && input.length() <= 60) skills = List.of(input);
+        if (plain && input.matches("[\\p{L}\\p{M}][\\p{L}\\p{M} 0-9'-]{1,79}")) {
+            if (question.equals("homeArea")) home = input;
+            if (question.equals("preferredArea")) preferred = input;
+        }
+        if (question.equals("preferredArea") && home != null && preferred == null && !HOME_CUE.matcher(text).find()) {
+            preferred = home;
+            home = null;
+        }
+        if (question.equals("expectedWage") && facts.expectedWageMin() == null && text.matches("[0-9,]+(\\s+.*)?")) {
+            facts = read("salary " + text, taxonomy, false);
+        }
+        return new VoiceReading(input, name, facts.phone(), home, preferred, occupations, skills, years, facts.educationLevel(),
+                facts.languages(), facts.expectedWageMin(), facts.expectedWageMax(), facts.wagePeriod(), facts.jobType(), shifts);
+    }
+
+    static VoiceReading combineAnswer(VoiceReading facts, VoiceReading model, String question) {
+        VoiceReading merged = VoiceDraft.fillGaps(facts, model);
+        if (!question.equals("preferredArea") || facts.homeArea() != null || facts.preferredArea() == null) return merged;
+        // A bare workplace answer must never replace the home, even if the model put it in both fields.
+        return new VoiceReading(merged.transcript(), merged.fullName(), merged.phone(), null, merged.preferredArea(),
+                merged.occupations(), merged.skills(), merged.experienceYears(), merged.educationLevel(), merged.languages(),
+                merged.expectedWageMin(), merged.expectedWageMax(), merged.wagePeriod(), merged.jobType(), merged.shifts());
     }
 
     // ---------------------------------------------------------------- name
@@ -132,6 +183,7 @@ final class VoiceFacts {
             String before = text.substring(Math.max(0, m.start() - 20), m.start());
             String after = text.substring(m.end(), Math.min(text.length(), m.end() + 12));
             if (AGE_BEFORE.matcher(before).find() || AGE_AFTER.matcher(after).find()) continue;
+            if (has(after, "^\\s*(?:নয়|না[, ]|noy|na\\b)") || has(before, "\\bnot\\s*$")) continue;
             String token = m.group(1);
             Integer years = NUMBER_WORDS.containsKey(token) ? NUMBER_WORDS.get(token) : Integer.valueOf(token);
             if (years <= 60) return years;
@@ -226,9 +278,6 @@ final class VoiceFacts {
 
     private record Areas(String home, String preferred) {}
 
-    private record Place(String en, String bn, List<String> names) {}
-
-    private static final List<Place> PLACES = places();
     private static final Pattern HOME_CUE = pattern(
             "thaki|থাকি|থাকেন|live|living|stay|basa|বাসা|bari|বাড়ি|from|বাসিন্দা");
     private static final Pattern PREFERRED_CUE = pattern(
@@ -240,34 +289,10 @@ final class VoiceFacts {
      * A number right after a place is kept ("Mirpur 10").
      */
     private static Areas areas(String text, boolean banglaScript) {
-        record Found(int start, int end, String name) {}
-        List<Found> found = new ArrayList<>();
-        for (Place place : PLACES) {
-            for (String name : place.names()) {
-                boolean ascii = name.chars().allMatch(c -> c < 128);
-                Matcher m = (ascii ? Pattern.compile("(?<![a-z])" + Pattern.quote(name) + "(?![a-z])")
-                        : Pattern.compile(Pattern.quote(Normalizer.normalize(name, Normalizer.Form.NFC)))).matcher(text);
-                while (m.find()) {
-                    int end = m.end();
-                    String label = banglaScript ? place.bn() : place.en();
-                    Matcher number = Pattern.compile("^\\s*(\\d{1,2})(?!\\d)(?!\\s*(?:hajar|হাজার|bochor|বছর|k\\b|years?))")
-                            .matcher(text.substring(end));
-                    if (number.find()) {
-                        label = label + " " + number.group(1);
-                        end += number.end();
-                    }
-                    int start = m.start();
-                    if (found.stream().noneMatch(f -> start < f.end() && f.start() < m.end())) {
-                        found.add(new Found(start, end, label));
-                    }
-                }
-            }
-        }
-        found.sort((a, b) -> Integer.compare(a.start(), b.start()));
         String home = null;
         String preferred = null;
         List<String> unplaced = new ArrayList<>();
-        for (Found place : found) {
+        for (AreaNames.Found place : AreaNames.find(text, banglaScript)) {
             // the words of the same clause: up to a comma or full stop on both sides
             int from = Math.max(Math.max(text.lastIndexOf(',', place.start()), text.lastIndexOf('।', place.start())),
                     text.lastIndexOf('.', place.start()));
@@ -291,35 +316,6 @@ final class VoiceFacts {
             if (at >= 0 && at < end) end = at;
         }
         return end;
-    }
-
-    private static List<Place> places() {
-        String[][] rows = {
-                {"Tongi", "টঙ্গী", "tongi", "টঙ্গী", "টঙ্গি"}, {"Gazipur", "গাজীপুর", "gazipur", "গাজীপুর"},
-                {"Board Bazar", "বোর্ড বাজার", "board bazar", "বোর্ড বাজার"}, {"Uttara", "উত্তরা", "uttara", "উত্তরা"},
-                {"Mirpur", "মিরপুর", "mirpur", "মিরপুর"}, {"Dhanmondi", "ধানমন্ডি", "dhanmondi", "ধানমন্ডি"},
-                {"Mohakhali", "মহাখালী", "mohakhali", "মহাখালী"}, {"Gulshan", "গুলশান", "gulshan", "গুলশান"},
-                {"Banani", "বনানী", "banani", "বনানী"}, {"Badda", "বাড্ডা", "badda", "বাড্ডা"},
-                {"Motijheel", "মতিঝিল", "motijheel", "মতিঝিল"}, {"Farmgate", "ফার্মগেট", "farmgate", "ফার্মগেট"},
-                {"Tejgaon", "তেজগাঁও", "tejgaon", "তেজগাঁও"}, {"Mohammadpur", "মোহাম্মদপুর", "mohammadpur", "মোহাম্মদপুর"},
-                {"Jatrabari", "যাত্রাবাড়ী", "jatrabari", "যাত্রাবাড়ী"}, {"Khilgaon", "খিলগাঁও", "khilgaon", "খিলগাঁও"},
-                {"Rampura", "রামপুরা", "rampura", "রামপুরা"}, {"Savar", "সাভার", "savar", "সাভার"},
-                {"Ashulia", "আশুলিয়া", "ashulia", "আশুলিয়া"}, {"Keraniganj", "কেরানীগঞ্জ", "keraniganj", "কেরানীগঞ্জ"},
-                {"Narayanganj", "নারায়ণগঞ্জ", "narayanganj", "নারায়ণগঞ্জ"}, {"Old Dhaka", "পুরান ঢাকা", "old dhaka", "puran dhaka", "পুরান ঢাকা"},
-                {"Dhaka", "ঢাকা", "dhaka", "ঢাকা"}, {"Chattogram", "চট্টগ্রাম", "chattogram", "chittagong", "চট্টগ্রাম"},
-                {"Sylhet", "সিলেট", "sylhet", "সিলেট"}, {"Rajshahi", "রাজশাহী", "rajshahi", "রাজশাহী"},
-                {"Khulna", "খুলনা", "khulna", "খুলনা"}, {"Cumilla", "কুমিল্লা", "cumilla", "comilla", "কুমিল্লা"},
-                {"Bogura", "বগুড়া", "bogura", "bogra", "বগুড়া"},
-        };
-        List<Place> places = new ArrayList<>();
-        for (String[] row : rows) {
-            List<String> names = List.of(row).subList(2, row.length).stream()
-                    .map(name -> Normalizer.normalize(name, Normalizer.Form.NFC)).toList();
-            places.add(new Place(row[0], Normalizer.normalize(row[1], Normalizer.Form.NFC), names));
-        }
-        // a longer name first, so "old dhaka" wins over "dhaka" and "board bazar" is one place
-        places.sort((a, b) -> Integer.compare(b.names().getFirst().length(), a.names().getFirst().length()));
-        return places;
     }
 
     // ---------------------------------------------------------------- occupations and skills

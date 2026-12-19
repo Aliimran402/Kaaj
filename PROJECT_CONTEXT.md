@@ -3,7 +3,8 @@
 Kaaj is a Bangla-first web app that connects job seekers in Bangladesh, mainly blue-collar workers, with verified
 employers and jobs nearby. CSE471, Group 08: Member-1 Md. Imran Ali, Member-2 Shafin Ahmed, Member-3 Ahsan Habib.
 
-**14 December 2026 · `main` · merge commit `1579bf4`.** All 12 web features are implemented.
+**19 December 2026 · Working tree based on `7f9bc36`.** All 12 original course features are implemented.
+The [December updates](#december-updates) cover discovery, sign-up, business reviews, private offer checks and two new assistants.
 PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
 merged the audit fixes, private certificate workflow, employer profile review and startup scripts into `main`.
 
@@ -40,14 +41,40 @@ The original 12 features reached `main` by PR #12. The descriptions below includ
 Job seekers can submit private vocational or training certificates. Government document retrieval and verification,
 including BRTA driving licence checks, are outside the project scope.
 
+## December updates
+
+These additions keep the original course feature IDs. See the [implementation notes](requirement.md#december-feature-log)
+for endpoints, limits and test coverage.
+
+| Date in 2026 | Change on `main` | What users can do |
+| --- | --- | --- |
+| 16 December | [PR #15](https://github.com/Aliimran402/Kaaj/pull/15) · `6ab70b6` | Search from home and pick a map point by touch or keyboard. Employers see up to four recent posts with applicant links. Admins see counts for pending businesses, certificates and moderation cases. |
+| 16 December | `5852a10` · `6a3d346` | Filter **Latest jobs** by job type, open a public business profile, read [worker reviews](README.md#business-reviews) and switch the animated **How Kaaj works** guide between job seekers and employers. |
+| 16 December | `a87ec62` · `ec1b16a` | Login and registration have new illustrations. The sign-up illustration follows the selected role. The logo animation on home, login and registration can be dismissed and respects reduced motion. |
+| 18 December | `7f9bc36` | Signed-in job seekers can [check an outside offer](README.md#check-an-outside-job-offer) using text or a screenshot, inspect the quoted warnings and clarify who pays a fee. |
+
+**Business reviews** extend the hiring flow. A worker marked `HIRED` can publish, edit or delete one
+review per business from **My applications**. The public page shows ratings separately from admin verification.
+It omits the reviewer's account details. When there are no reviews, the homepage shows labelled
+examples that never affect ratings.
+
+**Outside offers** extend the trust module. Screenshots stay in the browser. Kaaj checks the text the
+worker confirms, shows a risk assessment and suggests a next step. The check creates no moderation case.
+Gemini requires separate consent.
+
+**Conversational search and guided profiles** implement Imran's and Shafin's first versions in the
+[AI upgrade plan](AI_UPGRADE_PLAN.md). The [demo steps](DEMO.md#optional-december-demos) cover a
+Banglish search, changing just the distance and correcting a worker's experience in Bangla.
+
 ## What the code looks like now
 
 - **Backend:** Spring Boot 4.1 (Java 25) with Spring Modulith. Modules under `app.kaaj`: `identity` (accounts),
   `shared` (file storage, occupation and skill lists, errors, paging), `seeker` (M1-2), `credential` (M1-1),
-  `employer` (M1-3), `job` (M2-3), `application` (M2-2), `trust` (M3-6), `matching` (M2-1's search and saved jobs,
+  `employer` (M1-3), `job` (M2-3), `application` (M2-2), `review` (worker ratings and public business profiles),
+  `trust` (M3-6 and private offer checks), `matching` (M2-1's search and saved jobs,
   M3-1's "Jobs for you" and M3-2's ranked applicants) and `messaging` (M3-4: chat and notifications).
-  Other modules use only a module's top-level package; `ModularityTests` checks this. When an admin deletes an
-  account, each module removes its own rows by listening to `identity.AccountDeleted` (see
+  `ModularityTests` checks that modules use each other's top-level packages. Account deletion uses
+  `identity.AccountDeleted` listeners and database cascades (see
   [Admin account deletion](#admin-account-deletion)).
 - **Database:** PostgreSQL 18 with PostGIS, pg_trgm and pgvector, in Docker (`compose.yaml`, default port 5433). Flyway
   migrations include `V1__core`, `V110__seeker_document`, `V120__seeker_profile`, `V130__employer`, `V230__job`,
@@ -55,7 +82,8 @@ including BRTA driving licence checks, are outside the project scope.
   `V250__job_application` (M2-2), `V310__matching` (M3-1: the pgvector embeddings), `V320__application_interview`
   (M3-2), `V340__messages_and_notifications` (M3-4) and `V360__trust` (M3-6). PR #14 added
   `V111__seeker_document_upload_key`, `V131__employer_profile_review`, `V361__message_moderation`,
-  `V362__message_case_decisions` and `V370__private_certificates_and_profile_review`. Spring Modulith stores
+  `V362__message_case_decisions` and `V370__private_certificates_and_profile_review`.
+  `V380__business_reviews` adds worker ratings and comments. Spring Modulith stores
   events for listeners that run after commit in its own `event_publication` table.
 - **Web:** `web/`, with React 19, TypeScript, Vite, Tailwind, TanStack Query and i18next (Bangla by default, and English).
   Each feature is a folder under `web/src/features/`.
@@ -68,7 +96,8 @@ including BRTA driving licence checks, are outside the project scope.
   - `/employer/profile`, and `/employer/jobs` (list, new post, a post, edit);
   - `/admin/verification` (employers), `/admin/documents` (job seekers' documents) and `/admin/users` (delete,
     suspend, reactivate, change role);
-  - job search `/jobs` and the public job page `/jobs/:id` (open to everyone), and `/seeker/saved-jobs`;
+  - public job search `/jobs`, job details `/jobs/:id` and business reviews `/businesses/:id`,
+  - saved jobs `/seeker/saved-jobs` and private offer checks `/seeker/offer-check` for job seekers,
   - "Jobs for you" on the home page `/` for job seekers, and `/seeker/applications`;
   - `/employer/jobs/:id/applicants` (ranked applicants) and the moderation queue `/admin/cases`;
   - `/seeker/profile/voice`, `/messages`, `/messages/:id` and `/notifications` (M3-3, M3-4).
@@ -269,6 +298,10 @@ Done:
     home pin, lowest pay per day or month (compared as monthly amounts), job type and shift.
   - **Sort:** newest, nearest or highest wage, with keyset paging for each order.
   - 60 searches a minute per person (or per network address for guests).
+- **Conversational search, 19 December** — `POST /api/v1/jobs/interpret` returns one edit. The browser
+  asks for missing details before applying it through the existing search. The area filter matches
+  names in job posts. The distance filter needs a real point. The guaranteed minimum checks the
+  lower end of a pay range. The ordinary pay target checks the upper end. Gemini is optional per message.
 - **Saved jobs** for job seekers: save or remove with one tap, at most 200. Closed and paused posts stay in the list,
   marked.
 - **Pages:**
@@ -419,7 +452,12 @@ Done:
   Without a key, or if the AI fails or takes over 40 seconds, the rules alone read the words.
 - **Review:** every field that was heard sits next to the current value, with a tick to keep it. "Fill my profile
   form" puts the kept values into M1-2's edit form, and only Save saves.
-- Linked from the profile page, the empty profile and the edit page. 10 voice notes a day per job seeker.
+- **Guided profile, 19 December** — **Guide me step by step** starts with saved details and asks for
+  missing ones in Bangla or English. A temporary draft supports several facts per answer, corrections
+  and skipped questions. The worker must tick phone, pay and replacements before applying them.
+  Editing a transcript omits the recording. The single-note flow remains available.
+- Linked from the profile page, the empty profile and the edit page. The 10 daily readings per seeker
+  include guided Gemini calls. Guided text continues under the local rules up to 50 turns a day.
 - API `GET /api/v1/seeker/voice-profile/settings` and `POST /api/v1/seeker/voice-profile`. No migration.
 - **Different from the spec:** no Whisper on Groq (the team has no Groq key; the browser and Gemini write the words
   down). The recording is never stored, which is stronger than "deleted after 30 days".
@@ -471,7 +509,9 @@ Done:
   flag fee requests, contacts, unfair requirements and very long days.
 - "Use this draft" fills the M2-3 form for the employer to check. 20 drafts a day per employer.
 
-The assistant also helps finish saved drafts. `JobDraftEvalTests` preserved all 93 checked facts from
+The assistant also helps finish saved drafts. Its template now recognizes Baridhara in both languages
+and standalone monthly wages such as “20,000 a month” without a currency marker.
+`JobDraftEvalTests` preserved all 93 checked facts from
 15 prompts and invented no wages.
 
 ### M3-6 Scam screening and moderation
@@ -544,6 +584,18 @@ Changes by member in PR #14
 
 ## Verification results
 
+| Date in 2026 | Scope | Recorded result |
+| --- | --- | --- |
+| 19 December · `7f9bc36` | Full Vitest suite | 301 passed across 57 files |
+| 19 December · `7f9bc36` | Backend unit tests for job drafts, offer decisions and the Gemini adapter | 22 passed across three classes, using no live provider |
+| 18 December | [Outside offer evaluation](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026) | With rules frozen, 47 of 50 fictional scams and 0 of 50 ordinary offers were flagged. Three answers were inconclusive. The separate live run returned 12 of 12 expected outcomes. |
+
+The 19 December check listed [10 default Playwright scenarios and two opt-in tests](web/e2e/README.md).
+Docker was unavailable, so the database integration and browser suites were not rerun. The later
+offer replay used known transcripts and is reported separately from the fresh validation set.
+
+### Full run on 14 December
+
 The team recorded these results on 14 December 2026 at `a11c5b2`, before the PR #14 merge.
 Only Markdown files differ between that revision and merge commit `1579bf4`.
 The standard Maven run discovered 335 tests. It ran 330 and skipped the five opt-in evaluations,
@@ -578,8 +630,10 @@ the fictional evaluation sets. Real input quality and model responses can vary.
 | M3-5 · `JobDraftEvalTests` | 15 prompts | 15/15 answered, 93/93 facts correct, zero invented wages |
 | M3-6 · `ScamReviewEvalTests` | 12 scams and 12 legitimate posts | 24/24 answered. Rules and Gemini flagged 12/12 scams, including 7/7 missed by rules alone. No legitimate posts were held |
 
-To repeat the live run, start Docker, set `GEMINI_API_KEY` privately in the root `.env` and run this
-from the repository root in PowerShell. It sends the sample inputs to Gemini and consumes API quota.
+To run all six current evaluations, including `OfferCheckEvalTests` added on 18 December, start Docker,
+set `GEMINI_API_KEY` privately in the root `.env` and run this from the repository root in PowerShell.
+It sends fictional inputs to Gemini and consumes API quota. See the [offer evaluation guide](web/e2e/README.md#job-offer-evaluation)
+to run that suite separately.
 
 ```powershell
 .\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"
@@ -596,7 +650,7 @@ from the repository root in PowerShell. It sends the sample inputs to Gemini and
 ### Optional follow-up
 
 - For a deployed Google login, register the deployed callback and test sign-in at that origin.
-- Verify a complete launch on Linux and macOS. Add browser automation for chat and moderation.
+- Verify a complete launch on Linux and macOS.
 - Before scaling beyond one server, share live updates, rate limits and cached rankings across instances.
 - Android is outside the current web submission.
 

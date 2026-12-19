@@ -6,13 +6,15 @@ The web app opens in Bangla and also supports English.
 
 ## Project status
 
-**All 12 web features are on `main`.** [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) merged on
-14 December 2026 at `1579bf4`. It updated private certificate and employer reviews, added moderation
-tools and introduced the Windows, macOS and Linux launchers.
+**19 December 2026 · Working tree based on `7f9bc36`.** All 12 original course features are implemented.
+The [December updates](PROJECT_CONTEXT.md#december-updates) added public [business reviews](#business-reviews)
+after a hire and a private way to [check an outside job offer](#check-an-outside-job-offer).
+The [two new assistants](#find-jobs-and-build-a-profile) support follow-up searches and guided profile answers.
+Guests can search from the homepage, filter **Latest jobs** by job type and explore **How Kaaj works**
+as a worker or employer. **Hiring? Post a job** opens registration with Employer selected.
 
-- **Recorded checks on 14 December** — 330 backend tests, 268 frontend tests, 18 startup and job generator
-  tests and 5 Edge browser tests passed. All 5 live Gemini evaluations passed separately.
-  See [results and test conditions](PROJECT_CONTEXT.md#verification-results).
+- **Checks on 19 December** — all 301 frontend tests and 22 selected backend unit tests passed.
+  See [results by date](PROJECT_CONTEXT.md#verification-results) for coverage and earlier full runs.
 - **Before submission** — rehearse the [15-minute demo](DEMO.md) with a live microphone and separate user
   sessions, then finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work).
 
@@ -73,8 +75,9 @@ Keep `.env` out of Git. See [`.env.example`](.env.example) for the available set
 - **First admin** — set `KAAJ_ADMIN_EMAIL` and `KAAJ_ADMIN_PASSWORD` to your own values. Use at least
   eight characters for the password. At startup, Kaaj creates the account only if no admin exists.
   Changing these settings later leaves the existing account unchanged.
-- **Live AI** — set `GEMINI_API_KEY` to enable Gemini. Without a key, admins review certificates and
-  the app uses rules or templates for other features. See the [live evaluation guide](PROJECT_CONTEXT.md#live-gemini-evaluations).
+- **Live AI** — set `GEMINI_API_KEY` to enable Gemini. The [outside offer checker](#check-an-outside-job-offer)
+  also requires a separate server setting and the worker's consent. Without a key, admins review certificates
+  and other features use rules or templates. See the [live evaluation guide](PROJECT_CONTEXT.md#live-gemini-evaluations).
 
 Restart the backend after changing these settings. Rerunning the launcher alone can reuse the running backend.
 
@@ -83,6 +86,29 @@ The launcher remembers available ports in `target/generator-ports.json`. To pin 
 `KAAJ_DB_PORT`, `KAAJ_BACKEND_PORT` or `KAAJ_FRONTEND_PORT` in the shell or `.env`.
 Shell values take precedence. See `target/generator-backend.log` and `target/generator-frontend.log`
 for startup details.
+
+## Find jobs and build a profile
+
+On `/jobs`, choose **Describe the job you want**. Try “Mirpur e diner shift e driver er kaj chai.
+Mashe kom pokkhe 20 hajar taka.” Then send “৫ কিলোমিটারের মধ্যে দেখাও।” Choose a starting
+point on the map and select **Show results**. Send “3 km” to narrow the radius. Use **Filters**
+to edit the area, shift, job type or pay. A guaranteed minimum checks the lowest advertised wage.
+A regular target checks the highest. **Start over** clears the search.
+
+Guests use local rules. When Gemini is configured, a signed-in job seeker can choose to send a
+message for interpretation. Keep personal details out of searches. Only the confirmed filters
+appear in the shareable URL. The ordinary keyword box remains available.
+
+Sign in as a job seeker and open **Fill by voice → Guide me step by step** at `/seeker/profile/voice`.
+Choose Bangla or English, use **Read aloud** where available and speak or type an answer.
+Try the [three Bangla replies](AI_UPGRADE_PLAN.md#2-interactive-voice-profile-assistant).
+Skip a question or choose a detail to change. **Review answers** compares the draft with saved
+values. Tick pay, mobile number and any replacements you approve. **Fill my profile form** opens
+the editor. Only **Save** writes the profile.
+
+Browser speech recognition can use an external service. When configured, Gemini can receive the
+answer and recording. Editing the words sends only the text. Kaaj stores no recording. Use
+fictional details for a demo.
 
 ## Check an outside job offer
 
@@ -129,9 +155,9 @@ The profile shows when the business joined Kaaj, whether an admin verified it, u
 openings, and worker ratings. Admin verification and worker ratings are independent.
 
 After a hire, the worker can open **My applications** and choose **Review this business**. Kaaj checks
-the hire on the server and allows one rating and comment per worker and business. The worker can
-edit or delete it. Reviews are public and omit the author's account details. Avoid personal details
-in the comment itself.
+the hire on the server and allows one review per worker and business. Choose one to five stars and
+write a comment of 10–600 characters. The worker can edit or delete it. Reviews are public and omit
+the author's account details. Avoid personal details in the comment itself.
 
 Flyway migration `V380` stores reviews. The homepage slider shows up to six recently updated reviews.
 When there are none, it displays labelled examples for fictional businesses. These examples exist

@@ -118,6 +118,7 @@ export function FilterSheet({ filters, startOnMap, home, isSeeker, onApply, onCl
       ...draft,
       point,
       wageMin: wage,
+      guaranteed: wage != null && draft.guaranteed,
       // Nearest first needs a place to measure from.
       sort: draft.sort === 'NEAREST' && !origin ? 'NEWEST' : draft.sort,
     });
@@ -164,6 +165,13 @@ export function FilterSheet({ filters, startOnMap, home, isSeeker, onApply, onCl
                 </option>
               ))}
             </SelectField>
+
+            <TextField
+              label={t('conversation.area')}
+              maxLength={120}
+              value={draft.area}
+              onChange={(event) => set({ area: event.target.value })}
+            />
 
             <fieldset ref={distance} tabIndex={-1} className="space-y-3 focus:outline-none">
               <legend className="text-sm font-semibold text-ink">{t('jobSearch.filters.distance')}</legend>
@@ -261,7 +269,16 @@ export function FilterSheet({ filters, startOnMap, home, isSeeker, onApply, onCl
                   ))}
                 </SelectField>
               </div>
-              <p className="mt-1.5 text-sm text-muted">{t('jobSearch.filters.payHint')}</p>
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-brand"
+                  checked={draft.guaranteed}
+                  onChange={(event) => set({ guaranteed: event.target.checked })}
+                />
+                {t('conversation.guarantee')}
+              </label>
+              <p className="text-sm text-muted">{t(draft.guaranteed ? 'conversation.guaranteeHint' : 'jobSearch.filters.payHint')}</p>
             </fieldset>
 
             <ChoiceGroup

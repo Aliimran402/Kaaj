@@ -41,6 +41,7 @@ class SecurityConfig {
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/employer/**").hasRole("EMPLOYER")
                 .requestMatchers("/api/v1/seeker/**").hasRole("SEEKER")
+                .requestMatchers(HttpMethod.POST, "/api/v1/jobs/interpret").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/jobs/**", "/api/v1/taxonomy/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/reviews", "/api/v1/reviews/latest").permitAll()
                 .requestMatchers("/api/**").authenticated()

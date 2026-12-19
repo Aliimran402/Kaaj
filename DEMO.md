@@ -4,9 +4,9 @@ One story through all 12 features, about 15 minutes. Karim runs a transport busi
 Rahim drives a pickup and lives nearby. Jamal is a cook in Sylhet, a poor fit. An admin keeps everyone safe. Each step
 names its feature, what to click, and what to point out.
 
-Use `main` for the demo. It includes all 12 web features and the [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
-changes merged on 14 December 2026. Time a rehearsal on the presentation machine, including the microphone,
-chat and admin actions.
+Use `main` for the demo. The ten steps cover the 12 original course features.
+The [December additions](#optional-december-demos) cover guided profiles, conversational search, private offer checks and reviews after a hire.
+Time a rehearsal on the presentation machine, including the microphone, chat and admin actions.
 
 ## Prepare for the rehearsal
 
@@ -36,7 +36,8 @@ chat and admin actions.
 
 ### 1. Sign-up and Bangla first (Module 1)
 
-- Rahim opens Kaaj. It is in Bangla by default; switch to English and back.
+- Rahim opens Kaaj in Bangla. Switch to English, show the worker and employer paths in **How Kaaj works**,
+  then switch back. If time permits, filter **Latest jobs** by job type and open the full results.
 - **Sign-up** — Rahim creates a job seeker account and enters the six-digit code. Kaaj signs him in automatically.
 
 ### 2. Profile by voice (M3-3, M1-2)
@@ -104,13 +105,63 @@ chat and admin actions.
 Sign Karim in again and close the post. Open it from Rahim's applications or saved jobs.
 Show the closed notice and confirm that applications are unavailable.
 
+## Optional December demos
+
+### Build a profile one question at a time
+
+Use a fictional job seeker with a blank profile. Open **Fill by voice → Guide me step by step**.
+Choose Bangla and try **Read aloud** if available. Answer with the worker's three lines in
+[Shafin's example](AI_UPGRADE_PLAN.md#2-interactive-voice-profile-assistant). Try typing after
+denying microphone access. In **Review answers**, check six years, day shift and Mirpur as the
+preferred area. The home field should still be empty. Tick the monthly Tk 20,000–25,000 range
+and open the form. Leave without saving, then reopen the profile to confirm nothing changed.
+
+### Change only the distance
+
+Open **Find jobs → Describe the job you want**. Enter “Mirpur e diner shift e driver er kaj chai.
+Mashe kom pokkhe 20 hajar taka.” A listing starting at Tk 16,000 should be excluded even if it pays
+up to Tk 22,000. Send “৫ কিলোমিটারের মধ্যে দেখাও।” Pin a point in Mirpur and choose **Show results**.
+Enter “3 km” and verify that all the other filters stay in place. If no posts qualify, remove pay
+by typing “বেতন বাদ দিন” and open a matching live post when available.
+
+### Check a job offer from outside Kaaj
+
+In Rahim's session, open **Check a job offer**. Leave the Gemini option off. Select **Paste text**
+and use this fictional message, or take a screenshot of it, choose **Screenshot** and select **Read text**.
+Check that the amount reads ২,৫০০ before submitting.
+
+> মিরপুরে প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ২,৫০০ টাকা। আজই নিশ্চিত করুন।
+
+1. Select **Check offer**. Point out **More information needed** and the question about who pays.
+2. Choose **Yes, I have to pay first**. The result changes to **High risk**. Show the quoted text
+   and Rahim's answer separately.
+3. Select **Edit offer → Check offer → No, the employer covers it**. The payment warning clears.
+   **Check carefully** remains because the message presses Rahim to decide today. This private check
+   files no report about the sender.
+
+### Review a business after a hire
+
+Use a separate fictional hire or insert this step after the message removal in step 9, before suspension.
+
+1. In **Applicants**, Karim opens Rahim's application and selects **Hire**.
+2. Rahim follows **My applications → Hired → Review this business**. On the business page, choose
+   **Review this business**, select four stars, enter “The shift matched the advertised hours.”
+   and choose **Publish review**.
+3. Open the business page in a signed-out window. Show the rating and comment without the worker's
+   account details. Point out the separate admin verification badge. Rahim can edit or delete his review.
+
 ## Close with the tests
 
-The [14 December 2026 checks](PROJECT_CONTEXT.md#verification-results) recorded 330 passing backend tests,
-268 frontend tests, 18 startup and generator tests and [5 browser tests in Edge](web/e2e/README.md).
-`ModuleThreeFlowTests` exercises the cross-module API flow. Playwright runs without Gemini.
+On 19 December, all 301 frontend tests and 22 selected backend unit tests passed.
+For the private checker, the [18 December validation](AI_UPGRADE_PLAN.md#evaluation-results-on-18-december-2026)
+flagged 47 of 50 fictional scams and none of 50 ordinary offers. Three results were inconclusive.
+The later replay used the same transcripts.
 
-Use these figures from the separate live Gemini run with fictional samples.
+The [14 December full run](PROJECT_CONTEXT.md#full-run-on-14-december) recorded 330 passing backend tests,
+268 frontend tests, 18 startup and generator tests and five Edge tests. The [current browser suite](web/e2e/README.md)
+also covers chat, moderation, mobile search, employer registration and screenshot reading.
+
+Use these figures from the separate live Gemini evaluations with fictional samples.
 
 | Feature | Result to show |
 | --- | --- |
@@ -119,6 +170,7 @@ Use these figures from the separate live Gemini run with fictional samples.
 | Voice profile | 63/63 facts from 10 text transcripts |
 | Job drafts | 93/93 facts from 15 prompts, no invented wages |
 | Scam screening | Rules and Gemini flagged 12/12 scams and held 0/12 legitimate posts |
+| Outside offer checks (18 December) | The combined checker returned 12/12 expected decisions with 12 live Gemini answers |
 
 See [test conditions and rerun instructions](PROJECT_CONTEXT.md#live-gemini-evaluations). These scores
 apply to the samples used in this run.

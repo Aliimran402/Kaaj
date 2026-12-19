@@ -15,17 +15,21 @@ export function VoiceReview({
   result,
   profile,
   onRetry,
+  guided = false,
 }: {
   result: VoiceResult;
   profile: SeekerProfile | null;
   onRetry: () => void;
+  guided?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'bn';
   const navigate = useNavigate();
   const valueText = useVoiceValueText();
   const heard = VOICE_FIELDS.filter((field) => result.heard.includes(field));
-  const [selected, setSelected] = useState<VoiceField[]>(heard);
+  const [selected, setSelected] = useState<VoiceField[]>(() => guided
+    ? heard.filter((field) => field !== 'phone' && field !== 'expectedWage' && !valueText(field, profile))
+    : heard);
   const listFormat = new Intl.ListFormat(language === 'en' ? 'en' : 'bn', { type: 'conjunction' });
 
   function toggle(field: VoiceField) {
@@ -57,7 +61,7 @@ export function VoiceReview({
           </Alert>
         ) : (
           <>
-            <p className="text-sm text-muted">{t('voiceProfile.review.choose')}</p>
+            <p className="text-sm text-muted">{t(guided ? 'guide.confirm' : 'voiceProfile.review.choose')}</p>
             <ul className="divide-y divide-line border-y border-line">
               {heard.map((field) => {
                 const now = valueText(field, profile);
@@ -107,7 +111,7 @@ export function VoiceReview({
           </Button>
           <Button variant="secondary" size="lg" onClick={onRetry}>
             <RotateCcw aria-hidden className="size-4" />
-            {t('voiceProfile.review.retry')}
+            {t(guided ? 'guide.back' : 'voiceProfile.review.retry')}
           </Button>
         </div>
         <p className="text-xs text-muted">{t('voiceProfile.review.hint')}</p>
