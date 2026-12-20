@@ -1,15 +1,15 @@
-import { ArrowLeft, Keyboard, Mic, ShieldCheck, Square } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, MessagesSquare, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Alert, Button, Card, Container, ErrorAlert, PageBanner, Spinner, TextAreaField } from '../../components/ui';
-import { formatNumber } from '../../lib/format';
+import { Button, Card, Container, ErrorAlert, PageBanner, SelectField, Spinner } from '../../components/ui';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { useSeekerProfile } from '../seeker-profile/api';
-import { useReadVoice, useVoiceSettings } from './api';
-import { useVoiceRecorder } from './recorder';
+import { useVoiceSettings } from './api';
+import { QUESTIONS, useInterview, type Question } from './interview';
+import type { VoiceResult } from './types';
+import { VoiceInput } from './VoiceInput';
 import { VoiceReview } from './VoiceReview';
-import { toWav } from './wav';
 
 const TIPS = ['name', 'work', 'years', 'area', 'wage', 'shift', 'education'] as const;
 
@@ -24,41 +24,27 @@ export function VoiceProfilePage() {
   const settings = useVoiceSettings();
   const profile = useSeekerProfile();
   const [language, setLanguage] = useState<'bn' | 'en'>(i18n.resolvedLanguage === 'en' ? 'en' : 'bn');
-  const maxSeconds = settings.data?.maxSeconds ?? 90;
-  const recorder = useVoiceRecorder(language, maxSeconds);
-  const read = useReadVoice();
-  // The words follow what was heard until the job seeker edits them (null: not edited)
-  const [edited, setEdited] = useState<string | null>(null);
-  const words = edited ?? (recorder.state === 'done' ? recorder.transcript : '');
-  const [typing, setTyping] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-
-  async function submit() {
-    if (read.isPending || preparing) return;
-    let audio: Blob | null = null;
-    if (settings.data?.aiEnabled && recorder.audio) {
-      setPreparing(true);
-      audio = await toWav(recorder.audio).catch(() => null); // the words alone still work
-      setPreparing(false);
-    }
-    read.mutate({ audio, transcript: words, language });
-  }
-
-  function retry() {
-    read.reset();
-    recorder.reset();
-    setEdited(null);
-    setTyping(false);
-  }
+  const [guided, setGuided] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<VoiceResult | null>(null);
+  const interview = useInterview(profile.data ?? null);
+  const { draft, question, valueText } = interview;
+  const review = guided ? interview.review && draft : note;
 
   if (settings.isPending || profile.isPending) return <Spinner />;
-  const recording = recorder.state === 'recording';
-  const showWords = recorder.state === 'done' || typing || recorder.state === 'denied' || recorder.state === 'unsupported';
-  const canSend = words.trim().length > 0 || (settings.data?.aiEnabled === true && recorder.audio != null);
+  if (profile.isError) {
+    return (
+      <Container className="py-6">
+        <ErrorAlert error={profile.error}>
+          <Button onClick={() => void profile.refetch()}>{t('common.tryAgain')}</Button>
+        </ErrorAlert>
+      </Container>
+    );
+  }
 
   return (
     <>
-      <PageBanner title={t('voiceProfile.title')} subtitle={t('voiceProfile.subtitle')}>
+      <PageBanner title={t('voiceProfile.title')} subtitle={t(guided ? 'guide.subtitle' : 'voiceProfile.subtitle')}>
         <Link
           to={profile.data ? '/seeker/profile' : '/seeker/profile/edit'}
           className="focus-ring mt-3 inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-brand"
@@ -68,11 +54,21 @@ export function VoiceProfilePage() {
         </Link>
       </PageBanner>
       <Container className="workspace lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {read.data ? (
-          <VoiceReview result={read.data} profile={profile.data ?? null} onRetry={retry} />
+        {review ? (
+          <VoiceReview
+            result={review}
+            guided={guided}
+            profile={profile.data}
+            onRetry={() => guided ? interview.setReview(false) : setNote(null)}
+          />
         ) : (
-          <Card className="space-y-5">
-            <fieldset disabled={recording}>
+          <Card className={guided ? 'min-w-0 space-y-4' : 'min-w-0 space-y-5'}>
+            {!guided && (
+              <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => setGuided(true)}>
+                <MessagesSquare aria-hidden className="size-4" />{t('guide.start')}
+              </Button>
+            )}
+            <fieldset disabled={busy}>
               <legend className="mb-2 text-sm font-semibold text-ink">{t('voiceProfile.language.label')}</legend>
               <div className="flex flex-wrap gap-2">
                 {(['bn', 'en'] as const).map((code) => (
@@ -91,98 +87,79 @@ export function VoiceProfilePage() {
                 ))}
               </div>
             </fieldset>
-
-            {/* The big button */}
-            {recorder.state !== 'unsupported' && (
-              <div className="flex flex-col items-center gap-3 py-4 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (recording) {
-                      recorder.stop();
-                    } else {
-                      setEdited(null);
-                      void recorder.start();
-                    }
-                  }}
-                  aria-label={recording ? t('voiceProfile.stop') : recorder.state === 'done' ? t('voiceProfile.again') : t('voiceProfile.record')}
-                  className={`focus-ring grid size-24 place-items-center rounded-full text-white motion-safe:transition-colors ${
-                    recording ? 'bg-danger hover:brightness-95' : 'bg-brand hover:bg-brand-hover'
-                  }`}
-                >
-                  {recording ? <Square aria-hidden className="size-9" /> : <Mic aria-hidden className="size-10" />}
-                </button>
-                <p className="font-semibold text-ink" aria-live="polite">
-                  {recording
-                    ? t('voiceProfile.recording')
-                    : recorder.state === 'done'
-                      ? t('voiceProfile.again')
-                      : t('voiceProfile.record')}
-                </p>
-                <p className="text-sm text-muted tabular-nums">
-                  {t('voiceProfile.timer', { elapsed: clock(recorder.seconds, i18n.resolvedLanguage ?? 'bn'), max: clock(maxSeconds, i18n.resolvedLanguage ?? 'bn') })}
-                </p>
-                <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-brand-soft" aria-hidden>
-                  <div className="h-full bg-brand motion-safe:transition-[width]" style={{ width: `${(recorder.seconds / maxSeconds) * 100}%` }} />
-                </div>
-              </div>
-            )}
-
-            {recorder.state === 'denied' && <Alert tone="warning">{t('voiceProfile.denied')}</Alert>}
-            {recorder.state === 'unsupported' && <Alert tone="warning">{t('voiceProfile.unsupported')}</Alert>}
-            {!recorder.speechSupported && recorder.state !== 'unsupported' && !settings.data?.aiEnabled && (
-              <Alert tone="info">{t('voiceProfile.noSpeech')}</Alert>
-            )}
-
-            {recording && recorder.speechSupported && (
-              <div className="rounded-xl border border-line bg-page p-3" aria-live="polite">
-                <p className="text-xs font-semibold text-muted">{t('voiceProfile.liveWords')}</p>
-                <p className="mt-1 min-h-12 text-ink">{recorder.transcript || t('voiceProfile.listening')}</p>
-              </div>
-            )}
-
-            {recorder.state === 'done' && recorder.audio && <Playback recording={recorder.audio} />}
-
-            {showWords ? (
-              <TextAreaField
-                label={t('voiceProfile.wordsLabel')}
-                rows={5}
-                maxLength={3000}
-                placeholder={t(`voiceProfile.example.${language}`)}
-                value={words}
-                onChange={(event) => setEdited(event.target.value)}
-              />
+            {guided && !question ? (
+              <p role="status" className="font-semibold text-ink">{t('guide.ready')}</p>
             ) : (
-              !recording && (
-                <Button variant="secondary" className="w-full" onClick={() => setTyping(true)}>
-                  <Keyboard aria-hidden className="size-4" />
-                  {t('voiceProfile.typeInstead')}
-                </Button>
-              )
+              <VoiceInput
+                key={guided ? question : 'note'}
+                settings={settings.data}
+                language={language}
+                question={guided ? question : undefined}
+                onResult={guided ? interview.accept : setNote}
+                onBusy={setBusy}
+              />
             )}
-
-            <ErrorAlert error={read.error} />
-            {showWords && (
-              <Button size="lg" className="w-full sm:w-auto" disabled={!canSend} loading={read.isPending || preparing} onClick={() => void submit()}>
-                {read.isPending || preparing ? t('voiceProfile.reading') : t('voiceProfile.read')}
-              </Button>
+            {guided && (
+              <fieldset disabled={busy} className="space-y-4 border-t border-line pt-3">
+                <div className="flex flex-wrap gap-2">
+                  {question && <Button variant="ghost" onClick={interview.skip}>{t('guide.skip')}</Button>}
+                  {draft && (
+                    <Button variant="secondary" onClick={() => interview.setReview(true)}>{t('guide.review')}</Button>
+                  )}
+                </div>
+                <SelectField
+                  label={t('guide.change')}
+                  value={interview.editing ?? ''}
+                  onChange={(e) => interview.setEditing((e.target.value || undefined) as Question | undefined)}
+                >
+                  <option value="">{t('guide.choose')}</option>
+                  {QUESTIONS.map((field) => {
+                    const current = valueText(field, draft?.fields) || valueText(field, profile.data);
+                    return (
+                      <option key={field} value={field}>
+                        {t(`voiceProfile.fieldNames.${field}`)}{current ? ` · ${current}` : ''}
+                      </option>
+                    );
+                  })}
+                </SelectField>
+                <Button variant="ghost" onClick={() => { interview.discard(); setGuided(false); }}>
+                  {t('guide.cancel')}
+                </Button>
+              </fieldset>
             )}
           </Card>
         )}
 
-        <aside className="space-y-4">
-          <Card className="space-y-3">
-            <h2 className="section-title">{t('voiceProfile.tips.title')}</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-              {TIPS.map((tip) => (
-                <li key={tip}>{t(`voiceProfile.tips.${tip}`)}</li>
-              ))}
-            </ul>
-            <p className="rounded-lg bg-brand-soft p-3 text-sm text-ink">
-              <span className="block text-xs font-semibold text-muted">{t('voiceProfile.exampleTitle')}</span>
-              {t(`voiceProfile.example.${language}`)}
-            </p>
-          </Card>
+        <aside className="min-w-0 space-y-4">
+          {guided && !review && (
+            <Card className="space-y-3">
+              <h2 className="section-title">{t('guide.draft')}</h2>
+              {draft ? (
+                <dl className="divide-y divide-line" aria-live="polite">
+                  {draft.heard.map((field) => (
+                    <div key={field} className="py-2">
+                      <dt className="text-sm text-muted">{t(`voiceProfile.fieldNames.${field}`)}</dt>
+                      <dd className="font-semibold break-words">{valueText(field, draft.fields)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : <p className="text-sm text-muted">{t('guide.empty')}</p>}
+            </Card>
+          )}
+          {!guided && (
+            <Card className="space-y-3">
+              <h2 className="section-title">{t('voiceProfile.tips.title')}</h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+                {TIPS.map((tip) => (
+                  <li key={tip}>{t(`voiceProfile.tips.${tip}`)}</li>
+                ))}
+              </ul>
+              <p className="rounded-lg bg-brand-soft p-3 text-sm text-ink">
+                <span className="block text-xs font-semibold text-muted">{t('voiceProfile.exampleTitle')}</span>
+                {t(`voiceProfile.example.${language}`)}
+              </p>
+            </Card>
+          )}
           <div className="px-2 py-1 text-sm text-muted">
             <p className="flex items-center gap-2 font-bold">
               <ShieldCheck aria-hidden className="size-5 text-brand" />
@@ -194,23 +171,4 @@ export function VoiceProfilePage() {
       </Container>
     </>
   );
-}
-
-/** The recording to listen to again; its address is released when it changes or the page closes. */
-function Playback({ recording }: { recording: Blob }) {
-  const { t } = useTranslation();
-  const url = useMemo(() => URL.createObjectURL(recording), [recording]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return (
-    <audio controls src={url} className="w-full" aria-label={t('voiceProfile.playback')}>
-      <track kind="captions" />
-    </audio>
-  );
-}
-
-/** 75 → "1:15", in Bangla digits in Bangla. */
-function clock(seconds: number, language: string): string {
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return `${formatNumber(minutes, language)}:${formatNumber(rest, language, { minimumIntegerDigits: 2 })}`;
 }

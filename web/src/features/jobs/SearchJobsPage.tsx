@@ -1,4 +1,4 @@
-import { ListFilter, MapPin, SearchX, X } from 'lucide-react';
+import { Keyboard, ListFilter, MapPin, MessagesSquare, SearchX, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -9,6 +9,7 @@ import { useCurrentUser } from '../auth/api';
 import { useJobText } from '../employer-jobs/jobText';
 import { useOccupationName } from '../seeker-profile/api';
 import { useHomeArea, useJobSearch } from './api';
+import { ConversationSearch } from './ConversationSearch';
 import { FilterSheet } from './FilterSheet';
 import {
   countFilters,
@@ -41,6 +42,7 @@ export function SearchJobsPage() {
   const jobText = useJobText();
   const chips = useFilterChips(filters, home);
   const [sheet, setSheet] = useState<'filters' | 'map' | null>(null);
+  const [conversing, setConversing] = useState(false);
   const more = useRef<HTMLDivElement>(null);
 
   const pages = search.data?.pages ?? [];
@@ -61,8 +63,22 @@ export function SearchJobsPage() {
 
   return (
     <>
-      <PageBanner title={t('jobSearch.title')} subtitle={t('jobSearch.subtitle')}>
-        <JobSearchForm value={filters.q} onSearch={(q) => apply({ ...filters, q })} />
+      <PageBanner title={t('jobSearch.title')} subtitle={t(conversing ? 'conversation.subtitle' : 'jobSearch.subtitle')}>
+        {conversing ? (
+          <ConversationSearch
+            key={params.toString()}
+            filters={filters}
+            isSeeker={user?.role === 'SEEKER'}
+            home={home}
+            onApply={apply}
+          />
+        ) : (
+          <JobSearchForm value={filters.q} onSearch={(q) => apply({ ...filters, q })} />
+        )}
+        <Button variant="ghost" className="mt-1 px-1" onClick={() => setConversing(!conversing)}>
+          {conversing ? <Keyboard aria-hidden className="size-4" /> : <MessagesSquare aria-hidden className="size-4" />}
+          {t(conversing ? 'conversation.keyword' : 'conversation.open')}
+        </Button>
       </PageBanner>
 
       <Container className="space-y-3 py-4 sm:py-6">
@@ -110,7 +126,7 @@ export function SearchJobsPage() {
         {chips.length > 0 && (
           <ul aria-label={t('jobSearch.filters.active')} className="flex flex-wrap items-center gap-2">
             {chips.map((chip) => (
-              <li key={chip.key}>
+              <li key={chip.key} className="max-w-full [overflow-wrap:anywhere]">
                 <button
                   type="button"
                   onClick={() => apply(chip.without)}
@@ -213,7 +229,7 @@ export function SearchJobsPage() {
   );
 }
 
-type Chip = { key: 'occupation' | 'radius' | 'point' | 'wage' | 'type' | 'shift'; label: string; without: JobFilters };
+type Chip = { key: 'occupation' | 'area' | 'radius' | 'point' | 'wage' | 'type' | 'shift'; label: string; without: JobFilters };
 
 /** The filters in use, each with the search it leaves when removed. */
 function useFilterChips(filters: JobFilters, home: HomeArea | null): Chip[] {
@@ -223,6 +239,9 @@ function useFilterChips(filters: JobFilters, home: HomeArea | null): Chip[] {
   const chips: Chip[] = [];
   if (filters.occupation) {
     chips.push({ key: 'occupation', label: occupationName(filters.occupation), without: { ...filters, occupation: null } });
+  }
+  if (filters.area) {
+    chips.push({ key: 'area', label: filters.area, without: { ...filters, area: '' } });
   }
   if (filters.radiusKm != null) {
     chips.push({ key: 'radius', label: searchText.within(filters.radiusKm), without: { ...filters, radiusKm: null } });
@@ -235,10 +254,11 @@ function useFilterChips(filters: JobFilters, home: HomeArea | null): Chip[] {
     chips.push({ key: 'point', label: t('jobSearch.filters.fromPlace'), without });
   }
   if (filters.wageMin != null) {
+    const pay = searchText.lowestPay(filters.wageMin, filters.wagePeriod);
     chips.push({
       key: 'wage',
-      label: searchText.lowestPay(filters.wageMin, filters.wagePeriod),
-      without: { ...filters, wageMin: null, wagePeriod: 'MONTHLY' },
+      label: filters.guaranteed ? t('conversation.minimum', { pay }) : pay,
+      without: { ...filters, wageMin: null, wagePeriod: 'MONTHLY', guaranteed: false },
     });
   }
   if (filters.jobType) {

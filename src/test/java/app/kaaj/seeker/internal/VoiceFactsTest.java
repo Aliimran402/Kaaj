@@ -17,9 +17,34 @@ import app.kaaj.seeker.WorkShift;
 import app.kaaj.shared.ApiException;
 import app.kaaj.shared.Taxonomy;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.converter.BeanOutputConverter;
+import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The voice profile's rules (no AI) and the checks on what is suggested. Plain Java: no database, no Spring. */
 class VoiceFactsTest {
+
+    @Test
+    void promptAndValidatorBothAllowUnspokenNumbersToBeNull() {
+        var mapper = JsonMapper.builder().build();
+        for (String schema : List.of(JsonSchemaGenerator.generateForType(VoiceReading.class),
+                new BeanOutputConverter<>(VoiceReading.class).getJsonSchema())) {
+            var fields = mapper.readTree(schema).get("properties");
+            for (String field : List.of("experienceYears", "expectedWageMin", "expectedWageMax")) {
+                assertThat(fields.get(field).get("type")).as(field)
+                        .isEqualTo(mapper.readTree("[\"integer\", \"null\"]"));
+            }
+        }
+    }
+
+    @Test
+    void onlyExplicitZeroExperienceIsHeard() {
+        for (String text : List.of("0", "০", "zero", "none", "No prior experience", "Less than one year",
+                "আমার অভিজ্ঞতা নেই", "শূন্য বছর", "experience nai")) {
+            assertThat(VoiceFacts.answer(text, TAXONOMY, false, "experienceYears").experienceYears()).as(text).isZero();
+        }
+        assertThat(VoiceFacts.answer("Mirpur 10", TAXONOMY, false, "experienceYears").experienceYears()).isNull();
+    }
 
     /** A few occupations; a word matches a name that contains it or that it contains ("ইলেকট্রিশিয়ানের"). */
     static final Taxonomy TAXONOMY = new Taxonomy() {

@@ -11,12 +11,14 @@ export type JobFilters = {
   q: string;
   /** A Taxonomy occupation code. */
   occupation: string | null;
+  area: string;
   /** A place chosen on the map. Without one, a job seeker's distances are from their home area (the server decides). */
   point: Point | null;
   radiusKm: number | null;
   /** The lowest pay, in taka per wagePeriod. */
   wageMin: number | null;
   wagePeriod: WagePeriod;
+  guaranteed: boolean;
   jobType: JobType | null;
   shift: Shift | null;
   sort: SearchSort;
@@ -25,10 +27,12 @@ export type JobFilters = {
 export const NO_FILTERS: JobFilters = {
   q: '',
   occupation: null,
+  area: '',
   point: null,
   radiusKm: null,
   wageMin: null,
   wagePeriod: 'MONTHLY',
+  guaranteed: false,
   jobType: null,
   shift: null,
   sort: 'NEWEST',
@@ -66,12 +70,15 @@ export function readFilters(params: URLSearchParams): JobFilters {
   const lat = coordinate(params.get('lat'), 90);
   const lng = coordinate(params.get('lng'), 180);
   const occupation = params.get('occupation');
+  const wageMin = wholeNumber(params.get('wageMin'), 1, MAX_WAGE);
   return {
     q: (params.get('q') ?? '').trim().slice(0, MAX_SEARCH_TEXT),
     occupation: occupation && OCCUPATION_CODE.test(occupation) ? occupation : null,
     point: lat != null && lng != null ? { lat, lng } : null,
     radiusKm: wholeNumber(params.get('radiusKm'), 1, MAX_RADIUS_KM),
-    wageMin: wholeNumber(params.get('wageMin'), 1, MAX_WAGE),
+    area: (params.get('area') ?? '').trim().slice(0, 120),
+    wageMin,
+    guaranteed: wageMin != null && params.get('guaranteed') === 'true',
     wagePeriod: oneOf(WAGE_PERIODS, params.get('wagePeriod')) ?? 'MONTHLY',
     jobType: oneOf(JOB_TYPES, params.get('type')),
     shift: oneOf(SHIFTS, params.get('shift')),
@@ -88,6 +95,7 @@ export function toSearchParams(filters: JobFilters): URLSearchParams {
   const q = filters.q.trim();
   if (q) params.set('q', q);
   if (filters.occupation) params.set('occupation', filters.occupation);
+  if (filters.area.trim()) params.set('area', filters.area.trim());
   if (filters.point) {
     params.set('lat', String(filters.point.lat));
     params.set('lng', String(filters.point.lng));
@@ -95,6 +103,7 @@ export function toSearchParams(filters: JobFilters): URLSearchParams {
   if (filters.radiusKm != null) params.set('radiusKm', String(filters.radiusKm));
   if (filters.wageMin != null) {
     params.set('wageMin', String(filters.wageMin));
+    if (filters.guaranteed) params.set('guaranteed', 'true');
     if (filters.wagePeriod !== 'MONTHLY') params.set('wagePeriod', filters.wagePeriod);
   }
   if (filters.jobType) params.set('type', filters.jobType);
@@ -107,6 +116,7 @@ export function toSearchParams(filters: JobFilters): URLSearchParams {
 export function countFilters(filters: JobFilters): number {
   return [
     filters.occupation != null,
+    Boolean(filters.area),
     filters.radiusKm != null || filters.point != null,
     filters.wageMin != null,
     filters.jobType != null,

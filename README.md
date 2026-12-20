@@ -1,23 +1,158 @@
-# Kaaj
+<img align="right" width="39%" src="web/src/assets/kaaj-workers-960.webp" alt="A courier, a garment worker and a construction worker in Bangladesh">
 
-Kaaj connects job seekers in Bangladesh with verified employers. Job seekers can find nearby work,
-apply with their profile and chat with employers. Employers can post jobs and compare applicants.
-The web app opens in Bangla and also supports English.
+# <img src="web/public/favicon.svg" width="32" alt=""> Kaaj
+
+**নিজের ভাষায় কাছাকাছি কাজ খুঁজুন।**
+
+Find work close to home in Bangladesh. Compare pay, shifts and travel distance, then apply to a verified employer with one saved profile.
+
+Kaaj opens in Bangla. Switch to English anytime or search in Banglish.
+
+**[Run locally](#start-kaaj-locally)** · **[15-min demo](DEMO.md)** · **[700 checks](#project-status)**<br clear="both">
+
+## Try the three assistants
+
+Select a screenshot to enlarge it or open a walkthrough below. All examples use fictional data.
+
+| [Search](#conversational-search) | [Profile](#guided-voice-profile) | [Offer check](#check-an-outside-job-offer) |
+| :---: | :---: | :---: |
+| [![A day shift in Mirpur paying ৳22,000–24,000 a month](demo/readme/search.png)](demo/readme/search.png) | [![Reviewing six years of experience and a monthly pay range before saving](demo/readme/profile.png)](demo/readme/profile.png) | [![Kaaj highlights a kit fee and asks who pays](demo/readme/offer.png)](demo/readme/offer.png) |
+
+### Conversational search
+
+<details>
+<summary><strong>01 &nbsp; Find a day shift in Mirpur for at least ৳20,000 a month</strong></summary>
+
+Anyone can open `/jobs` and choose **Describe the job you want**. Try this in Banglish.
+
+```text
+Mirpur e diner shift e driver er kaj chai. Mashe kom pokkhe 20 hajar taka.
+```
+
+Kaaj applies four filters — driver, Mirpur, day shift and a guaranteed minimum of ৳20,000 per month.
+A job paying ৳16,000–22,000 falls below that minimum because the starting wage is too low. A regular pay target checks the upper end of the range.
+
+**Narrow the search.** Send `৫ কিলোমিটারের মধ্যে দেখাও।` Choose a starting point on the map,
+then **Show results**. Send `3 km` to change only the radius. Use **Start over** to clear the filters.
+
+[Open the four filters on localhost:5173](http://localhost:5173/jobs?occupation=driver&area=Mirpur&wageMin=20000&guaranteed=true&shift=DAY)
+if your local app uses the default frontend port. Results depend on published jobs.
+
+Guests use local rules. When Gemini is configured, a signed-in job seeker can choose to send a
+message for interpretation. Keep personal details out of searches. Only the confirmed filters
+appear in the shareable URL. The ordinary keyword box remains available.
+
+</details>
+
+### Guided voice profile
+
+<details>
+<summary><strong>02 &nbsp; Correct five years of experience to six before saving</strong></summary>
+
+Sign in as a job seeker and open **Fill by voice → Guide me step by step** at `/seeker/profile/voice`.
+Choose Bangla. Speak or type one reply at a time. Use **Read aloud** to hear a question where supported.
+
+> আমার নাম রহিম। আমি পাঁচ বছর ধরে গাড়ি চালাই।
+>
+> মিরপুরে। মাসে ২০ থেকে ২৫ হাজার টাকা চাই।
+>
+> দিনের শিফটে। আর অভিজ্ঞতা পাঁচ বছর নয়, ছয় বছর।
+
+Choose **Review answers**. Check for six years of experience, Mirpur as the preferred area, the day
+shift and ৳20,000–25,000 per month. A skipped experience question stays blank. “No experience” records zero.
+
+Select the pay, phone number and replacements you approve. **Fill my profile form** opens the editor.
+Only **Save** changes the profile.
+
+Browser speech recognition can use an external service. When configured, Gemini can receive the
+answer and recording. Editing the words sends only the text. Kaaj stores no recording. Use
+fictional details for a demo.
+
+</details>
+
+### Check an outside job offer
+
+A worker receives this message about a packaging job in Mirpur. The kit costs ৳2,500. **Who pays?**
+
+> মিরপুরে প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ২,৫০০ টাকা। আজই নিশ্চিত করুন।
+
+<details>
+<summary><strong>03A &nbsp; I have to pay before I start</strong></summary>
+
+**High risk.** The checker highlights the upfront payment and the pressure to confirm today.
+It quotes the words behind each warning. Similar wording in a fictional scam alone cannot establish fraud.
+
+</details>
+
+<details>
+<summary><strong>03B &nbsp; The employer covers the kit</strong></summary>
+
+**Check carefully.** The payment warning disappears. The word **আজই** (“today”) stays highlighted
+because the short deadline still puts pressure on the worker.
+
+</details>
+
+<details>
+<summary><strong>Try both answers in Kaaj or check a screenshot privately</strong></summary>
+
+Sign in as a job seeker, open **Check a job offer** at `/seeker/offer-check` and paste the message above.
+Choose **Check offer** and answer the payment question. Select **Edit offer** and run it again
+to compare the other answer.
+
+For a screenshot, choose one JPG or PNG up to 4 MB and 16 megapixels. Drag over private details before
+choosing **Read text**. The first scan downloads about 8 MB of OCR files from Kaaj. The browser reads
+Bangla and English locally. The image stays on your device. Check the transcript against the masked
+preview, correct the amounts and remove personal details before submitting up to 3,000 characters.
+If readings of a Bangla amount disagree, Kaaj opens the preview for comparison.
+A follow-up resubmits the text with your answer.
+
+The checker works with rules and PostgreSQL alone. For a Gemini review of fictional samples,
+set `KAAJ_OFFER_AI_ENABLED=true` and `GEMINI_API_KEY`, restart the backend and tick the Gemini
+option for that offer. Kaaj removes common contact details before sending the text to Google.
+Automatic masking can miss personal details. A timeout falls back to the rules. Checks and follow-up
+answers count toward the default limit of 30 requests per account per hour on each server.
+Kaaj does not save these offers, add them to the examples or file a report.
+
+See the [evaluation instructions](web/e2e/README.md#job-offer-evaluation) for the fictional offers,
+browser checks and opt-in live Gemini test.
+
+</details>
 
 ## Project status
 
-**All 12 web features are on `main`.** [PR #14](https://github.com/Aliimran402/Kaaj/pull/14) merged on
-14 December 2026 at `1579bf4`. It updated private certificate and employer reviews, added moderation
-tools and introduced the Windows, macOS and Linux launchers.
+**20 December 2026** · [All 12 course features](PROJECT_CONTEXT.md#at-a-glance) and the private offer checker
+are on `main`. [PR #17](https://github.com/Aliimran402/Kaaj/pull/17) is open for conversational search and
+guided profiles. Use `conjob-intvoice` to try all three assistants together.
 
-- **Recorded checks on 14 December** — 330 backend tests, 268 frontend tests, 18 startup and job generator
-  tests and 5 Edge browser tests passed. All 5 live Gemini evaluations passed separately.
-  See [results and test conditions](PROJECT_CONTEXT.md#verification-results).
-- **Before submission** — rehearse the [15-minute demo](DEMO.md) with a live microphone and separate user
-  sessions, then finish the course report and slides. See [remaining work](PROJECT_CONTEXT.md#remaining-work).
+**700 checks passed** in the [19 December 2026 verification](TEST_REPORT.md) of `b1fb21e`.
+The frontend count is from the full rerun. The offer benchmarks and supplemental checks are separate.
 
-See the [feature list and architecture](PROJECT_CONTEXT.md#at-a-glance), [implementation requirements](requirement.md)
-and [test commands](requirement.md#local-setup-and-tests).
+| Suite | Passed |
+| --- | ---: |
+| [Backend](src/test/java/app/kaaj) | 358 |
+| [Frontend](web/src) | 304 |
+| [Startup and generator](scripts/jobs) | 18 |
+| [Browser flows in Edge](web/e2e/README.md) | 13 |
+| [Live Gemini evaluations](TEST_REPORT.md#live-gemini-results) | 7 |
+
+<details>
+<summary><strong>What did the three assistants get right?</strong></summary>
+
+- **Md. Imran Ali · Conversational search.** All 100 scenarios matched every expected filter across
+  170 turns. These scripted checks used ten templates across ten locations.
+- **Shafin Ahmed · Guided voice profile.** All 63 facts matched across ten transcripts. A separate
+  synthetic English recording and correction also passed. Rehearse spoken Bangla with a real microphone.
+- **Ahsan Habib · Private offer checks.** The initial validation flagged 47/50 fictional scams and
+  0/50 ordinary offers. After changes to the rules, a repeat on the same set flagged 49/50 and 0/50.
+
+On 1,000 published jobs, 95% of searches finished within **42 ms** and 95% of feed rankings within
+**193 ms**. These local timings exclude rendering and live model calls.
+
+[Evaluation methods](AI_UPGRADE_PLAN.md#how-the-team-will-measure-success) ·
+[Full results and commands](TEST_REPORT.md#reproduce-the-repository-tests) ·
+[Submission checklist](TEST_REPORT.md#submission-checklist)
+
+</details>
 
 ## Start Kaaj locally
 
@@ -39,6 +174,12 @@ sign-up code to `target/generator-backend.log` under `[DEV EMAIL]`. If you enabl
 [Gmail delivery](#email-verification-with-gmail), check your inbox instead. For employer approval,
 [configure the first admin](#local-settings). To add sample posts, run the [job generator](#submit-20-bilingual-jobs-as-an-employer).
 
+**No Gemini key is required for a first run.** Guests can search and job seekers can type profile answers.
+The offer checker works with local rules. See [local settings](#local-settings) for optional AI features.
+
+<details>
+<summary><strong>First run on a new computer</strong></summary>
+
 The first run needs internet access for any missing dependencies.
 
 - The launcher uses Node.js 24+ with npm and a JDK 25+. If either is missing, it downloads and checks
@@ -51,7 +192,12 @@ The first run needs internet access for any missing dependencies.
   run the same command after restarting. On Linux the launcher may ask for `sudo` for package installation,
   starting Docker, or access to the local Docker socket.
 
+</details>
+
 ### Automatic dependency repair
+
+<details>
+<summary><strong>What happens if an installation fails?</strong></summary>
 
 Run the same startup command after a failed install. The launcher checks npm, Java and the Java
 compiler, and replaces damaged local runtimes with verified downloads. Before starting Vite it
@@ -63,6 +209,8 @@ For Maven download failures the launcher retries once with forced updates. For a
 distribution or archive it downloads fresh copies into `target/kaaj-maven` and reuses that cache
 on later launches. The original startup log is saved with a `.failed` suffix before the retry.
 
+</details>
+
 ### Local settings
 
 On a fresh checkout without a `.env`, the launcher generates `DB_PASSWORD` and `KAAJ_CODE_SECRET`
@@ -73,8 +221,9 @@ Keep `.env` out of Git. See [`.env.example`](.env.example) for the available set
 - **First admin** — set `KAAJ_ADMIN_EMAIL` and `KAAJ_ADMIN_PASSWORD` to your own values. Use at least
   eight characters for the password. At startup, Kaaj creates the account only if no admin exists.
   Changing these settings later leaves the existing account unchanged.
-- **Live AI** — set `GEMINI_API_KEY` to enable Gemini. Without a key, admins review certificates and
-  the app uses rules or templates for other features. See the [live evaluation guide](PROJECT_CONTEXT.md#live-gemini-evaluations).
+- **Live AI** — set `GEMINI_API_KEY` to enable Gemini. The [outside offer checker](#check-an-outside-job-offer)
+  also requires a separate server setting and the worker's consent. Without a key, admins review certificates
+  and other features use rules or templates. See the [live evaluation guide](PROJECT_CONTEXT.md#live-gemini-evaluations).
 
 Restart the backend after changing these settings. Rerunning the launcher alone can reuse the running backend.
 
@@ -84,60 +233,51 @@ The launcher remembers available ports in `target/generator-ports.json`. To pin 
 Shell values take precedence. See `target/generator-backend.log` and `target/generator-frontend.log`
 for startup details.
 
-## Check an outside job offer
+## From application to hire
 
-Sign in as a job seeker and open **Check a job offer** at `/seeker/offer-check`. Paste a message
-or choose one JPG or PNG up to 4 MB and 16 megapixels. Drag over private details before choosing
-**Read text**. The first scan downloads about 8 MB of OCR files from Kaaj. The browser reads Bangla
-and English locally. Review the transcript, correct the amounts and remove personal details.
-The checker compares readings of uncertain amounts in Bangla and opens the masked preview when they
-disagree. You can also open it manually. Check the amount against the screenshot before submitting
-up to 3,000 characters. Answering a follow-up resubmits the text together with the selected answer.
+| Who | What to try |
+| --- | --- |
+| **Job seeker** | Compare nearby work, see why a job matches, apply with a saved profile and track decisions in **My applications**. |
+| **Employer** | Select **Hiring? Post a job**, submit the business for approval, draft a bilingual post and compare applicants by fit or application order. |
+| **Admin** | Review businesses and certificates, investigate flagged jobs and reported messages, and record a reason for each moderation decision. |
 
-For a demo, try “প্যাকেজিংয়ের কাজ। যোগদানের আগে কিটের জন্য ২,৫০০ টাকা। আজই নিশ্চিত করুন।”
-Confirm that you must pay first, then choose **Edit offer**, check again and say the employer
-covers the cost. The payment warning disappears while the pressure to decide today remains.
-Similar wording in a fictional example never sets the risk level.
+Shortlisting opens a private chat. An employer can schedule an interview and make a hiring decision.
+After a hire, the worker can [review the business](#business-reviews).
 
-The checker works with rules and PostgreSQL alone. For a Gemini review of fictional samples,
-set `KAAJ_OFFER_AI_ENABLED=true` and `GEMINI_API_KEY`, restart the backend and tick the Gemini
-option for that offer. Kaaj removes common contact details before sending the text to Google.
-Automatic masking can miss personal details. A timeout falls back to the rules. Checks and follow-up
-answers count toward the default limit of 30 requests per account per hour on each server.
-Kaaj does not save these offers, add them to the examples or file a report.
-
-See the [evaluation instructions](web/e2e/README.md#job-offer-evaluation) for the fictional offers,
-browser checks and opt-in live Gemini test.
-
-## Employer approval and training certificates
+### Employer approval and training certificates
 
 Employers save their business and contact details, then submit the profile for admin review. Job seekers
 can upload private vocational or training certificates. Job requirements and badges use the trade covered
 by the certificate. Kaaj excludes government-issued documents and does not require a driving licence.
-The [demo script](DEMO.md) includes a fictional private certificate.
+Try the [fictional training certificate](demo/rahim-training-certificate.pdf) in the [demo](DEMO.md).
 
-**Upgrading an existing database** — if Flyway has already applied higher versions and skipped `V111`
+<details>
+<summary><strong>Upgrading an existing database</strong></summary>
+
+If Flyway has already applied higher versions and skipped `V111`
 or `V131`, enable out-of-order migration for the upgrade. The `dev` profile enables it automatically.
 `V111` makes certificate uploads safe to retry. `V131` allows employer review without attachments.
 `V370` retires older document types, removes licence requirements from posts and clears affected
 reminders and matching data. Historical attachments remain inaccessible through the app.
 
-## Business reviews
+</details>
+
+### Business reviews
 
 Select a business name in **Latest jobs** or follow **Business profile and reviews** on a job post.
 The profile shows when the business joined Kaaj, whether an admin verified it, up to three recent
 openings, and worker ratings. Admin verification and worker ratings are independent.
 
 After a hire, the worker can open **My applications** and choose **Review this business**. Kaaj checks
-the hire on the server and allows one rating and comment per worker and business. The worker can
-edit or delete it. Reviews are public and omit the author's account details. Avoid personal details
-in the comment itself.
+the hire on the server and allows one review per worker and business. Choose one to five stars and
+write a comment of 10–600 characters. The worker can edit or delete it. Reviews are public and omit
+the author's account details. Avoid personal details in the comment itself.
 
 Flyway migration `V380` stores reviews. The homepage slider shows up to six recently updated reviews.
 When there are none, it displays labelled examples for fictional businesses. These examples exist
 only in the browser and never affect real ratings.
 
-## Submit 20 bilingual jobs as an employer
+### Submit 20 bilingual jobs as an employer
 
 With Node.js 24+ on PATH, run this once per batch from the `Kaaj` folder.
 
@@ -145,9 +285,12 @@ With Node.js 24+ on PATH, run this once per batch from the `Kaaj` folder.
 node scripts/generate-jobs.mjs
 ```
 
-The generator uses the same services, settings and ports as [the local launcher](#start-kaaj-locally).
-It can also start the services directly if a JDK 25+, npm and Docker with Compose are installed and
-accessible to your user. Each database needs its own employer account.
+Use an employer account with a business profile. The generator uses the [local launcher](#start-kaaj-locally)
+settings and can start services directly with JDK 25+, npm and Docker Compose. Each database needs
+its own employer account. The batch endpoint requires Spring's `dev` profile.
+
+<details>
+<summary><strong>Submit a batch, verify publication or troubleshoot HTTP 405</strong></summary>
 
 1. Enter the email for the local employer account that should own the jobs.
 2. Enter its password at the hidden prompt. A successful sign-in immediately submits the batch.
@@ -155,9 +298,9 @@ accessible to your user. Each database needs its own employer account.
 3. Check the status summary or open the **My jobs** link printed by the generator.
    The generator signs its own session out. Your browser session is separate.
 
-The account needs a business profile. Kaaj holds posts as drafts until the employer is verified.
-Normal screening applies, so some posts may be under review. Published posts appear in job search
-at `/jobs` on the frontend. The batch endpoint is available only in the `dev` profile.
+Kaaj holds posts as drafts until the employer is verified. Normal screening applies, so some posts
+may need review. Published posts appear at `/jobs`. If a manually started jar returns HTTP 405 for
+`POST /api/v1/employer/jobs/demo-batch`, restart the local jar with `--spring.profiles.active=dev`.
 
 Each successful run adds 20 posts with different occupations and locations, drawn from 30 occupations
 and 24 neighbourhoods. Each has Bangla and English titles and duties, skills, a map pin, openings,
@@ -167,7 +310,22 @@ if either title already exists. The whole batch commits together. Earlier posts 
 
 Pay and coordinates are illustrative. Edit `scripts/jobs/catalog.mjs` to customize the examples.
 
-## Manual startup
+</details>
+
+## Developer guide
+
+| Explore | Built with |
+| --- | --- |
+| [Web app](web/src/features) | React 19, TypeScript, Vite, Tailwind CSS and Leaflet |
+| [API](src/main/java/app/kaaj) | Java 25, Spring Boot 4, Spring Modulith and Spring AI |
+| [Database](src/main/resources/db/migration) | PostgreSQL 18, PostGIS, pgvector and pg_trgm |
+| [AI features](AI_UPGRADE_PLAN.md) | Gemini, local parsing rules and Tesseract.js |
+| [Tests](requirement.md#local-setup-and-tests) | JUnit, Testcontainers, Vitest and Playwright |
+
+### Manual startup
+
+<details>
+<summary><strong>Run Spring Boot and Vite in separate terminals</strong></summary>
 
 For manual startup, use JDK 25, Node.js 24 or later, npm and Docker with Compose.
 If you have no `.env`, copy [`.env.example`](.env.example) to `.env` in the repository root.
@@ -213,7 +371,39 @@ in that terminal.
 Run the generator checks without writing to the database with
 `node --test scripts/jobs/generate.test.mjs scripts/jobs/startup.test.mjs`.
 
-## Email verification with Gmail
+</details>
+
+### Run as one app
+
+<details>
+<summary><strong>Build a single jar with the web app included</strong></summary>
+
+For a demo or a server, build one jar that contains the web app. In development you still run two servers, the backend and Vite.
+
+1. From the `Kaaj` folder, build the jar. The first build downloads its own Node into `target/node`. The build then runs `npm install` and `npm run build` in `web`. With Docker running, leave out `-DskipTests` to run the tests too.
+
+   ```powershell
+   .\mvnw.cmd -Pweb -DskipTests package
+   ```
+
+2. Start the database and the jar from the `Kaaj` folder, so it reads `.env`. Open [the app](http://localhost:8080). The API, Google sign-in and Swagger UI keep their paths. Every other path opens the web app.
+
+   ```powershell
+   docker compose up -d
+   java -jar target\kaaj-0.0.1-SNAPSHOT.jar
+   ```
+
+   On the development database, add `--spring.profiles.active=dev`. That profile applies migrations out of order, as in development. Without the setting `KAAJ_DEV_MAIL_LOG_ONLY=false`, the sign-up codes then appear in this terminal instead of being emailed.
+3. For Google sign-in on this port, add `http://localhost:8080/login/oauth2/code/google` to the Web client's redirect URIs ([Sign in with Google](#sign-in-with-google), step 2). On a server behind HTTPS, also set `SERVER_FORWARD_HEADERS_STRATEGY=framework` and `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. Set the variables from `.env` in the server's private environment.
+
+The browser tests (Playwright) run this jar on port 8092, with a database of their own. See [web/e2e/README.md](web/e2e/README.md). The demo script is [DEMO.md](DEMO.md).
+
+</details>
+
+### Email verification with Gmail
+
+<details>
+<summary><strong>Send sign-up codes to an inbox</strong></summary>
 
 New job seekers and employers register with their email and password, then enter the six-digit code sent by Kaaj. A correct code signs them in. Returning users sign in with their password. Codes expire after ten minutes. Resending requires a one-minute wait, and only the newest code is valid.
 
@@ -235,14 +425,19 @@ New job seekers and employers register with their email and password, then enter
 4. Start the frontend from a second PowerShell window in `Kaaj`.
 
    ```powershell
-   cd web
+   Set-Location web
    npm ci
    npm run dev
    ```
 
 5. Open [the local web app](http://localhost:5173), choose **Create account**, and register a fresh address you control. Enter the latest code from its inbox, then sign out and sign back in with your password. If Gmail delivery fails, check the sender's App Password and outbound access to port 587.
 
-## Sign in with Google
+</details>
+
+### Sign in with Google
+
+<details>
+<summary><strong>Configure Google OAuth for local development or a deployment</strong></summary>
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), select your Kaaj project. Complete **Branding** with the app name and contact email. Select **External** under **Audience** if people outside your Google Workspace will use Kaaj. While testing, add the Google accounts you will use as test users if prompted.
 2. Under **Clients**, create a **Web application** client. For the Vite development server, add `http://localhost:5173/login/oauth2/code/google` under **Authorized redirect URIs**. If you open the bundled app directly on a backend port, add that exact origin plus `/login/oauth2/code/google` as another URI. Production uses your public HTTPS origin. Behind a reverse proxy, have it overwrite the forwarded host and scheme with the public values, restrict direct access to the backend, and set `SERVER_FORWARD_HEADERS_STRATEGY=framework` so Spring builds the same callback.
@@ -255,24 +450,12 @@ New job seekers and employers register with their email and password, then enter
 4. In the **same Google Cloud project**, add an **Android** OAuth client with package `app.kaaj.android` and the SHA-1 of the certificate that signed the installed APK. Use `.\gradlew.bat :app:signingReport` from the Android project's `android` directory for your debug certificate. For Google Play releases, register the Play App Signing certificate as another Android client. In the Android app’s **Server address** setting, the emulator reaches your computer at `10.0.2.2`. For example, use `http://10.0.2.2:8081` for a web backend running on port 8081, or `http://10.0.2.2:1027` for the standalone app backend. The app obtains the public Web client ID from the selected backend and opens Android Credential Manager. Use an Android device with an added Google account and Google Play services, or a Google Play emulator image. [Android sign-in setup](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation)
 5. For a new account, open **Create account**, choose Job seeker or Employer, and select **Continue with Google**. Sign out, then use **Continue with Google** on the login screen. Both clients can use the same account when they point to the same backend and database. Existing verified Gmail and Google Workspace accounts keep their Kaaj roles. A previously unlinked third-party email or administrator account uses its original sign-in method.
 
-## Run as one app
+</details>
 
-For a demo or a server, build one jar that contains the web app. In development you still run two servers, the backend and Vite.
+## Project guide
 
-1. From the `Kaaj` folder, build the jar. The first build downloads its own Node into `target/node`. The build then runs `npm install` and `npm run build` in `web`. Leave out `-DskipTests` to run the tests too; they need Docker.
+[Product](PRODUCT.md) · [Requirements](requirement.md) · [Architecture and progress](PROJECT_CONTEXT.md) · [Browser tests](web/e2e/README.md) · [Demo script](DEMO.md)
 
-   ```powershell
-   .\mvnw.cmd -Pweb -DskipTests package
-   ```
+**CSE471 · Group 08** &nbsp; Md. Imran Ali · Shafin Ahmed · Ahsan Habib
 
-2. Start the database and the jar from the `Kaaj` folder, so it reads `.env`. Open [the app](http://localhost:8080). The API, Google sign-in and Swagger UI keep their paths. Every other path opens the web app.
-
-   ```powershell
-   docker compose up -d
-   java -jar target\kaaj-0.0.1-SNAPSHOT.jar
-   ```
-
-   On the development database, add `--spring.profiles.active=dev`. That profile applies migrations out of order, as in development. Without the setting `KAAJ_DEV_MAIL_LOG_ONLY=false`, the sign-up codes then appear in this terminal instead of being emailed.
-3. For Google sign-in on this port, add `http://localhost:8080/login/oauth2/code/google` to the Web client's redirect URIs ([Sign in with Google](#sign-in-with-google), step 2). On a server behind HTTPS, also set `SERVER_FORWARD_HEADERS_STRATEGY=framework` and `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. Set the variables from `.env` in the server's private environment.
-
-The browser tests (Playwright) run this jar on port 8092, with a database of their own. See [web/e2e/README.md](web/e2e/README.md). The demo script is [DEMO.md](DEMO.md).
+<img src="web/src/assets/kaaj-skyline.svg" alt="" width="100%">

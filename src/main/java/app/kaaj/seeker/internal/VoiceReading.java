@@ -2,6 +2,8 @@ package app.kaaj.seeker.internal;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Model: what a job seeker said about themselves in a voice note, as read by Gemini (Spring AI structured output) or by
  * the rules in {@link VoiceFacts}. Raw: values are checked and turned into profile values by {@link VoiceDraft#from}.
@@ -23,11 +25,11 @@ record VoiceReading(
         String preferredArea,
         List<String> occupations,
         List<String> skills,
-        Integer experienceYears,
+        @Schema(nullable = true) Integer experienceYears,
         String educationLevel,
         List<String> languages,
-        Integer expectedWageMin,
-        Integer expectedWageMax,
+        @Schema(nullable = true) Integer expectedWageMin,
+        @Schema(nullable = true) Integer expectedWageMax,
         String wagePeriod,
         String jobType,
         List<String> shifts) {

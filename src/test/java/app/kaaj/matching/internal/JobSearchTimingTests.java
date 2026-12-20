@@ -108,7 +108,7 @@ class JobSearchTimingTests {
     private static SearchService.Criteria criteria(String q, Double lat, Double lng, Integer radiusKm, Integer wageMin,
                                                    JobType type, WorkShift shift, SearchSort sort) {
         return new SearchService.Criteria(q, null, lat, lng, radiusKm, wageMin,
-                wageMin != null && wageMin < 2_000 ? WagePeriod.DAILY : null, type, shift, sort, null);
+                wageMin != null && wageMin < 2_000 ? WagePeriod.DAILY : null, type, shift, sort, null, null, false);
     }
 
     /** The heaviest search's SQL, exactly as JobSearch sends it, run with EXPLAIN ANALYZE. */

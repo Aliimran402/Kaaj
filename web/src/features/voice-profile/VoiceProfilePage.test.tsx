@@ -52,6 +52,48 @@ beforeEach(() => {
 });
 
 describe('VoiceProfilePage', () => {
+  it('skips saved answers, sends edited words alone and requires confirmation of pay, phone and replacements', async () => {
+    document.cookie = 'XSRF-TOKEN=token-123; path=/';
+    Object.assign(recorder, { state: 'done', transcript: 'day', audio: new Blob(['recording']) });
+    const { calls } = mockApi({
+      ...ME,
+      ...taxonomyApi,
+      'GET /api/v1/seeker/voice-profile/settings': { status: 200, body: { aiEnabled: true, maxSeconds: 90, perDay: 10 } },
+      'GET /api/v1/seeker/profile': { status: 200, body: rakib },
+      'POST /api/v1/seeker/voice-profile': { status: 200, body: {
+        ...result,
+        fields: { ...result.fields, phone: '01812345678', shifts: ['NIGHT'] },
+        heard: ['phone', 'expectedWage', 'homeArea', 'shifts'],
+      } },
+    });
+    const { user } = renderApp('/seeker/profile/voice');
+    const button = (name: string) => screen.getByRole('button', { name });
+    await user.click(await screen.findByRole('button', { name: 'Guide me step by step' }));
+    expect(screen.getByText(/Would you like day shifts/)).toBeInTheDocument();
+    const words = screen.getByLabelText('Your answer');
+    await user.clear(words);
+    expect(button('Use answer')).toBeDisabled();
+    await user.type(words, 'night, 20k monthly, 01812345678, Uttara');
+    await user.click(button('Use answer'));
+    expect(await screen.findByText(/highest level of education/)).toBeInTheDocument();
+    const form = calls.find((call) => call.method === 'POST')?.rawBody as FormData;
+    expect(form.get('question')).toBe('shifts');
+    expect(form.get('transcript')).toBe('night, 20k monthly, 01812345678, Uttara');
+    expect(form.has('audio')).toBe(false);
+    await user.click(button('Skip question'));
+    expect(screen.getByText(/No more questions/)).toBeInTheDocument();
+    await user.click(button('Review answers'));
+    for (const name of [/Expected wage/, /Mobile number/, /Home location/]) {
+      expect(screen.getByRole('checkbox', { name })).not.toBeChecked();
+    }
+    expect(screen.getByRole('checkbox', { name: /Available shifts/ })).toBeChecked();
+    await user.click(button('Back to questions'));
+    await user.selectOptions(screen.getByLabelText('Choose a detail to change'), 'experienceYears');
+    expect(screen.getByText(/How many years have you done/)).toBeInTheDocument();
+    await user.click(button('Discard answers'));
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
+  });
+
   it('starts recording with the big button', async () => {
     mockApi({ ...ME, ...taxonomyApi, ...NO_AI, 'GET /api/v1/seeker/profile': { status: 200, body: rakib } });
     const { user } = renderApp('/seeker/profile/voice');

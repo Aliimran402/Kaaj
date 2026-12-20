@@ -36,6 +36,68 @@ function seekerApi(extra: Record<string, unknown> = {}) {
 }
 
 describe('SearchJobsPage', () => {
+  it('offers only the remaining choices and waits for confirmation before changing the results', async () => {
+    const { calls } = mockApi({
+      ...TAXONOMY,
+      'GET /api/v1/jobs': { status: 200, body: results([pickupJob]) },
+      'POST /api/v1/jobs/interpret': {
+        status: 200,
+        body: { clear: [], shiftOptions: ['DAY', 'FLEXIBLE'], jobTypeOptions: ['FULL_TIME', 'TEMPORARY'] },
+      },
+    });
+    const { user, router } = renderApp('/jobs?area=Mirpur&shift=NIGHT');
+    await user.click(await screen.findByRole('button', { name: 'Describe the job you want' }));
+    await user.type(screen.getByRole('textbox'), 'No night shifts, no part-time');
+    await user.click(screen.getByRole('button', { name: 'Update results' }));
+    await screen.findByText('Which shift would you prefer?');
+    expect(screen.queryByRole('button', { name: 'Night' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Day' }));
+    expect(screen.queryByRole('button', { name: 'Part-time' })).not.toBeInTheDocument();
+    expect(searches(calls)).toHaveLength(1);
+    expect(router.state.location.search).toBe('?area=Mirpur&shift=NIGHT');
+    await user.click(screen.getByRole('button', { name: 'Full-time' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?area=Mirpur&type=FULL_TIME&shift=DAY'));
+  });
+
+  it('asks one question at a time before applying the edit and keeps the other filters on follow-ups', async () => {
+    document.cookie = 'XSRF-TOKEN=token-123; path=/';
+    const edits = [
+      { askArea: true, occupation: 'pickup-driver', wageMin: 20000, guaranteed: true },
+      { shift: 'NIGHT' },
+      { clear: ['wageMin'] },
+    ];
+    const { calls } = mockApi({
+      ...TAXONOMY,
+      'GET /api/v1/jobs': { status: 200, body: results([pickupJob]) },
+      'POST /api/v1/jobs/interpret': () => ({ status: 200, body: { clear: [], ...edits.shift() } }),
+    });
+    const { user, router } = renderApp('/jobs');
+    const button = (name: string) => screen.getByRole('button', { name });
+    await user.click(await screen.findByRole('button', { name: 'Describe the job you want' }));
+    async function send(text: string) {
+      await user.type(screen.getByRole('textbox'), text);
+      await user.click(button('Update results'));
+    }
+    await send('Pickup driver in Uttara or Mirpur for at least 20000');
+    await user.type(await screen.findByLabelText('Which one area should we search?'), 'Mirpur');
+    await user.click(button('Use this area'));
+    expect(searches(calls)).toEqual(['/api/v1/jobs']);
+    await user.click(button('Monthly'));
+    const confirmed = '?occupation=pickup-driver&area=Mirpur&wageMin=20000&guaranteed=true';
+    await waitFor(() => expect(router.state.location.search).toBe(confirmed));
+    await screen.findByRole('textbox', { name: 'What would you like to change?' });
+    await send('night shift');
+    await waitFor(() => expect(router.state.location.search).toBe(confirmed + '&shift=NIGHT'));
+    await screen.findByRole('button', { name: 'Remove filter: Shift: Night' });
+    await send('remove pay');
+    await waitFor(() => expect(router.state.location.search).toBe('?occupation=pickup-driver&area=Mirpur&shift=NIGHT'));
+    await waitFor(() => expect(searches(calls).at(-1)).toBe('/api/v1/jobs?occupation=pickup-driver&area=Mirpur&shift=NIGHT'));
+    await user.click(button('Start over'));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await user.click(button('Search by keyword'));
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+
   it('lets a guest search in Bangla, Banglish or English, and keeps the search in the URL', async () => {
     const { calls } = mockApi({ ...TAXONOMY, 'GET /api/v1/jobs': { status: 200, body: results([pickupJob]) } });
     const { user, router } = renderApp('/jobs');

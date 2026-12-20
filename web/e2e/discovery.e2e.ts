@@ -32,7 +32,7 @@ test('a guest starts in Bangla, searches by area and filters by map without an a
 test('the employer shortcut preselects the role and the choice of language persists', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'English' }).tap();
-  await page.getByRole('link', { name: 'Hiring? Post a job' }).tap();
+  await page.getByRole('main').getByRole('link', { name: 'Post a job', exact: true }).tap();
   await expect(page.getByRole('radio', { name: /Employer/ })).toBeChecked();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

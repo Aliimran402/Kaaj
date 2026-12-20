@@ -4,13 +4,14 @@ AI-powered job search web app for blue-collar workers in Bangladesh. Bangla is t
 
 ## Implementation status
 
-As of **14 December 2026**, all 12 web features are on `main`. The original features landed by PR #12.
+The **19 December 2026** submission check used `conjob-intvoice` at `b1fb21e`. It includes all 12
+course features, the [December additions](#december-feature-log) through `7f9bc36`, conversational
+search and guided profile questions. The original features landed by PR #12.
 PR #13 added the bilingual job generator. [PR #14](https://github.com/Aliimran402/Kaaj/pull/14)
 merged at `1579bf4` with the audit fixes, private certificate workflow, employer profile review and startup scripts.
 
-[Current test results](PROJECT_CONTEXT.md#verification-results) include five passing live Gemini evaluations.
-The [open points](#open-points) cover submission and optional follow-up. Dated test notes under each feature record
-earlier development runs. Use the current results for the report and presentation.
+Use the [submission test report](TEST_REPORT.md) for the measured results and their limits.
+The [open points](#open-points) cover submission and optional follow-up.
 
 ## Stack
 - Backend: Spring Boot 4.1.2, Java 25 (Temurin), Maven wrapper (.\mvnw.cmd), Spring Modulith; tests also use MockMvc and Testcontainers
@@ -24,6 +25,7 @@ earlier development runs. Use the current results for the report and presentatio
 - Frontend: web/ — React 19.3 + TypeScript 7.0 (Vite 8.3), Tailwind CSS 4.3, React Router 8.5, TanStack Query 5.108, React Hook Form 7.92 + Zod 4.6, i18next 27 (bn/en), lucide-react 1.74, Leaflet 1.9 (OpenStreetMap tiles), Vitest 5.1, oxlint
   - `web/package.json` pins the versions. For manual development, run `npm ci` in `web/`.
     The Maven `-Pweb` build runs `npm install` and `npm run build` automatically.
+  - Tesseract.js 7 reads screenshots in the browser with Bangla and English language data served by Kaaj.
 
 ## Local setup and tests
 
@@ -34,8 +36,8 @@ earlier development runs. Use the current results for the report and presentatio
 - Backend tests run with `.\mvnw.cmd test`. Start Docker for full coverage. `KaajApplicationTests` imports
   `TestDatabase` and uses isolated PostgreSQL through Testcontainers. A populated development database is unnecessary.
 - The standard test configuration clears the Gemini API key. Tests use stubs such as `StubCredentialReader`
-  and `FakeEmbedder` or run the local rules. The five live evaluations are opt-in.
-- To run all five with fictional samples, set `GEMINI_API_KEY` in the environment or root `.env` and run
+  and `FakeEmbedder` or run the local rules. The seven live tests in six classes are opt-in.
+- To run all six classes with fictional samples, set `GEMINI_API_KEY` in the environment or root `.env` and run
   `.\mvnw.cmd test "-Dtest=*EvalTests" "-Dai-eval=true"`. See [live results](PROJECT_CONTEXT.md#live-gemini-evaluations).
 - Run the launcher and generator tests with `node --test scripts/jobs/generate.test.mjs scripts/jobs/startup.test.mjs`.
 - Follow the [Playwright guide](web/e2e/README.md) for the packaged app and isolated browser database.
@@ -50,6 +52,8 @@ earlier development runs. Use the current results for the report and presentatio
     and matching embeddings. Use fictional data for tests and demos. Without the key, private certificates wait for
     review, and the other features use rules, templates and profile facts.
   - Optional `GEMINI_MODEL`: another Gemini model (default gemini-3.5-flash-lite).
+  - The [outside offer checker](#private-job-offer-checks) also requires `KAAJ_OFFER_AI_ENABLED=true`
+    and a worker's opt-in before using Gemini.
 
 ## Rules
 - Modules are packages under app.kaaj (identity, shared, seeker, employer, credential, job, ...). Other modules use only a module's top-level package, never its internal/ package (`ModularityTests` checks this).
@@ -73,7 +77,8 @@ earlier development runs. Use the current results for the report and presentatio
   - Also reuse `FileUpload`, `MapPicker`, `VerifiedBadge` and `VerificationStatusBadge` (web/src/components/), `checkFile` (lib/files.ts), `shrinkPhoto` (lib/images.ts), `formatDate`, `formatDay` (a calendar day such as "2028-11-30") and `localDigits` (lib/format.ts). `apiFetch` sends a `FormData` body as a file upload.
   - Use `VerifiedSkillBadges` in `features/documents/` and `useCodeLabel()` in `codes.ts` for private trade certificate badges.
   - Pages for signed-in users go under `<RequireRole roles={[...]} />` in web/src/routes.tsx; load seeker, employer and admin pages lazily.
-  - Header links: pages for one role go in `useRoleLinks()` in web/src/components/navLinks.ts (they also show in the account menu, which is the only menu on phones); other links go in `useNavLinks()` in web/src/components/AppLayout.tsx.
+  - Define role links in `useRoleLinks()` and homepage sections in `useHomeLinks()`, both in
+    `web/src/components/navLinks.ts`. `AppLayout` selects the primary links. The account menu lists all role links.
   - Numbers on screen: `formatNumber` in web/src/lib/format.ts (Bangla digits and lakh grouping); `toAsciiDigits` before sending typed numbers to the API.
   - Zod messages are i18n keys (validation.*), so form errors follow the language switch.
   - Mobile-first: every page must work at 360 px wide, with touch targets of at least 44 px.
@@ -282,7 +287,7 @@ and national IDs, are outside the project scope.
   - Flyway V240: `job.location`, a PostGIS geography point generated from `latitude`/`longitude` (stored, so it always
     follows them), with a GiST index on published posts; table `saved_job` (user, job, saved_at; both deleted with the
     account or the post). V240, not V21x: see "Rules".
-  - Search, `GET /api/v1/jobs?q=&occupation=&lat=&lng=&radiusKm=&wageMin=&wagePeriod=&type=&shift=&sort=&cursor=`, open
+  - Search, `GET /api/v1/jobs?q=&occupation=&area=&lat=&lng=&radiusKm=&wageMin=&wagePeriod=&guaranteed=&type=&shift=&sort=&cursor=`, open
     to everyone (SecurityConfig already allowed `GET /api/v1/jobs/**`):
     - Only live posts: PUBLISHED and `expires_at` still ahead, even before the hourly job closes them.
     - Words (`q`): up to 5, each of 2 letters or more; fillers such as "job", "kaaj", "চাকরি", "lagbe" are dropped. Every
@@ -296,7 +301,7 @@ and national IDs, are outside the project scope.
       ≥ 0.45 on "spelling keys" (`shared/internal/Trigrams`).
     - Filters: category (a taxonomy code; unknown → 400 `search.occupation.unknown`); distance 1–100 km (`ST_DWithin` on
       geography; remote posts always pass); lowest pay in taka with its period, compared as a monthly amount
-      (`WagePeriod.monthly`: a day's wage × 26, against `wage_monthly_max`); job type; shift (DAY or NIGHT also include
+      (`WagePeriod.monthly` uses 26 working days, with the advertised minimum for `guaranteed=true` and maximum otherwise), job type, shift (DAY or NIGHT also include
       FLEXIBLE posts; FLEXIBLE means flexible posts only).
     - Distances are measured from `lat`/`lng` (a place on the map) or, for a signed-in job seeker who sends none, from
       their profile's home pin. With neither, a distance limit or nearest-first is refused (400
@@ -574,9 +579,9 @@ and national IDs, are outside the project scope.
       down), and the recording is never stored, which is stronger than "deleted after 30 days" (no `FileStore`, nothing
       to delete).
     - API SEEKER `GET /api/v1/seeker/voice-profile/settings` · `POST /api/v1/seeker/voice-profile` (multipart: `audio`,
-      optional WAV of at most 3 MB and 90 s; `transcript`, at most 3,000 characters; `language` bn|en) → transcript,
-      source (AI|RULES), fields, heard, notHeard. Errors `voice.*`. 10 a day per job seeker (`kaaj.voice.per-day`, in
-      memory), then 429.
+      optional WAV of at most 3 MB and 90 s; `transcript`, at most 3,000 characters; `language` bn|en and optional `question`) → transcript,
+      source (AI|RULES), fields, heard, notHeard. Errors `voice.*`. The [guided profile](#interactive-voice-profile)
+      shares the configured single-note allowance when using Gemini.
   - M3-4 messages and notifications (new module `messaging`, Flyway V340):
     - Chat: shortlisting opens one conversation per application for both people. It stays open while the application
       is shortlisted, called for an interview or hired, and is only readable after a decline or a withdrawal. Phone
@@ -679,11 +684,11 @@ and national IDs, are outside the project scope.
     - M3-6 `ScamReviewEvalTests` requires at least 22/24 answers, 11/12 scams flagged, 6/7 subtle scams found
       by Gemini and no more than two legitimate posts held.
     - `CredentialEvalSamplesTest` and `ScamEvalSamplesTest` validate the samples in the regular suite without Gemini.
-  - [Playwright](web/e2e/README.md) covers five scenarios.
-    - Sign-up, sign-out and sign-in, a wrong password, feed and apply, ranked applicants, and a private certificate
-      upload followed by admin review and a visible badge.
-    - They run the `-Pweb` jar on port 8092 with a fresh `kaaj_e2e` database. Mail is log-only and there is no AI
-      key. The dev servers and the dev database are not touched.
+  - The original five [Playwright scenarios](web/e2e/README.md) grew to 13 default tests by 19 December.
+    Coverage includes account access, discovery, hiring, certificate review, chat, moderation, both assistants
+    and screenshot reading. Two opt-in tests score fictional offers and replay their transcripts.
+    The default test configuration runs the bundled jar on port 8092 and recreates `kaaj_e2e`.
+    Mail stays local and Gemini is off in the Playwright suite.
   - Module 3 together: `ModuleThreeFlowTests` (one story through M3-5, M3-6, M3-3, M3-1, M2-2, M3-2, M3-4 and M3-6
     again), and the demo script `DEMO.md`.
   - Employer review uses business and contact details. Government documents are outside the project scope.
@@ -711,27 +716,128 @@ and national IDs, are outside the project scope.
   - Windows startup and repair checks passed for missing and broken runtimes, damaged frontend packages, a broken
     Maven installation, offline rollback and healthy restarts. A Debian trial reached Docker installation.
 
+## December feature log
+
+### Conversational job search
+
+**19 December 2026 · Imran · M2-1**
+
+- `POST /api/v1/jobs/interpret` accepts a CSRF-protected message of 1–500 characters in `text` and
+  optional `useAi`. It returns filter changes and clarification flags. Guests can use the local parser.
+  `GET /api/v1/jobs/interpret/settings` reports Gemini availability to signed-in job seekers.
+  When selected for this message, Gemini receives contact-masked text. Provider failure or an
+  eight-second timeout leaves the local edit available. Interpretation has its own per-minute counter.
+- The server checks taxonomy codes and numeric ranges. The browser asks for one area, a pay period
+  or a starting point when needed. It keeps confirmed filters in the URL across follow-ups.
+  Starting over clears all filters. The keyword form and filter sheet remain available.
+  Commit `0fcd3e3` separates working hours and days from pay. It also keeps rejected shifts and job
+  types out of the proposed filters and offers a choice when no replacement was supplied.
+- `GET /api/v1/jobs` also accepts `area` (up to 120 characters) and `guaranteed=true`. Known area names
+  match Bangla and Latin variants, including numbered sectors. An area name never supplies coordinates.
+  The guaranteed minimum compares against the lowest advertised pay using the same 26-day conversion.
+- [Parser tests](src/test/java/app/kaaj/matching/internal/SearchInterpreterTest.java),
+  [provider tests](src/test/java/app/kaaj/matching/internal/SearchAssistantTest.java) and
+  [database tests](src/test/java/app/kaaj/JobSearchFlowTests.java) cover validation, fallback and real posts.
+
+### Interactive voice profile
+
+**19 December 2026 · Shafin · M3-3**
+
+- The existing multipart voice endpoint accepts an optional `question` naming a supported profile field.
+  The browser sends only this question ID and the current answer, language and optional recording.
+  Short replies use the question for context. Editing the transcript excludes the recording.
+- A temporary draft starts from the saved profile, skips answered questions and accepts corrections.
+  Browser speech synthesis can read the current question. Typing and skipping work without a microphone.
+  Review requires a tick for mobile number, pay and replacements. Only the profile editor saves changes.
+  Commit `b1fb21e` keeps missing experience separate from a confirmed zero. A name or occupation
+  alone must leave the experience question open. “No experience” is an explicit answer.
+- The daily allowance (`kaaj.voice.per-day`, default 10) covers single notes and guided Gemini calls.
+  Guided answers can continue with text after the allowance runs out, up to 50 guided turns per seeker
+  per Bangladesh day. Counters live in server memory. No new database tables are needed.
+- [Voice API tests](src/test/java/app/kaaj/VoiceProfileFlowTests.java) exercise the Bangla example,
+  simulated audio and provider failures. [Browser tests](web/e2e/assistants.e2e.ts) exercise both assistants.
+
+### Discovery, account access and job drafts
+
+**16 December 2026 · PR #15 and commits `5852a10`, `6a3d346`, `a87ec62` and `ec1b16a`**
+
+- Guests can search from `/`, filter **Latest jobs** by job type and keep the filter when opening
+  all results and returning. On `/jobs`, a tap or Enter sets a map pin. Clearing the pin disables
+  the radius slider until a new point is selected.
+- The homepage banner and three-step **How Kaaj works** guide support keyboard navigation and pausing.
+  The guide switches between seeker and employer steps. Registration links preselect the role.
+  Login and registration have new illustrations. The entry animation respects reduced motion.
+- Employers see up to four recent posts and links to applicants. Admins see pending business and
+  certificate counts and open cases. Both application lists support Left, Right, Home and End on status tabs.
+- The M3-5 template recognizes Baridhara in Bangla and English and accepts a standalone monthly amount
+  without a currency marker. `JobDraftsTest` checks that sales targets and fuel costs stay out of wages.
+
+### Public business profiles and worker reviews
+
+**16 December 2026 · `5852a10` · `review` module · [V380](src/main/resources/db/migration/V380__business_reviews.sql)**
+
+- `/businesses/:id` shows verification, membership dates, up to three live openings and worker feedback.
+  The owner must be active. A business must be verified or have a previously published job currently
+  in `PUBLISHED`, `PAUSED` or `CLOSED` status. A private draft alone cannot make the profile public.
+- Public `GET /api/v1/businesses/{id}/reviews?page=0` returns up to ten reviews per page, count, average,
+  `hasMore` and viewer eligibility. Public `GET /api/v1/reviews/latest` returns up to six recently
+  updated reviews. Review entries include feedback from active authors and omit worker and job identifiers.
+  The homepage uses labelled browser-only examples when the latest list is empty.
+- **My applications** uses `job.employerId` to link hired workers to the business.
+  `PUT /api/v1/seeker/businesses/{id}/review` requires a `HIRED` application with that business,
+  a rating from 1 to 5 and a comment of 10–600 characters. A repeat submission updates the same row.
+  `DELETE` on the same path removes only the signed-in worker's review. Both writes return 204.
+- `business_review` enforces one row per employer and seeker. Deleting either referenced record
+  cascades to its reviews. See [ApplicationFlowTests](src/test/java/app/kaaj/ApplicationFlowTests.java)
+  and [BusinessPage tests](web/src/features/reviews/BusinessPage.test.tsx).
+
+### Private job offer checks
+
+**18 December 2026 · `7f9bc36` · Ahsan Habib · `trust` module**
+
+- At `/seeker/offer-check`, a signed-in seeker can paste Bangla, Banglish or English text or select
+  one JPG or PNG up to 4 MB and 16 megapixels. The worker can cover details before local OCR,
+  compare uncertain amounts against the masked preview and edit the transcript before submission.
+- `GET /api/v1/seeker/offer-check/settings` returns `aiEnabled` and `maxLength`.
+  `POST /api/v1/seeker/offer-check` accepts `text` (1–3,000 characters, excluding blank input),
+  optional `answer` and `useAi`. Each check and follow-up counts toward 30 requests per account
+  per hour per server by default. Invalid text returns `offer.text` and excess requests return `offer.limit`.
+- Java returns `HIGH`, `MEDIUM`, `LOW` or `UNCLEAR` with quoted evidence and `aiUsed`.
+  An ambiguous charge can trigger `askPayment`. Resubmit the text with `I_PAY`, `COMPANY_PAYS`
+  or `UNSURE`. Employer coverage removes the ambiguous cost warning while independent signals remain.
+- `OfferExamples` uses PostgreSQL `pg_trgm` to compare normalized wording against 13 fictional examples.
+  It displays only the closest match with `word_similarity` of at least 0.62. Similarity does not set risk.
+- Screenshots stay on the device. Kaaj neither saves the submitted message nor files a moderation report.
+  With the server flag, API key and per-offer consent, Gemini receives text with recognizable contacts
+  masked. Remove personal details manually first. The default timeout is 12 seconds, with local rules
+  available if the provider fails. See the [evaluation instructions](web/e2e/README.md#job-offer-evaluation).
+
 ## Current verification
 
-The 14 December 2026 checks on `a11c5b2` passed with **330 regular backend tests, 268 frontend tests,
-18 startup and generator tests, and 5 Edge browser tests**. The five live Gemini tests skipped by the
-regular Maven run passed separately.
-Lint, type checking, the `-Pweb` jar build and a populated migration rehearsal also passed.
-[Detailed results and scores](PROJECT_CONTEXT.md#verification-results) describe what each check measured.
+A clean export of `b1fb21e` on 19 December passed **358 regular backend tests, 304 frontend tests
+on rerun, 18 script tests and 13 default Edge scenarios**. Both offer datasets and the replay passed.
+All 18 migrations applied through V380. Search and feed p95 stayed below 500 ms on 1,000 jobs.
+
+The [submission test report](TEST_REPORT.md) covers the separate live evaluation classes, synthetic audio,
+the initial frontend failure, the supplemental closing-date and review workflows and the generator profile.
+All seven live Gemini methods passed in six classes with no skips. The two current voice methods cover
+ten transcripts and three short guided answers. The outside checker obtained 12/12 expected decisions.
+See [earlier runs](PROJECT_CONTEXT.md#full-run-on-14-december) for the populated migration rehearsal.
 
 ## Open points
 
 ### Submission
 
-1. Rehearse the [full demo](DEMO.md) from `main` with fictional accounts, the private training certificate, live microphone
-   capture in Chrome or Edge, chat and moderation. The live voice evaluation used text transcripts.
-2. Finish the report and slides with the measured scores and check them against the course rubric.
+1. Share the tested code and updated report. Verify that the submission includes `0fcd3e3` and
+   `b1fb21e` or their equivalent changes. See [revision details](TEST_REPORT.md).
+2. Rehearse the [full demo](DEMO.md) with fictional accounts, the private training certificate, a real
+   microphone in Chrome or Edge, chat and moderation.
+3. Check the report and slides against the course rubric. State which datasets were fictional.
 
 ### Deployment and optional follow-up
 
 - If deploying Google sign-in, register the deployed redirect URI and verify login on that origin.
 - Verify end-to-end startup on Linux and macOS. The Debian container restricted the nested Docker daemon.
-- Add Playwright coverage for chat and moderation. Backend and component tests already cover those flows.
 - If integrating the older web app, agree how to import its `bn.json`/`en.json` into this repository's `bn.ts`/`en.ts`.
   The current submission covers the web app. Android is outside its scope.
 
@@ -741,7 +847,7 @@ Lint, type checking, the `-Pweb` jar build and a populated migration rehearsal a
 - Preserve `matchOccupations` if replacing `StaticTaxonomy` so misspellings such as “draiver” continue to work.
 - Changing `kaaj.matching.embedding-model` triggers re-embedding in batches of up to 10 calls of 50 texts every five minutes.
   Use fictional profiles and posts for evaluations.
-- Upload, draft, search, voice and chat limits, draft caching, the ten-minute feed list and live streams use one
+- Upload, draft, search, voice, offer check and chat limits, draft caching, the ten-minute feed list and live streams use one
   server's memory. A multi-server deployment would need shared storage and a channel for live updates.
   Applicant scores are calculated when a list opens. Revisit caching if lists grow large.
 

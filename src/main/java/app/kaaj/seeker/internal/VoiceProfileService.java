@@ -36,7 +36,12 @@ class VoiceProfileService {
     private final Taxonomy taxonomy;
     private final int perDay;
     /** Readings per job seeker today (Bangladesh day), in this server's memory, like the other daily limits. */
-    private final Map<UUID, int[]> today = new ConcurrentHashMap<>();
+    private static final int GUIDED_LIMIT = 50;
+    private static final class Usage {
+        int notes;
+        int answers;
+    }
+    private final Map<UUID, Usage> today = new ConcurrentHashMap<>();
     private volatile LocalDate day = LocalDate.now(SeekerProfileService.BANGLADESH);
 
     VoiceProfileService(VoiceReader reader, Taxonomy taxonomy, @Value("${kaaj.voice.per-day:10}") int perDay) {
@@ -55,6 +60,12 @@ class VoiceProfileService {
      * @param language   "bn" or "en"
      */
     Result read(UUID userId, byte[] wav, String transcript, String language) {
+        return read(userId, wav, transcript, language, null);
+    }
+
+    Result read(UUID userId, byte[] wav, String transcript, String language, String question) {
+        boolean guided = question != null;
+        if (guided && !VoiceDraft.FIELDS.contains(question)) throw ApiException.badRequest("voice.question.invalid");
         String text = transcript == null ? "" : transcript.strip();
         boolean hasAudio = wav != null && wav.length > 0;
         if (!hasAudio && text.isEmpty()) throw ApiException.badRequest("voice.nothing");
@@ -64,19 +75,21 @@ class VoiceProfileService {
             if (text.isEmpty()) throw ApiException.badRequest("voice.transcript-needed");
         }
         String lang = "en".equals(language) ? "en" : "bn";
-        count(userId);
+        boolean allowAi = count(userId, guided);
 
         boolean spokeBangla = "bn".equals(lang);
-        Optional<VoiceReading> ai = reader.enabled()
-                ? reader.read(hasAudio ? wav : null, text.isEmpty() ? null : text, lang) : Optional.empty();
+        Optional<VoiceReading> ai = allowAi && reader.enabled()
+                ? reader.readAnswer(hasAudio ? wav : null, text.isEmpty() ? null : text, lang, question) : Optional.empty();
         if (ai.isPresent()) {
             VoiceReading fromAi = ai.get();
-            String heard = fromAi.transcript() == null || fromAi.transcript().isBlank() ? text : fromAi.transcript().strip();
-            VoiceReading combined = VoiceDraft.fillGaps(fromAi, VoiceFacts.read(heard, taxonomy, spokeBangla));
+            String heard = !hasAudio || fromAi.transcript() == null || fromAi.transcript().isBlank()
+                    ? text : fromAi.transcript().strip();
+            VoiceReading facts = VoiceFacts.answer(heard, taxonomy, spokeBangla, question);
+            VoiceReading combined = VoiceFacts.combineAnswer(facts, fromAi, question);
             return new Result(heard, Source.AI, VoiceDraft.from(combined, taxonomy));
         }
         if (text.isEmpty()) throw ApiException.badRequest("voice.transcript-needed");   // the AI failed and no words
-        return new Result(text, Source.RULES, VoiceDraft.from(VoiceFacts.read(text, taxonomy, spokeBangla), taxonomy));
+        return new Result(text, Source.RULES, VoiceDraft.from(VoiceFacts.answer(text, taxonomy, spokeBangla, question), taxonomy));
     }
 
     /** A WAV file ("RIFF....WAVE") of at most 90 seconds, judged from its own header. */
@@ -91,16 +104,20 @@ class VoiceProfileService {
         if (seconds > MAX_SECONDS + 5) throw ApiException.badRequest("voice.audio.too-long", MAX_SECONDS);
     }
 
-    private void count(UUID userId) {
+    /** A long interview can continue by text after the daily provider allowance runs out. */
+    private boolean count(UUID userId, boolean guided) {
         LocalDate now = LocalDate.now(SeekerProfileService.BANGLADESH);
         if (!now.equals(day)) {
             today.clear();
             day = now;
         }
-        int[] used = today.computeIfAbsent(userId, id -> new int[1]);
+        Usage used = today.computeIfAbsent(userId, id -> new Usage());
         synchronized (used) {
-            if (used[0] >= perDay) throw ApiException.tooMany("voice.limit", perDay);
-            used[0]++;
+            if (guided && ++used.answers > GUIDED_LIMIT) throw ApiException.tooMany("voice.limit", GUIDED_LIMIT);
+            if (guided && (!reader.enabled() || used.notes >= perDay)) return false;
+            if (used.notes >= perDay) throw ApiException.tooMany("voice.limit", perDay);
+            used.notes++;
+            return true;
         }
     }
 

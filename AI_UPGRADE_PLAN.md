@@ -1,6 +1,6 @@
 # Kaaj – Three AI upgrades for job seekers
 
-**CSE471 · Group 08 · Proposed work · 18 December 2026**
+**CSE471 · Group 08 · Implementation status · 19 December 2026**
 
 These upgrades help workers describe their experience, find suitable jobs and assess offers they receive outside Kaaj. Each member owns one feature from the interface through backend validation and testing. The assignments follow the team's [existing module responsibilities](PROJECT_CONTEXT.md#at-a-glance).
 
@@ -10,13 +10,26 @@ These upgrades help workers describe their experience, find suitable jobs and as
 | 2 · Shafin Ahmed | Interactive voice profile assistant | Build a profile by answering short questions aloud | High | Medium |
 | 3 · Ahsan Habib | AI job offer analysis and scam detection | Scan a screenshot, spot reused scam wording and see the evidence | High | Medium |
 
-**Planning estimate** — Allow 5–7 focused development days per member for a first working version. The team can work in parallel. The estimate assumes reuse of Kaaj's current services and excludes collecting the full evaluation datasets, production rollout and the later enhancements listed below.
+## Submission checks on 19 December 2026
+
+All three upgrades are implemented on `conjob-intvoice` at `b1fb21e`. The [test report](TEST_REPORT.md)
+gives the exact revision, test conditions and live scores. At verification, GitHub's feature branch
+lacked both fixes and `main` lacked the two assistants.
+
+| Owner | Evidence from this revision | What remains to measure |
+| --- | --- | --- |
+| Md. Imran Ali | 100/100 scripted searches matched every expected filter across 170 turns. Edge also verified a live Gemini search and a shift exclusion. | Try novel requests from workers. The 100 cases repeat ten templates across ten locations. |
+| Shafin Ahmed | 63/63 facts matched across ten transcripts. Three short replies kept missing experience distinct from zero. Edge sent synthetic speech and applied a typed correction to the draft. | Rehearse with the laptop microphone. The proposed 50 conversations with varied speakers and noise are still pending. |
+| Ahsan Habib | The local checker flagged 98/100 fictional scams and 0/100 ordinary offers across the two known sets. Four decisions were inconclusive. The intended example ranked first for 40/40 modified copies. | Preserve the original [47/50 validation score](#evaluation-results-on-18-december-2026) for unseen messages. Test new wording and camera photos before generalizing. |
+
+The [proposed targets](#how-the-team-will-measure-success) distinguish these checks from future user studies.
+Production outcomes such as time to apply and profile completion have yet to be measured.
 
 ## 1. Conversational job search
 
 **Owner — Md. Imran Ali · Matching module**
 
-Kaaj already supports multilingual keywords, map locations, pay and shift filters. Imran will let a worker set several filters in one sentence and change just one of them in a follow-up.
+**Implementation update, 19 December 2026** — Open **Describe the job you want** on `/jobs`. The [search assistant](web/src/features/jobs/ConversationSearch.tsx) applies a message to the current filters. The browser keeps only confirmed filters in the URL. Each filter can be removed or edited. Guests use Kaaj's rules. Signed-in job seekers can opt in to Gemini for a message when configured.
 
 ### Example interaction
 
@@ -30,14 +43,14 @@ Kaaj already supports multilingual keywords, map locations, pay and shift filter
 
 ### First version
 
-- [ ] Accept typed Bangla, Banglish and English on the jobs page. Extract occupation, area, pay, pay period, shift, job type and radius into editable filters.
-- [ ] Validate occupations and amounts on the server. Ask one short question when a place, pay period or starting point is ambiguous. Never guess coordinates.
-- [ ] Preserve confirmed filters between turns. Let workers change a single value, remove a filter or start over.
-- [ ] Retrieve published, unexpired openings through the existing search service. Keep manual search available when AI is unavailable.
+- [x] Accept typed Bangla, Banglish and English on the jobs page. Extract occupation, area, pay, pay period, shift, job type and radius into editable filters.
+- [x] Validate occupations and amounts on the server. Ask one short question when a place, pay period or starting point is ambiguous. Never guess coordinates.
+- [x] Preserve confirmed filters between turns. Let workers change a single value, remove a filter or start over.
+- [x] Retrieve published, unexpired openings through the existing search service. Keep manual search available when AI is unavailable.
 
-**Important pay distinction** — The current query compares a worker's target with the highest advertised pay. A range of Tk 16,000–22,000 overlaps a Tk 20,000 target. If the worker requires a guaranteed minimum of Tk 20,000, compare against the lower end and exclude that listing.
+**Pay check** — A range of Tk 16,000–22,000 overlaps a Tk 20,000 target. A request for **at least Tk 20,000** uses the advertised lower bound and excludes that listing. The filter sheet exposes both choices.
 
-**Where to start** — [SearchJobsPage.tsx](web/src/features/jobs/SearchJobsPage.tsx), [SearchService.java](src/main/java/app/kaaj/matching/internal/SearchService.java), [SearchQuery.java](src/main/java/app/kaaj/matching/internal/SearchQuery.java) and [JobSearchFlowTests.java](src/test/java/app/kaaj/JobSearchFlowTests.java).
+**Implementation and tests** — [SearchJobsPage.tsx](web/src/features/jobs/SearchJobsPage.tsx), [SearchService.java](src/main/java/app/kaaj/matching/internal/SearchService.java), [SearchQuery.java](src/main/java/app/kaaj/matching/internal/SearchQuery.java) and [JobSearchFlowTests.java](src/test/java/app/kaaj/JobSearchFlowTests.java).
 
 **Demo check** — Change the radius from 5 km to 3 km. Confirm the occupation, pay and shift stay unchanged and every displayed result links to a real Kaaj post.
 
@@ -47,7 +60,7 @@ Kaaj already supports multilingual keywords, map locations, pay and shift filter
 
 **Owner — Shafin Ahmed · Seeker module**
 
-Kaaj can already turn a single voice note into an editable draft. Shafin will guide workers through missing details one question at a time, skipping anything they have already provided.
+**Implementation update, 19 December 2026** — Choose **Guide me step by step** on `/seeker/profile/voice`. The [interview](web/src/features/voice-profile/interview.ts) checks the saved profile and current answers before asking the next question. **Read aloud** uses the browser's speech synthesis. The original single-note option remains available.
 
 ### Example interaction
 
@@ -65,12 +78,12 @@ The review screen should show six years of driving experience, Mirpur as the pre
 
 ### First version
 
-- [ ] Start with the saved profile and a temporary draft. Ask about missing fields in the worker's chosen language. Allow skipping, typing and correcting earlier answers.
-- [ ] Accept several facts in one response. Preserve existing details unless the worker explicitly replaces them. Give edited text priority over an earlier recording.
-- [ ] Read questions aloud where the device supports it. Always display the question and provide a text box when microphone access or speech playback fails.
-- [ ] Show a final comparison with the saved profile. Require confirmation before applying changes to phone or pay. Save only after the worker approves the form.
+- [x] Start with the saved profile and a temporary draft. Ask about missing fields in the worker's chosen language. Allow skipping, typing and correcting earlier answers.
+- [x] Accept several facts in one response. Preserve existing details unless the worker explicitly replaces them. Give edited text priority over an earlier recording.
+- [x] Read questions aloud where the device supports it. Always display the question and provide a text box when microphone access or speech playback fails.
+- [x] Show a final comparison with the saved profile. Require confirmation before applying changes to phone or pay. Save only after the worker approves the form.
 
-**Where to start** — [VoiceProfilePage.tsx](web/src/features/voice-profile/VoiceProfilePage.tsx), [VoiceReview.tsx](web/src/features/voice-profile/VoiceReview.tsx), [VoiceProfileService.java](src/main/java/app/kaaj/seeker/internal/VoiceProfileService.java) and [VoiceDraft.java](src/main/java/app/kaaj/seeker/internal/VoiceDraft.java).
+**Implementation and tests** — [VoiceProfilePage.tsx](web/src/features/voice-profile/VoiceProfilePage.tsx), [VoiceReview.tsx](web/src/features/voice-profile/VoiceReview.tsx), [VoiceProfileService.java](src/main/java/app/kaaj/seeker/internal/VoiceProfileService.java) and [VoiceDraft.java](src/main/java/app/kaaj/seeker/internal/VoiceDraft.java).
 
 **Demo check** — Correct five years to six, deny microphone access on the next turn and finish by typing. Verify that cancelling leaves the original profile untouched.
 
@@ -144,7 +157,11 @@ The transcript comparison ignores spacing and Unicode normalization. It counts s
 
 ## How the team will measure success
 
-These are proposed evaluation targets. Record the current baseline and use separate examples for development and final evaluation.
+The [assistant browser scenarios](web/e2e/assistants.e2e.ts) run with Gemini disabled. The supplemental
+search check paired the packaged interpretation API with the web filter editor and URL parser.
+Its 30 single-turn and 70 two-turn cases covered English, Bangla and Banglish. The [voice API tests](src/test/java/app/kaaj/VoiceProfileFlowTests.java)
+use a simulated provider for audio. The separate live exercise used synthetic English speech.
+Keep independent examples for final evaluation.
 
 | Owner | Evaluation set | Proposed target | Product outcome to track |
 | --- | --- | --- | --- |
@@ -154,13 +171,14 @@ These are proposed evaluation targets. Record the current baseline and use separ
 
 For Ahsan’s evaluation, include 20 modified copies of example scams with changed names, amounts or locations. Aim to retrieve the correct example among the top three for at least 16 of the 20. Keep the test messages out of the reference library. Verify that every displayed warning quotes the confirmed input.
 
-The [current voice evaluation](src/test/java/app/kaaj/seeker/internal/VoiceReadEvalTests.java) uses transcripts. Test the new flow with audio as well, including spoken corrections and interruptions.
+The [live voice class](src/test/java/app/kaaj/seeker/internal/VoiceReadEvalTests.java) checks transcripts and guided replies. Include spoken corrections and interruptions in the future recordings.
 
 ## Shared delivery checklist
 
-- [ ] **Days 1–2** — Agree on examples, expected outputs and failure states. Each member builds a working screen with simulated responses.
-- [ ] **Days 3–4** — Connect each screen to its existing Spring module. Validate model output on the server and test the fallback with Gemini disabled.
-- [ ] **Days 5–7** — Test on a narrow mobile screen in Bangla and English, review each other's work and rehearse the joint demo.
+- [x] All three screens have working flows and tests with fictional inputs.
+- [x] The Spring modules validate results and the packaged app runs with Gemini disabled.
+- [x] Browser tests cover the assistant flows and narrow Bangla layouts.
+- [ ] Review the changes together, check the submitted revision and rehearse the joint demo on the presentation machine.
 - [ ] **Before using real data** — Explain what leaves the device, use an approved processing setup and avoid logging raw messages, recordings or personal details. Use fictional examples for the course demo.
 
 **Joint demo** — Shafin helps a worker build a profile by voice. Imran shows the worker finding a suitable job and narrowing the search. Ahsan scans a separate offer, identifies reused scam wording and shows how one answer about payment changes the risk assessment.

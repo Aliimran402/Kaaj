@@ -1,26 +1,38 @@
 # End-to-end tests (Playwright)
 
-**8 of 8 tests passed in Microsoft Edge** on 14 December 2026 using the packaged app with the frontend changes.
+**19 December 2026 · `b1fb21e`** — All 13 default scenarios passed in Edge against the packaged app.
+Playwright lists 15 tests in six files. The other two are the [offer benchmark and replay](#job-offer-evaluation).
+Run the benchmark in each dataset mode, then run the replay. See the [test report](../../TEST_REPORT.md)
+for the dataset scores and supplemental checks.
 
-The earlier run covered five scenarios on `a11c5b2`.
-Only Markdown files changed between that [recorded run](../../PROJECT_CONTEXT.md#verification-results)
-and the merge into `main` at `1579bf4`.
+Run `npm.cmd run e2e -- --list` in `web/` to list the tests without starting the app.
+After setup, use `npm.cmd run e2e -- assistants.e2e.ts` for the three assistant scenarios.
 
 | Browser scenario | What the test checks |
 | --- | --- |
 | Account access | Sign up with the email code, sign out and sign back in |
 | Incorrect password | Reject a failed login |
 | Mobile search | Start in Bangla, switch to English, pin a place with touch and keyboard, and apply a radius |
+| [Search exclusions and pay](assistants.e2e.ts) | Keep the monthly minimum when the worker mentions days per week and exclude rejected shifts and job types |
+| [Conversational search](assistants.e2e.ts) | Apply several filters in Banglish, pin an origin, reduce 5 km to 3 km and check the Bangla mobile layout |
+| [Guided voice profile](assistants.e2e.ts) | Simulate failed playback and microphone denial, type Bangla replies, correct experience, confirm pay and leave without saving |
 | Employer sign-up | Open registration from the hiring link and keep the role and language after a reload |
 | Job discovery | Show a matching post in “Jobs for you” and apply with one click |
 | Applicant ranking | Compare best fit with application order |
 | Private certificate | Upload a training certificate, approve it as an admin and show the badge on the profile |
 | Chat and moderation | Navigate status tabs by keyboard, shortlist, mask contact details, report a fee request and verify removal for both participants |
+| [Offer screenshot and clarification](offer-check.e2e.ts) | Mask part of an image locally, correct the transcript, then compare worker payment with employer coverage |
+| [Bangla offer screenshot](offer-check.e2e.ts) | Read Bangla locally, edit the transcript, check the displayed kit cost and verify that the page fits a 360 px screen |
 
-Playwright runs with Gemini disabled. The [five live Gemini evaluations](../../PROJECT_CONTEXT.md#live-gemini-evaluations)
-passed separately in an earlier run. The [demo rehearsal](../../DEMO.md) still needs live speech input. The chat test
+Playwright runs with Gemini disabled. The [live Gemini evaluations](../../PROJECT_CONTEXT.md#live-gemini-evaluations)
+run separately through Maven. The [demo rehearsal](../../DEMO.md) still needs live speech input. The chat test
 uses three independent browser sessions and covers one moderation decision. The map test checks point selection
-and the resulting query even when external map tiles are unavailable.
+and the resulting query even when external map tiles are unavailable. The [business review demo](../../DEMO.md#review-a-business-after-a-hire)
+has [API tests](../../src/test/java/app/kaaj/ApplicationFlowTests.java) and
+[component tests](../src/features/reviews/BusinessPage.test.tsx). The default 13 exclude this journey.
+The [19 December supplemental run](../../TEST_REPORT.md#additional-checks-and-limits) verified hiring,
+an anonymous public review, editing and deletion in Edge. It also exercised the job deadline controls
+and the 20-job generator under the development profile.
 
 ## Run the tests
 

@@ -14,7 +14,7 @@ import {
 describe('job search filters', () => {
   it('reads every filter from the URL and writes the same query string back, for the URL and the API', () => {
     const query =
-      'q=draiver&occupation=pickup-driver&lat=23.8069&lng=90.3687&radiusKm=10&wageMin=700&wagePeriod=DAILY' +
+      'q=draiver&occupation=pickup-driver&area=Mirpur&lat=23.8069&lng=90.3687&radiusKm=10&wageMin=700&guaranteed=true&wagePeriod=DAILY' +
       '&type=FULL_TIME&shift=NIGHT&sort=NEAREST';
 
     const filters = readFilters(new URLSearchParams(query));
@@ -24,6 +24,8 @@ describe('job search filters', () => {
       occupation: 'pickup-driver',
       point: { lat: 23.8069, lng: 90.3687 },
       radiusKm: 10,
+      area: 'Mirpur',
+      guaranteed: true,
       wageMin: 700,
       wagePeriod: 'DAILY',
       jobType: 'FULL_TIME',

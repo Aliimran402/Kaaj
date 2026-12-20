@@ -69,8 +69,9 @@ record the team’s Figma commitments.
 
 ## Evidence on Hand
 
-- [Requirements](requirement.md) and [project context](PROJECT_CONTEXT.md) record the workflows,
-  scope and evaluation conditions. The [browser scenarios](web/e2e/README.md) document tested journeys.
+- The [submission test report](TEST_REPORT.md) records the tested code, measured outcomes and open checks.
+  [Requirements](requirement.md) and [project context](PROJECT_CONTEXT.md) describe the workflows.
+  [Browser scenarios](web/e2e/README.md) show which journeys run automatically.
 - [The demo](DEMO.md), [sample certificate](demo/rahim-training-certificate.pdf) and
   [job catalogue](scripts/jobs/catalog.mjs) use fictional examples. Sample wages and locations are
   illustrative. Evaluation results apply to the tested samples only.

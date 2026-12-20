@@ -74,12 +74,20 @@ class GeminiVoiceReader implements VoiceReader {
 
     @Override
     public Optional<VoiceReading> read(byte[] wav, String transcript, String language) {
+        return readAnswer(wav, transcript, language, null);
+    }
+
+    @Override
+    public Optional<VoiceReading> readAnswer(byte[] wav, String transcript, String language, String question) {
         if (!enabled) return Optional.empty();
         long started = System.nanoTime();
         Future<VoiceReading> call = calls.submit(() -> chat.prompt()
                 .system(system -> system.text(systemPrompt).param("occupations", occupationList))
                 .user(user -> {
                     user.text(userPrompt)
+                            .param("context", question == null ? "" : "The worker is answering a question about "
+                                    + question + ". Interpret short replies in this context. Extract other explicit "
+                                    + "facts too. Use the last correction. Preferred workplace and home are separate.")
                             .param("language", "en".equals(language) ? "English" : "Bangla")
                             .param("transcript", transcript == null || transcript.isBlank() ? "(none)" : transcript);
                     if (wav != null) user.media(MimeTypeUtils.parseMimeType("audio/wav"), new ByteArrayResource(wav));
@@ -98,7 +106,7 @@ class GeminiVoiceReader implements VoiceReader {
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
             // 429 (free quota), a network error, or output that couldn't be parsed even after the advisor's repeats
-            log.warn("Gemini couldn't read a voice note: {}", e.getCause().toString());
+            log.warn("Gemini couldn't read a voice note: {}", e.getCause().getClass().getSimpleName());
         }
         return Optional.empty();
     }

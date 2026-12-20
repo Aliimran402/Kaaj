@@ -73,13 +73,14 @@ class VoiceProfileController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     VoiceProfileView read(@RequestParam(value = "audio", required = false) MultipartFile audio,
                           @RequestParam(value = "transcript", required = false) String transcript,
-                          @RequestParam(value = "language", defaultValue = "bn") String language) {
+                          @RequestParam(value = "language", defaultValue = "bn") String language,
+                          @RequestParam(value = "question", required = false) String question) {
         byte[] wav;
         try {
             wav = audio == null || audio.isEmpty() ? null : audio.getBytes();
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the recording", e);
         }
-        return VoiceProfileView.of(voice.read(currentUser.id(), wav, transcript, language));
+        return VoiceProfileView.of(voice.read(currentUser.id(), wav, transcript, language, question));
     }
 }

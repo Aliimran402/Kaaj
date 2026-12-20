@@ -18,4 +18,8 @@ interface VoiceReader {
      * @return the reading, or empty when the AI couldn't read it (no key, the free quota, a timeout)
      */
     Optional<VoiceReading> read(byte[] wav, String transcript, String language);
+
+    default Optional<VoiceReading> readAnswer(byte[] wav, String transcript, String language, String question) {
+        return read(wav, transcript, language);
+    }
 }

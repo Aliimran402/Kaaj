@@ -4,6 +4,7 @@ import { useCurrentUser } from '../auth/api';
 import type { PublicJob } from '../employer-jobs/types';
 import type { CursorPage } from '../employer-profile/types';
 import { useSeekerProfile } from '../seeker-profile/api';
+import type { SearchChange } from './conversation';
 import { toSearchParams, type JobFilters } from './filters';
 import type { HomeArea, SavedJob, SavedJobIds, SearchResult } from './types';
 
@@ -15,6 +16,24 @@ const SEARCH_PATH = '/api/v1/jobs';
 const SAVED_PATH = '/api/v1/seeker/saved-jobs';
 export const savedJobsKey = ['saved-jobs'] as const;
 const savedIdsKey = [...savedJobsKey, 'ids'] as const;
+
+export function useSearchSettings(isSeeker: boolean) {
+  return useQuery({
+    queryKey: ['jobs', 'interpret', 'settings'],
+    queryFn: ({ signal }) => apiFetch<{ aiEnabled: boolean }>(`${SEARCH_PATH}/interpret/settings`, { signal }),
+    enabled: isSeeker,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useInterpretSearch() {
+  return useMutation({
+    mutationFn: (body: { text: string; useAi: boolean }) =>
+      apiFetch<SearchChange>(`${SEARCH_PATH}/interpret`, { method: 'POST', body }),
+    retry: false,
+    gcTime: 0,
+  });
+}
 
 /** A published post whose time isn't over (its closing date, or 30 days); 404 (ApiError) for anything else. */
 export function usePublicJob(id: string | undefined) {

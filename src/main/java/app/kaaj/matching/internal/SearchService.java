@@ -39,7 +39,8 @@ class SearchService {
 
     /** A search as the person asked for it; everything is optional. */
     record Criteria(String q, String occupation, Double latitude, Double longitude, Integer radiusKm, Integer wageMin,
-                    WagePeriod wagePeriod, JobType jobType, WorkShift shift, SearchSort sort, String cursor) {}
+                    WagePeriod wagePeriod, JobType jobType, WorkShift shift, SearchSort sort, String cursor,
+                    String area, boolean guaranteed) {}
 
     /** A page of results; {@code total} counts the results on all pages, and only comes with the first page. */
     record Result(List<JobSearch.Card> items, String nextCursor, Long total, Origin origin) {}
@@ -108,7 +109,7 @@ class SearchService {
             wage = period.monthly(criteria.wageMin());
         }
         return new SearchFilters(Keywords.parse(criteria.q(), taxonomy), occupation, origin, criteria.radiusKm(), wage,
-                criteria.jobType(), criteria.shift());
+                criteria.jobType(), criteria.shift(), criteria.area(), criteria.guaranteed());
     }
 
     /** The home area on a job seeker's profile, if they have one with a map point. */

@@ -177,6 +177,75 @@ class VoiceProfileFlowTests {
 
     // ---- helpers
 
+    @Test
+    void guidedAnswersUseTheQuestionAndKeepCorrectionsSeparateFromSavedDetails() throws Exception {
+        MockHttpSession worker = account("SEEKER");
+        answer(worker, "fullName", "আমার নাম রহিম। আমি পাঁচ বছর ধরে গাড়ি চালাই।")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields.fullName").value("রহিম"))
+                .andExpect(jsonPath("$.fields.primaryOccupation").value("driver"))
+                .andExpect(jsonPath("$.fields.experienceYears").value(5));
+        answer(worker, "preferredArea", "মিরপুরে। মাসে ২০ থেকে ২৫ হাজার টাকা চাই।")
+                .andExpect(jsonPath("$.fields.preferredArea").value("মিরপুর"))
+                .andExpect(jsonPath("$.fields.homeArea").doesNotExist())
+                .andExpect(jsonPath("$.fields.expectedWageMin").value(20000))
+                .andExpect(jsonPath("$.fields.expectedWageMax").value(25000))
+                .andExpect(jsonPath("$.fields.wagePeriod").value("MONTHLY"));
+        answer(worker, "shifts", "দিনের শিফটে। আর অভিজ্ঞতা পাঁচ বছর নয়, ছয় বছর।")
+                .andExpect(jsonPath("$.fields.experienceYears").value(6))
+                .andExpect(jsonPath("$.fields.shifts", contains("DAY")));
+        answer(worker, "experienceYears", "৭").andExpect(jsonPath("$.fields.experienceYears").value(7));
+        answer(worker, "unrecognised", "বাবুর্চি").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void missingExperienceDoesNotBecomeZeroOrOverwriteAnEarlierAnswer() throws Exception {
+        MockHttpSession worker = account("SEEKER");
+        StubVoiceReader.hears("Driver", null, List.of("driver"), 0, null, null);
+        answer(worker, "primaryOccupation", "Driver")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.source").value("AI"))
+                .andExpect(jsonPath("$.fields.experienceYears").doesNotExist())
+                .andExpect(jsonPath("$.heard", not(hasItem("experienceYears"))))
+                .andExpect(jsonPath("$.notHeard", hasItem("experienceYears")));
+        answer(worker, "preferredArea", "Mirpur")
+                .andExpect(jsonPath("$.heard", not(hasItem("experienceYears"))));
+        answer(worker, "experienceYears", "No experience")
+                .andExpect(jsonPath("$.fields.experienceYears").value(0))
+                .andExpect(jsonPath("$.heard", hasItem("experienceYears")));
+        read(worker, null, "I am a driver", "en")
+                .andExpect(jsonPath("$.fields.experienceYears").doesNotExist());
+    }
+
+    @Test
+    void guidedCorrectionsSurviveModelDisagreementAndTheInterviewContinuesAfterTheModelLimit() throws Exception {
+        MockHttpSession worker = account("SEEKER");
+        byte[] recording = wav(2);
+        StubVoiceReader.hears("Mirpur", null, List.of(), null, null, null);
+        mvc.perform(multipart(VOICE).file(new MockMultipartFile("audio", "voice.wav", "audio/wav", recording))
+                        .param("question", "preferredArea").param("language", "en").session(worker).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fields.preferredArea").value("Mirpur"))
+                .andExpect(jsonPath("$.fields.homeArea").doesNotExist());
+        assertThat(StubVoiceReader.lastAudio()).isEqualTo(recording);
+        StubVoiceReader.hears("five years", null, List.of(), 5, null, null);
+        answer(worker, "experienceYears", "six")
+                .andExpect(jsonPath("$.fields.experienceYears").value(6))
+                .andExpect(jsonPath("$.transcript").value("six"));
+        StubVoiceReader.hears(null, null, List.of(), null, null, null);
+        for (int i = 0; i < 4; i++) {
+            answer(worker, "shifts", "day")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.source").value("RULES"))
+                    .andExpect(jsonPath("$.fields.shifts", contains("DAY")));
+        }
+        answer(worker, "expectedWage", "850 daily")
+                .andExpect(jsonPath("$.fields.expectedWageMin").value(850))
+                .andExpect(jsonPath("$.fields.wagePeriod").value("DAILY"));
+    }
+
+    private ResultActions answer(MockHttpSession worker, String question, String text) throws Exception {
+        return mvc.perform(multipart(VOICE).param("transcript", text).param("question", question)
+                .param("language", "bn").session(worker).with(csrf()));
+    }
+
     private ResultActions read(MockHttpSession session, byte[] audio, String transcript, String language) throws Exception {
         MockMultipartHttpServletRequestBuilder request = multipart(VOICE);
         if (audio != null) request.file(new MockMultipartFile("audio", "voice.wav", "audio/wav", audio));

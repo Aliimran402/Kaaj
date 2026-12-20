@@ -18,7 +18,8 @@ Rules:
    If the work isn't on the list, leave it out.
 8. skills: practical skills the person said they have, in their own words, short (at most 60 characters each), at
    most 15. Not occupations, not languages.
-9. experienceYears: how many years of work experience they said, as a number. Not their age.
+9. experienceYears: use the stated years of work experience. Leave this null when experience is missing.
+   Use 0 only for explicit answers such as "no experience" or "less than a year". Ignore age.
 10. educationLevel: the highest education they said: NO_FORMAL, PRIMARY (class 5), JUNIOR (class 8, JSC), SSC, HSC,
     DIPLOMA (diploma or vocational), BACHELOR, MASTERS. Empty if not said.
 11. languages: the languages they said they speak, as BANGLA, ENGLISH_BASIC, ENGLISH_FLUENT, HINDI_URDU, ARABIC.

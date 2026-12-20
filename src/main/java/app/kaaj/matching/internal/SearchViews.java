@@ -21,7 +21,7 @@ final class SearchViews {
     private SearchViews() {}
 
     /**
-     * {@code GET /api/v1/jobs?q=&occupation=&lat=&lng=&radiusKm=&wageMin=&wagePeriod=&type=&shift=&sort=&cursor=}.
+     * {@code GET /api/v1/jobs?q=&occupation=&area=&lat=&lng=&radiusKm=&wageMin=&wagePeriod=&guaranteed=&type=&shift=&sort=&cursor=}.
      * Every parameter is optional; Bean Validation checks the ranges ({@code error.validation}), the service the rest.
      */
     record SearchRequest(
@@ -35,11 +35,13 @@ final class SearchViews {
             JobType type,
             WorkShift shift,
             SearchSort sort,                                       // NEWEST when left out
-            @Size(max = 200) String cursor) {
+            @Size(max = 200) String cursor,
+            @Size(max = 120) String area,
+            Boolean guaranteed) {
 
         SearchService.Criteria toCriteria() {
             return new SearchService.Criteria(q, occupation, lat, lng, radiusKm, wageMin, wagePeriod, type, shift, sort,
-                    cursor);
+                    cursor, area, Boolean.TRUE.equals(guaranteed));
         }
     }
 
