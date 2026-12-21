@@ -79,6 +79,8 @@ class SeekerDocumentController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.mediaType()))
                 .cacheControl(CacheControl.noStore())
+                .header("Content-Security-Policy",
+                        "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'self'; frame-ancestors 'self'")
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline().filename("document", StandardCharsets.UTF_8).build().toString())
                 .body(file.bytes());

@@ -13,16 +13,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Signs out a session whose account an admin has deleted. The session keeps the signed-in account ({@link KaajUser}),
- * so without this check a deleted job seeker or employer could go on using the API until the session expired. The
- * request then continues as a guest: pages that need an account answer 401. One primary-key lookup per API request
- * from a signed-in user. Created by {@link SecurityConfig}, not a bean, so it runs only inside the security chain.
+ * Signs out a session whose account an admin has deleted. Uses {@link UserStatusCache} (evicted immediately on deletion
+ * by {@link UserAdminService}) so authenticated API calls don't trigger an uncached DB lookup per request. The request
+ * then continues as a guest: pages that need an account answer 401.
  */
 final class DeletedAccountFilter extends OncePerRequestFilter {
-    private final AppUserRepository users;
+    private final UserStatusCache statuses;
 
-    DeletedAccountFilter(AppUserRepository users) {
-        this.users = users;
+    DeletedAccountFilter(UserStatusCache statuses) {
+        this.statuses = statuses;
     }
 
     @Override
@@ -34,7 +33,7 @@ final class DeletedAccountFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof KaajUser user && !users.existsById(user.id())) {
+        if (auth != null && auth.getPrincipal() instanceof KaajUser user && !statuses.exists(user.id())) {
             HttpSession session = request.getSession(false);
             if (session != null) session.invalidate();
             SecurityContextHolder.clearContext();

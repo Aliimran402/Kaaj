@@ -1,0 +1,65 @@
+# Render Blueprint for Kaaj (Free tier: Docker web service + PostgreSQL 18 in Singapore).
+# Deploy via Render Dashboard -> New -> Blueprint and select this repository.
+# Notes for Free tier:
+#   - Free PostgreSQL databases cap at 1 GB and expire 30 days after creation.
+#   - Free web services spin down after 15 minutes of inactivity and block outbound SMTP (465/587),
+#     so prod stores uploads in PostgreSQL (stored_file) and sends mail over HTTPS (Brevo or Resend).
+#   - Add https://<your-service>.onrender.com/login/oauth2/code/google to Google OAuth redirect URIs.
+databases:
+  - name: kaaj-db
+    plan: free
+    region: singapore
+    databaseName: kaaj
+    user: kaaj
+    postgresMajorVersion: "18"
+
+services:
+  - type: web
+    name: kaaj
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: TZ
+        value: Asia/Dhaka
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kaaj-db
+          property: connectionString
+      - key: KAAJ_CODE_SECRET
+        generateValue: true
+      # Set your initial admin account before first boot (password must be 8+ characters)
+      - key: KAAJ_ADMIN_EMAIL
+        sync: false
+      - key: KAAJ_ADMIN_PASSWORD
+        sync: false
+      # Uploads persist in PostgreSQL on Free tier (switch to "disk" + attach a Render Disk on Starter+)
+      - key: KAAJ_FILES_STORE
+        value: database
+      # HTTPS email delivery (auto selects Resend if RESEND_API_KEY is set, else Brevo if BREVO_API_KEY is set).
+      # Brevo lets you verify a single Gmail/personal address without owning a custom domain.
+      # For a quick demo without email setup, temporarily set KAAJ_MAIL_LOG_ONLY=true (codes print in Render logs).
+      - key: KAAJ_MAIL_PROVIDER
+        value: auto
+      - key: KAAJ_MAIL_LOG_ONLY
+        value: "false"
+      - key: KAAJ_MAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      # Optional AI features (Gemini free tier; keep KAAJ_OFFER_AI_ENABLED=false for real private offers)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: KAAJ_OFFER_AI_ENABLED
+        value: "false"
+      # Optional Google Sign-In
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

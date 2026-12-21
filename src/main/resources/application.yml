@@ -7,9 +7,9 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://localhost:${KAAJ_DB_PORT:5433}/kaaj
-    username: kaaj
-    password: ${DB_PASSWORD}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${KAAJ_DB_PORT:5433}}/${DB_NAME:kaaj}
+    username: ${DB_USER:kaaj}
+    password: ${DB_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
@@ -76,6 +76,7 @@ spring:
         max-interval: 4s
 
 server:
+  port: ${PORT:8080}
   servlet:
     session:
       cookie:
@@ -88,10 +89,16 @@ springdoc:
       enabled: true
 
 kaaj:
+  auth:
+    login-failures-per-window: 15
   codes:
     secret: ${KAAJ_CODE_SECRET}
   mail:
     log-only: false
+    provider: ${KAAJ_MAIL_PROVIDER:smtp}
+    from: ${KAAJ_MAIL_FROM:${MAIL_USERNAME:}}
+    resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
   admin:
     email: ${KAAJ_ADMIN_EMAIL:}
     password: ${KAAJ_ADMIN_PASSWORD:}
@@ -99,7 +106,9 @@ kaaj:
     after-login-url: /
     login-url: /login
   files:
-    dir: ${KAAJ_FILES_DIR:data/uploads}   # uploaded documents (git-ignored); only the key is stored in the database
+    store: ${KAAJ_FILES_STORE:disk}        # disk (local dev) or database (PostgreSQL stored_file table, e.g. Render Free)
+    dir: ${KAAJ_FILES_DIR:data/uploads}    # uploaded documents when store=disk (git-ignored)
+    max-pixels: ${KAAJ_FILES_MAX_PIXELS:40000000}
   credentials:                            # M1-1 job seekers' licences and certificates
     uploads-per-day: 10                   # uploads and retakes per person in 24 hours: each one is a Gemini call
     read-timeout: 45s                     # after this the document waits for an admin
