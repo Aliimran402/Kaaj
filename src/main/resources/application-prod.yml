@@ -1,0 +1,41 @@
+# Production profile (used on Render via SPRING_PROFILES_ACTIVE=prod).
+# - Trust Render's TLS-terminating proxy headers for HTTPS OAuth2 redirect URIs and real client IPs.
+# - Store uploaded photos & pending certificates in PostgreSQL (Render Free has no persistent disk).
+# - Deliver transactional emails over HTTPS (Resend or Brevo over port 443; Render Free blocks SMTP 465/587).
+# - Keep Hikari pool and decoded image pixel ceiling lean for a 512 MB container.
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+
+spring:
+  docker:
+    compose:
+      enabled: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    hikari:
+      maximum-pool-size: ${KAAJ_DB_POOL_SIZE:5}
+      minimum-idle: 1
+      connection-timeout: 15000
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+kaaj:
+  files:
+    store: ${KAAJ_FILES_STORE:database}
+    max-pixels: ${KAAJ_FILES_MAX_PIXELS:16000000}
+  mail:
+    provider: ${KAAJ_MAIL_PROVIDER:auto}
+    log-only: ${KAAJ_MAIL_LOG_ONLY:false}

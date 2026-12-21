@@ -1,0 +1,2 @@
+org.springframework.context.ApplicationContextInitializer=\
+app.kaaj.shared.internal.DatabaseUrlInitializer

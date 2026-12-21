@@ -38,13 +38,15 @@ class AuthController {
     private final GoogleMobileTokens googleTokens;
     private final ObjectProvider<ClientRegistrationRepository> registrations;
     private final SessionSignIn sessions;
+    private final LoginLimit loginLimit;
 
-    AuthController(AuthService auth, SessionSignIn sessions,
+    AuthController(AuthService auth, SessionSignIn sessions, LoginLimit loginLimit,
                    GoogleMobileTokens googleTokens, ObjectProvider<ClientRegistrationRepository> registrations) {
         this.auth = auth;
         this.googleTokens = googleTokens;
         this.registrations = registrations;
         this.sessions = sessions;
+        this.loginLimit = loginLimit;
     }
 
     @PostMapping("/register")
@@ -70,7 +72,17 @@ class AuthController {
 
     @PostMapping("/login")
     MeResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest req, HttpServletResponse res) {
-        AppUser user = auth.login(body.email(), body.password());
+        String normalized = AuthService.normalize(body.email());
+        String ip = req.getRemoteAddr();
+        loginLimit.check(normalized, ip);
+        AppUser user;
+        try {
+            user = auth.login(body.email(), body.password());
+        } catch (app.kaaj.shared.ApiException ex) {
+            if ("auth.login.failed".equals(ex.code())) loginLimit.recordFailure(normalized, ip);
+            throw ex;
+        }
+        loginLimit.clearEmail(normalized);
         sessions.signIn(user, req, res);
         return MeResponse.of(user);
     }

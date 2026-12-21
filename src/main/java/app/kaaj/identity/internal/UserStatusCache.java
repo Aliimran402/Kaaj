@@ -41,6 +41,11 @@ class UserStatusCache {
     }
 
     @Transactional(readOnly = true)
+    boolean exists(UUID userId) {
+        return entry(userId).role() != null;
+    }
+
+    @Transactional(readOnly = true)
     boolean isActive(UUID userId) {
         return entry(userId).active();
     }
