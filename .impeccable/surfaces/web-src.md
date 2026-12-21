@@ -18,6 +18,6 @@ STORY. Search in a familiar language, compare real vacancies, see the employer, 
 
 FIRST VIEWPORT. A compact header, search at the left of the guest welcome, nearby openings below. Pay and place travel together across results and details. Selecting a point updates the distance filter, with keyboard and touch alternatives.
 
-FORM. Existing Kaaj screens, seed: none (pinned). Local extension of the existing routes and shared controls. The brief sets “Lead with finding work, with a clear path for employers” and requirement.md specifies “UI style follows our Figma: blue #2459A5, light-blue banner #EDF1FA, page background #F6F5F1, white rounded cards.”
+FORM. Existing Kaaj screens, seed: none (pinned). Local extension of the existing routes and shared controls. The brief sets “Lead with finding work, with a clear path for employers” and DOCUMENTATION.md specifies “UI style follows our Figma: blue #2459A5, light-blue banner #EDF1FA, page background #F6F5F1, white rounded cards.”
 
 FINISH. unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
