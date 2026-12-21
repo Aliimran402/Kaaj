@@ -2,7 +2,7 @@
 
 **19 December 2026 · `b1fb21e`** — All 13 default scenarios passed in Edge against the packaged app.
 Playwright lists 15 tests in six files. The other two are the [offer benchmark and replay](#job-offer-evaluation).
-Run the benchmark in each dataset mode, then run the replay. See the [test report](../../TEST_REPORT.md)
+Run the benchmark in each dataset mode, then run the replay. See the [verification benchmarks](../../DOCUMENTATION.md#7-verification--benchmarks)
 for the dataset scores and supplemental checks.
 
 Run `npm.cmd run e2e -- --list` in `web/` to list the tests without starting the app.
@@ -24,19 +24,19 @@ After setup, use `npm.cmd run e2e -- assistants.e2e.ts` for the three assistant 
 | [Offer screenshot and clarification](offer-check.e2e.ts) | Mask part of an image locally, correct the transcript, then compare worker payment with employer coverage |
 | [Bangla offer screenshot](offer-check.e2e.ts) | Read Bangla locally, edit the transcript, check the displayed kit cost and verify that the page fits a 360 px screen |
 
-Playwright runs with Gemini disabled. The [live Gemini evaluations](../../PROJECT_CONTEXT.md#live-gemini-evaluations)
-run separately through Maven. The [demo rehearsal](../../DEMO.md) still needs live speech input. The chat test
+Playwright runs with Gemini disabled. The [live Gemini evaluations](../../DOCUMENTATION.md#running-tests)
+run separately through Maven. The [demo rehearsal](../../DOCUMENTATION.md#9-demo-walkthrough) still needs live speech input. The chat test
 uses three independent browser sessions and covers one moderation decision. The map test checks point selection
-and the resulting query even when external map tiles are unavailable. The [business review demo](../../DEMO.md#review-a-business-after-a-hire)
+and the resulting query even when external map tiles are unavailable. The [business review demo](../../DOCUMENTATION.md#review-a-business-after-a-hire)
 has [API tests](../../src/test/java/app/kaaj/ApplicationFlowTests.java) and
 [component tests](../src/features/reviews/BusinessPage.test.tsx). The default 13 exclude this journey.
-The [19 December supplemental run](../../TEST_REPORT.md#additional-checks-and-limits) verified hiring,
+The [19 December verification](../../DOCUMENTATION.md#7-verification--benchmarks) also verified hiring,
 an anonymous public review, editing and deletion in Edge. It also exercised the job deadline controls
 and the 20-job generator under the development profile.
 
 ## Run the tests
 
-Start Docker and configure the root `.env` using the [manual setup instructions](../../README.md#manual-startup).
+Start Docker and configure the root `.env` using the [local setup instructions](../../DOCUMENTATION.md#local-development).
 Use a PowerShell session with Java 25, Node.js 24 or later and npm available. Run these commands from the repository root.
 If the launcher has already started PostgreSQL, skip the `docker compose up -d` command.
 
